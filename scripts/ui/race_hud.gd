@@ -298,7 +298,7 @@ func _refresh() -> void:
 			lbl_timer.text += "   %s %d  ×%d" % [Game.t("gates"), race.gates_passed, race.gates_missed]
 	lbl_lap.text = lap_txt
 	var p := rider.place
-	lbl_pos.text = "%d%s" % [p, ["º", "º", "º", "º"][clampi(p - 1, 0, 3)]]
+	lbl_pos.text = UiKit.place_text(p)
 	lbl_pos.visible = race.riders.size() > 1
 	if _last_place != 0 and p < _last_place and race.phase == RaceManager.Phase.RACE:
 		_show_msg(Game.t("overtake"), Color(0.5, 1, 0.6))
@@ -348,7 +348,7 @@ func _on_lap(r: RiderController) -> void:
 
 func _on_finish(r: RiderController) -> void:
 	if r == rider:
-		_show_center(Game.t("finish") + "  %dº" % r.place, 3.0, Color(1, 0.85, 0.2))
+		_show_center(Game.t("finish") + "  " + UiKit.place_text(r.place), 3.0, Color(1, 0.85, 0.2))
 
 func _on_trick(_r: RiderController, label: String, pts: int, coins: int, quality: String) -> void:
 	var extra := "  " + Game.t("perfect") if quality == "perfect" else ""

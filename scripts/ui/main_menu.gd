@@ -155,7 +155,7 @@ func _process(delta: float) -> void:
 func _unhandled_input(e: InputEvent) -> void:
 	if loading:
 		return
-	if screen == "title" and (e.is_action_pressed("ui_accept") or (e is InputEventJoypadButton and e.pressed and (e as InputEventJoypadButton).button_index == JOY_BUTTON_START)):
+	if screen == "title" and bool(Save.settings().get("lang_chosen", false)) and (e.is_action_pressed("ui_accept") or (e is InputEventJoypadButton and e.pressed and (e as InputEventJoypadButton).button_index == JOY_BUTTON_START)):
 		Audio.play("ui_open")
 		go("main")
 		get_viewport().set_input_as_handled()
@@ -232,16 +232,46 @@ func _screen_title() -> Control:
 	var logo := UiKit.texture("res://assets/sprites/ui/logo.png", Vector2(760, 380))
 	logo.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	v.add_child(logo)
-	var press := UiKit.label(t("tap_to_play") if TouchControls.enabled() else t("press_start"), 34, Color.WHITE, true)
+	var s: Dictionary = Save.settings()
+	var first_run := not bool(s.get("lang_chosen", false))
+	var press := UiKit.label("Escolha o idioma  ·  Choose your language" if first_run
+		else (t("tap_to_play") if TouchControls.enabled() else t("press_start")), 34, Color.WHITE, true)
 	v.add_child(press)
 	var tw := press.create_tween().set_loops()
 	tw.tween_property(press, "modulate:a", 0.25, 0.8)
 	tw.tween_property(press, "modulate:a", 1.0, 0.8)
-	var b := UiKit.button(t("play"), func(): go("main"), 300)
-	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	v.add_child(b)
+	var b: Button = null
+	if not first_run:
+		b = UiKit.button(t("play"), func(): go("main"), 300)
+		b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		v.add_child(b)
+	# language picker: big on the very first launch (picking starts the game in that language), compact after
+	var row := UiKit.hbox(16)
+	row.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	v.add_child(row)
+	var langs := [["pt", "PORTUGUÊS (BR)"], ["en", "ENGLISH"]]
+	var first_btn: Button = null
+	for l in langs:
+		var code: String = l[0]
+		var lb := UiKit.button(("✓ " if String(s.lang) == code and not first_run else "") + String(l[1]), func():
+			s.lang = code
+			s.lang_chosen = true
+			Save.write()
+			Audio.play("ui_open")
+			if first_run:
+				go("main")
+			else:
+				_build(), 300 if first_run else 240, 64 if first_run else 50)
+		if not first_run and String(s.lang) != code:
+			lb.modulate = Color(1, 1, 1, 0.7)
+		row.add_child(lb)
+		if first_btn == null or (first_run and code == _os_lang()):
+			first_btn = lb
 	footer.text = "v%s  ·  Godot %s" % [ProjectSettings.get_setting("application/config/version"), Engine.get_version_info().string]
-	return b
+	return first_btn if first_run else b
+
+func _os_lang() -> String:
+	return "pt" if OS.get_locale_language() == "pt" else "en"
 
 # ---------------------------------------------------------------- main
 func _screen_main() -> Control:
@@ -782,6 +812,7 @@ func _screen_options() -> Control:
 	var first := Cycler.new().setup(t("language"), PackedStringArray(["Português (BR)", "English"]), 1 if String(s.lang) == "en" else 0, 680)
 	first.changed.connect(func(k):
 		s.lang = "en" if k == 1 else "pt"
+		s.lang_chosen = true
 		Save.write()
 		_build())
 	left.add_child(first)

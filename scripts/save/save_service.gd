@@ -34,7 +34,7 @@ func load_or_create() -> void:
 	if d.is_empty():
 		d = _read(backup_path)
 		if not d.is_empty():
-			last_error = "save principal inválido; backup restaurado"
+			last_error = "save principal inválido; backup restaurado" if _pt() else "main save was invalid; backup restored"
 	if d.is_empty():
 		d = default_data()
 	data = migrate(d)
@@ -86,7 +86,7 @@ func write() -> bool:
 	var tmp := path + ".tmp"
 	var f := FileAccess.open(tmp, FileAccess.WRITE)
 	if f == null:
-		last_error = "não foi possível escrever o save"
+		last_error = "não foi possível escrever o save" if _pt() else "could not write the save file"
 		return false
 	f.store_string(txt)
 	f.close()
@@ -110,7 +110,7 @@ func export_to(path: String) -> bool:
 func import_from(path: String) -> bool:
 	var d := _read(path)
 	if d.is_empty():
-		last_error = "arquivo inválido"
+		last_error = "arquivo inválido" if _pt() else "invalid file"
 		return false
 	data = migrate(d)
 	_fill_defaults(data, default_data())
@@ -211,3 +211,7 @@ func submit_record(track_id: String, board_id: String, t: float) -> bool:
 		data.records[track_id][board_id] = t
 		return true
 	return false
+
+
+func _pt() -> bool:
+	return String(data.get("settings", {}).get("lang", "pt")) != "en" if data is Dictionary else true

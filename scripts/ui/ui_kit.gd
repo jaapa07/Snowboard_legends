@@ -82,4 +82,9 @@ static func fmt_time(t: float) -> String:
 	return "%d:%02d.%02d" % [int(t) / 60, int(t) % 60, int(fmod(t, 1.0) * 100)]
 
 static func place_text(p: int) -> String:
+	if Game.lang() == "en":
+		var suf := "th"
+		if p % 100 < 11 or p % 100 > 13:
+			suf = {1: "st", 2: "nd", 3: "rd"}.get(p % 10, "th")
+		return "%d%s" % [p, suf]
 	return "%dº" % p

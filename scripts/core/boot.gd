@@ -3,9 +3,13 @@ extends Node
 ## --screenshot <path> [--at seconds] [--count N --every s] captures real frames then quits (evidence captures).
 ## --menu <screen> opens the front end on a given screen; --show-results goes to the results scene after an autoplay race;
 ## --humans N adds local human slots (split screen) driven by AI when --autoplay is set.
+## --lang pt|en sets the interface language for this run (captures); not saved.
 
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
+	if "--lang" in args:
+		Save.settings().lang = _str(args, "--lang", "pt")
+		Save.settings().lang_chosen = true
 	if "--screenshot" in args or "--benchmark" in args:
 		# queued before the scene change so the change does not free this node (it keeps measuring/capturing)
 		(func(): get_tree().current_scene = null).call_deferred()

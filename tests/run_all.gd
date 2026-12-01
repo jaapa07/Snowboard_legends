@@ -1057,6 +1057,18 @@ func _e2e() -> void:
 	add_child(menu)
 	await _frames(10)
 	check(menu.screen == "title", "opens on the title")
+	# first launch: language picker instead of PLAY; picking a language starts the game in it
+	var lang_btns := {}
+	for n in menu.content.find_children("*", "Button", true, false):
+		if (n as Button).text.contains("PORTUGUÊS"): lang_btns["pt"] = n
+		if (n as Button).text.contains("ENGLISH"): lang_btns["en"] = n
+	check(lang_btns.size() == 2, "first launch shows the language picker (PT / EN)", str(lang_btns.keys()))
+	(lang_btns["pt"] as Button).grab_focus()
+	await _frames(1)
+	await _press("ui_accept")
+	check(menu.screen == "main" and Game.lang() == "pt" and bool(Save.settings().get("lang_chosen", false)), "picking Português opens the main menu in PT", menu.screen)
+	menu.go("title", false)
+	await _frames(2)
 	await _press("ui_accept")
 	check(menu.screen == "main", "Enter opens the main menu", menu.screen)
 	check(_focus() != null, "a control has visible focus")

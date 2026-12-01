@@ -2,7 +2,7 @@
 
 Legenda: ✅ feito e verificado (evidência citada) · 🟡 implementado, verificação parcial · ❌ não feito / bloqueado
 
-Relatórios: `docs/test_reports/suite_unit_integration_e2e.json` (369 verificações, 0 falhas),
+Relatórios: `docs/test_reports/suite_unit_integration_e2e.json` (371 verificações, 0 falhas),
 `docs/test_reports/ai_<pista>.json` (100 corridas × 9 pistas), `docs/test_reports/benchmark_*.json`.
 Capturas reais: `docs/screenshots/`.
 
@@ -59,6 +59,9 @@ Capturas reais: `docs/screenshots/`.
 
 ## Visual
 - ✅ MSAA 4x + FXAA, filtro anisotrópico, SSAO (média+), SSIL (alta), sombras suaves 4096, neblina de vale, precipitação por clima, animação polida (crossfades, inclinação, squash no pouso), noite mais legível — capturas.
+
+## Idioma
+- ✅ Escolha de idioma na tela inicial (PT-BR / English): no primeiro uso o título mostra só os dois botões e escolher já entra no jogo no idioma; depois fica um seletor compacto (também em Opções). Colocações em inglês (1st/2nd/3rd), mensagens de save traduzidas — e2e `first launch shows the language picker`; capturas web em EN (título, menu, piloto, corrida).
 
 ## Web / celular
 - ✅ Export Web (GitHub Pages, branch `gh-pages`, PWA), texturas ETC2, PCK ~67 MB; modo `perf_low` (escala de viewport, vegetação reduzida).
