@@ -2,17 +2,26 @@
 
 Legenda: ✅ feito e verificado (evidência citada) · 🟡 implementado, verificação parcial · ❌ não feito / bloqueado
 
-Relatórios: `docs/test_reports/suite_unit_integration_e2e.json` (371 verificações, 0 falhas),
+Relatórios: `docs/test_reports/suite_{unit,integration,e2e}.json` (375 verificações, 0 falhas),
 `docs/test_reports/ai_<pista>.json` (100 corridas × 9 pistas), `docs/test_reports/benchmark_*.json`.
 Capturas reais: `docs/screenshots/`.
 
+## Revisão visual e de jogo (v2)
+- ✅ Pilotos, árvores, casas, montanhas e neve refeitos; luz própria para o renderer web — `docs/screenshots/v2/` (`ms_phone_*` são da versão web em Chromium com perfil de iPhone 13).
+- ✅ Contador de FPS e ajuste automático de resolução (`perf_guard.gd`) — unit: automatic quality. ❌ Ganho de FPS não medido em celular real.
+- ✅ Pacote web `index.pck`: 67,6 → 50 MB.
+- ✅ Equilíbrio (144 chegadas por medição, prancha igual, sem itens): diferença média entre o mais rápido e o mais lento 12,7 → 5,2 pontos percentuais — `tests/balance.tscn`. Margem de erro por piloto de cerca de ±2 pontos.
+- ✅ IA após a mudança: 18 corridas, 9 pistas, 72/72 chegadas, 0 travamentos — `docs/test_reports/ai_v2_*.json`. (As 100 corridas × pista em `ai_<pista>.json` são anteriores a esta física.)
+- 🟡 Câmera (pouso, curva, impulso), linhas de velocidade, agarradas de bico/cauda/method, spray lateral: implementados; sensação só pode ser julgada jogando.
+- 🟡 Música com instrumentos gravados CC0: medida (volume, corte, loop), não avaliada de ouvido.
+
 ## Ambiente
 - ✅ Godot 4.4.1-stable + templates (Windows/Linux x64); Blender 5.0.1 (`bpy`, Python 3.11 em `tools/blenv`); Pillow, NumPy, FFmpeg.
-- ✅ Captura sem GPU: Forward+ via Mesa lavapipe + Xvfb (`CLAUDE.md`). Compatibility no llvmpipe estoura a neve — não usado como evidência.
+- ✅ Captura sem GPU: Forward+ via Mesa lavapipe + Xvfb (`CLAUDE.md`). Compatibility (o mesmo da versão web) agora tem luz própria e serve de evidência.
 - ✅ Bloqueio encontrado na verificação inicial e corrigido: `boot.gd` tinha `_capture` duplicado (erro de parse; o jogo não iniciava).
 
 ## Assets (`ASSET_STATUS.md`, `assets.manifest.json` — 221 entradas, 0 missing/in_progress; `--check` bloqueia release)
-- ✅ 9 pilotos rigados (8 + Kaito, original e secreto), 24 clips cada (validados no GLB pelo manifesto). ⚠ 5,7–7,4k tri, abaixo do orçamento indicativo 8–18k.
+- ✅ 9 pilotos rigados (8 + Kaito, original e secreto), 27 clips cada (validados no GLB pelo manifesto). 12,5–19k tri (3 clips de agarrada novos: 27 por piloto).
 - ✅ Clip `push` (remada com o pé de trás) por transferência de movimento de captura Mixamo ("Skateboarding"), espelhado para base goofy, aplicado aos 9 pilotos — `tools/blender/mixamo_retarget.py`; FBX original não versionado (termos da Adobe), fallback para o clip autoral sem ele. O clip "andando parado" foi testado para `glide` e descartado (< 3° de movimento).
 - 🟡 Clips de captura Rokoko: `victory` (9 comemorações diferentes), `idle` (esperas variadas por piloto), `fall` + `recover` (queda presa à prancha e levantar; 2 variantes: Rokoko Falling e Mixamo Knocked Down/Getting Up), `hit` (Mixamo Jogging Stumble) — `mixamo_retarget.transfer_abs`; crédito à Rokoko em Opções → Créditos (termos do pacote não verificados: não há texto de licença no download).
 - ✅ 12 pranchas, props/vegetação/teleférico, 12 itens (10 + cometa caçador + redemoinho), moeda, 2 estações, alvo de desafio.

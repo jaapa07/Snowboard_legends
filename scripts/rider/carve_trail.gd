@@ -61,7 +61,7 @@ func _rebuild() -> void:
 	for side in [-1.0, 1.0]:
 		_im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
 		for p in _pts:
-			var a := 0.0 if not p.on else clampf(1.0 - p.t / LIFETIME, 0.0, 1.0) * 0.75
+			var a := 0.0 if not p.on else clampf(1.0 - p.t / LIFETIME, 0.0, 1.0) * 0.5
 			var c := Color(tint.r, tint.g, tint.b, a)
 			var center: Vector3 = p.p + p.r * HALF_GAP * side
 			_im.surface_set_color(c); _im.surface_set_normal(p.n); _im.surface_set_uv(Vector2(0, 0))

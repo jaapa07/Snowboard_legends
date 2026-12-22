@@ -172,6 +172,9 @@ func _build_screens() -> void:
 		c.add_child(hud)
 		hud.setup(self, humans[i], n)
 		huds.append(hud)
+	if cameras.size() == 1:
+		for r in riders:
+			r.visual._solo_cam = cameras[0]
 	if PerfGuard.wanted():
 		var guard := PerfGuard.new(); guard.name = "PerfGuard"
 		var vps: Array[SubViewport] = []

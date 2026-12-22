@@ -863,8 +863,8 @@ func _screen_options() -> Control:
 	left.add_child(UiKit.button(t("controls"), func(): go("controls"), 680))
 	left.add_child(UiKit.button(t("about_credits"), func(): go("credits"), 680))
 	var desc := _desc_panel(cols[1])
-	desc.text = ("Qualidade afeta escala de renderização (0,75/0,9/1,0), sombras, SSAO e partículas.\nAjuste automático: se o jogo ficar lento, baixa a resolução 3D até voltar a rodar liso.\nAssistência de IA: aproximação limitada a 5%% e respeita o teto físico." if Game.lang() != "en"
-		else "Quality changes render scale (0.75/0.9/1.0), shadows, SSAO and particles.\nAuto adjust: when the game slows down, 3D resolution drops until it runs smoothly again.\nAI assist: catch-up capped at 5%% and never above the physical limit.").replace("%%", "%")
+	desc.text = ("Qualidade: muda a nitidez, as sombras e os efeitos.\nAjuste automático: se o jogo ficar lento, baixa a resolução 3D até voltar a rodar liso.\nAssistência de IA: quem fica para trás ganha até 5%% de velocidade." if Game.lang() != "en"
+		else "Quality: changes sharpness, shadows and effects.\nAuto adjust: when the game slows down, 3D resolution drops until it runs smoothly again.\nAI assist: riders who fall behind get up to 5%% more speed.").replace("%%", "%")
 	return first
 
 func _screen_controls() -> Control:

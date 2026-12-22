@@ -1,0 +1,36 @@
+{
+	"ai": [],
+	"args": [
+		"--suite",
+		"e2e",
+		"--report",
+		"res://docs/test_reports/suite_e2e.json"
+	],
+	"engine": "4.4.1-stable (official)",
+	"failed": 0,
+	"failures": [],
+	"passed": 64,
+	"seconds": 1.5,
+	"sections": {
+		"e2e: garage purchase + equip": {
+			"fail": 0,
+			"pass": 6
+		},
+		"e2e: grand prix results flow": {
+			"fail": 0,
+			"pass": 9
+		},
+		"e2e: menu flow (keyboard + gamepad)": {
+			"fail": 0,
+			"pass": 27
+		},
+		"e2e: race pause / restart / quit": {
+			"fail": 0,
+			"pass": 5
+		},
+		"e2e: touch controls (handler level)": {
+			"fail": 0,
+			"pass": 17
+		}
+	}
+}

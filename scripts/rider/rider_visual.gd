@@ -31,6 +31,7 @@ var holder: Node3D
 var grab_kind := "grab"          ## which grab this jump shows (chosen by the stick when it starts)
 var _grab_w := 0.0
 var _was_boost := false
+var _solo_cam: ChaseCamera       ## the only race camera (null in split screen, where one view must not hide riders from another)
 var _squash: float = 0.0       ## landing compression (presentation only)
 var _bob_t: float = 0.0
 var _pitch: float = 0.0
@@ -266,7 +267,9 @@ func tick(delta: float) -> void:
 		shield_mesh.rotate_y(delta * 2.0)
 		var a := 0.4 if r.shield_t > 1.5 else (0.4 if int(r.shield_t * 8.0) % 2 == 0 else 0.08)
 		(shield_mesh.material_override as StandardMaterial3D).albedo_color.a = a
-	visible = r.state != RiderController.State.LIFT or true
+	# a rival riding right behind the lens would fill the whole screen: hide it while it is that close
+	var cam := _solo_cam
+	visible = cam == null or cam.target == r or cam.global_position.distance_to(r.global_position + Vector3.UP * 0.8) > 2.3
 	if _wind_player and _wind_player.stream:
 		_wind_player.volume_db = lerpf(-30.0, -6.0, clampf(sp / 32.0, 0, 1))
 		_wind_player.pitch_scale = 0.8 + clampf(sp / 32.0, 0, 1) * 0.5

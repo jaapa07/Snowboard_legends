@@ -1,0 +1,83 @@
+{
+	"ai": [
+		{
+			"best": 35.6333333333326,
+			"completed": 2,
+			"cp_skips": 0,
+			"fails": [],
+			"laps": 1,
+			"max_stall": 0.383333333333333,
+			"median": 37.1833333333325,
+			"nan": 0,
+			"races": 2,
+			"resets": 0,
+			"riders_finished": 8,
+			"riders_total": 8,
+			"track": "vale_pinheiros",
+			"wins": {
+				"yuki": 2
+			}
+		},
+		{
+			"best": 40.899999999999,
+			"completed": 2,
+			"cp_skips": 0,
+			"fails": [],
+			"laps": 1,
+			"max_stall": 0.533333333333333,
+			"median": 45.6666666666654,
+			"nan": 0,
+			"races": 2,
+			"resets": 0,
+			"riders_finished": 8,
+			"riders_total": 8,
+			"track": "lago_cristal",
+			"wins": {
+				"boro": 1,
+				"niko": 1
+			}
+		},
+		{
+			"best": 55.3166666666648,
+			"completed": 2,
+			"cp_skips": 0,
+			"fails": [],
+			"laps": 1,
+			"max_stall": 0.383333333333333,
+			"median": 58.1166666666646,
+			"nan": 0,
+			"races": 2,
+			"resets": 0,
+			"riders_finished": 8,
+			"riders_total": 8,
+			"track": "cume_celestial",
+			"wins": {
+				"taro": 1,
+				"yuki": 1
+			}
+		}
+	],
+	"args": [
+		"--suite",
+		"ai",
+		"--ai-races",
+		"2",
+		"--ai-laps",
+		"1",
+		"--tracks",
+		"vale_pinheiros,lago_cristal,cume_celestial",
+		"--report",
+		"/tmp/claude-0/-home-user/ce98d5cb-6994-5694-a972-3002af04836a/scratchpad/ai1.json"
+	],
+	"engine": "4.4.1-stable (official)",
+	"failed": 0,
+	"failures": [],
+	"passed": 12,
+	"seconds": 44.0,
+	"sections": {
+		"ai: automated races": {
+			"fail": 0,
+			"pass": 12
+		}
+	}
+}

@@ -10,15 +10,16 @@ Spec obrigatória: `docs/SPEC_MASTER_V3.md` (seções 18–24 prevalecem). Statu
 
 ## Pipeline de assets (tudo regenerável, determinístico)
 ```
-python3 tools/gen_textures.py                     # texturas PBR (albedo+normal)
+python3 tools/gen_snow.py                         # neve penteada da pista (albedo+normal)
 <blenv>/python tools/blender/build_props.py       # props.glb + items.glb
 <blenv>/python tools/blender/build_riders.py      # 9 pilotos rigados + 24 clips cada
 <blenv>/python tools/blender/build_boards.py      # 12 pranchas
 <blenv>/python tools/blender/build_tracks.py      # 9 pistas (GLB + JSON de dados)
 python3 tools/gen_resources.py                    # .tres tipados (riders/boards/tracks/items)
 python3 tools/gen_sprites.py                      # FX, medalhas, mapas, logo, atlas+JSON
+python3 tools/audio_samples.py fetch              # ~5 min: baixa amostras CC0 (não versionadas) usadas pela música
 python3 tools/gen_audio.py                        # 37 SFX + 12 músicas (OGG em loop)
-<blenv>/python tools/blender/render_rider.py <id> <out.png> <clip> <frame> portrait 256   # retratos
+godot ... --rendering-method gl_compatibility res://tests/view_models.tscn -- --portraits <dir>   # retratos (xvfb-run), a partir dos modelos do jogo
 <blenv>/python tools/blender/render_objects.py <blend> <outdir> 256 board|item <names...>  # thumbnails/ícones
 <blenv>/python tools/blender/render_maps.py /tmp/mapraw 960 <track ids...>   # render ortográfico das pistas
 python3 tools/gen_maps.py /tmp/mapraw            # mapas ilustrados (rodar DEPOIS de gen_sprites.py, que tem mapas antigos)
@@ -61,6 +62,12 @@ xvfb-run ... godot --path . -- --menu rider|garage|options|... --screenshot out.
   `preview_stage.gd` (SubViewport com World3D próprio para modelo giratório), `menu_backdrop.gd` (pista real ao fundo do título).
 - Regras de progressão puras em `game.gd` (`place_points`, `race_credits`, `skill_medal`, `standings`) — testadas em `tests/run_all.gd`.
 - Navegação de UI por gamepad é registrada em `input_router.gd` (o InputMap padrão deste Godot não liga D-pad/A/B aos `ui_*`).
+
+## Visual e desempenho
+- A versão web/celular usa o renderer **Compatibility**, que soma luz em espaço sRGB: toda cena nova precisa de luz própria quando `TrackRuntime.is_compat()` (ver `_compat_light`, `preview_stage.gd`, `results_screen.gd`), senão a neve estoura.
+- Modelos usam cor por vértice em sRGB (`Col`) + 3 a 5 materiais (`tools/blender/{sculpt,rider_mesh,nature}.py`); `scripts/core/vc_import.gd` liga as flags na importação.
+- `scripts/race/perf_guard.gd`: qualidade automática (desligada com `--screenshot`/`--benchmark`).
+- Equilíbrio dos pilotos: `res://tests/balance.tscn -- --tracks a,b --rounds N --report x.json` (mudou atributo ou física? rodar de novo).
 
 ## Regras
 Não inventar resultados de testes. Commits pequenos por marco. Atualizar `IMPLEMENTATION_STATUS.md` com evidência (arquivo, teste, captura).

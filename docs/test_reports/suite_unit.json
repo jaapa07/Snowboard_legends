@@ -1,0 +1,72 @@
+{
+	"ai": [],
+	"args": [
+		"--suite",
+		"unit",
+		"--report",
+		"res://docs/test_reports/suite_unit.json"
+	],
+	"engine": "4.4.1-stable (official)",
+	"failed": 0,
+	"failures": [],
+	"passed": 189,
+	"seconds": 2.5,
+	"sections": {
+		"unit: automatic quality": {
+			"fail": 0,
+			"pass": 4
+		},
+		"unit: board upgrades": {
+			"fail": 0,
+			"pass": 28
+		},
+		"unit: coin balance": {
+			"fail": 0,
+			"pass": 3
+		},
+		"unit: content / i18n": {
+			"fail": 0,
+			"pass": 80
+		},
+		"unit: credits / medals / unlocks": {
+			"fail": 0,
+			"pass": 9
+		},
+		"unit: damage cooldown and shield": {
+			"fail": 0,
+			"pass": 5
+		},
+		"unit: jump": {
+			"fail": 0,
+			"pass": 13
+		},
+		"unit: lift FIFO": {
+			"fail": 0,
+			"pass": 4
+		},
+		"unit: physics integration": {
+			"fail": 0,
+			"pass": 4
+		},
+		"unit: ranking / standings": {
+			"fail": 0,
+			"pass": 2
+		},
+		"unit: save / migration": {
+			"fail": 0,
+			"pass": 13
+		},
+		"unit: seeded RNG": {
+			"fail": 0,
+			"pass": 4
+		},
+		"unit: speed limits": {
+			"fail": 0,
+			"pass": 6
+		},
+		"unit: tricks, combos, landing": {
+			"fail": 0,
+			"pass": 14
+		}
+	}
+}

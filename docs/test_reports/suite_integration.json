@@ -1,0 +1,68 @@
+{
+	"ai": [],
+	"args": [
+		"--suite",
+		"integration",
+		"--report",
+		"res://docs/test_reports/suite_integration.json"
+	],
+	"engine": "4.4.1-stable (official)",
+	"failed": 0,
+	"failures": [],
+	"passed": 122,
+	"seconds": 67.3,
+	"sections": {
+		"integration: 5-run race, 4 riders, lift": {
+			"fail": 0,
+			"pass": 9
+		},
+		"integration: cup finish, unlock, save reload": {
+			"fail": 0,
+			"pass": 6
+		},
+		"integration: local multiplayer split screen": {
+			"fail": 0,
+			"pass": 12
+		},
+		"integration: off-track reset": {
+			"fail": 0,
+			"pass": 3
+		},
+		"integration: pit fall respawns past the gap, rolling": {
+			"fail": 0,
+			"pass": 4
+		},
+		"integration: power minigames": {
+			"fail": 0,
+			"pass": 8
+		},
+		"integration: skill games": {
+			"fail": 0,
+			"pass": 6
+		},
+		"integration: special pickups": {
+			"fail": 0,
+			"pass": 9
+		},
+		"integration: split routes / shortcuts": {
+			"fail": 0,
+			"pass": 32
+		},
+		"integration: stations + all 12 items": {
+			"fail": 0,
+			"pass": 25
+		},
+		"integration: target shooting": {
+			"fail": 0,
+			"pass": 3
+		},
+		"integration: time trial ghost": {
+			"fail": 0,
+			"pass": 3
+		},
+		"integration: trick attack (2 min)": {
+			"fail": 0,
+			"pass": 2
+		}
+	}
+}

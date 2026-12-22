@@ -61,6 +61,7 @@ func _run() -> void:
 	var suites := _arg("--suite", "unit,integration,e2e,ai").split(",")
 	if "unit" in suites:
 		await _unit()
+		_test_perf_guard()
 	if "integration" in suites:
 		await _integration()
 	if "e2e" in suites:
@@ -75,6 +76,22 @@ func _fresh_save() -> void:
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
 	Save.data = Save.default_data()
 	Save.write()
+
+func _test_perf_guard() -> void:
+	begin("unit: automatic quality")
+	var g := PerfGuard.new(); var vp := SubViewport.new(); vp.scaling_3d_scale = 0.75
+	var vps: Array[SubViewport] = [vp]
+	Save.settings()["auto_scale"] = 1.0
+	g.setup(vps, [], null)
+	g.step(40.0)
+	check(vp.scaling_3d_scale < 0.75, "slow frames lower the 3D resolution", str(vp.scaling_3d_scale))
+	for i in 20: g.step(20.0)
+	check(is_equal_approx(vp.scaling_3d_scale, PerfGuard.MIN_SCALE) and g.cut == 2, "never below the minimum; then effects are cut")
+	for i in 100: g.step(60.0)
+	check(is_equal_approx(vp.scaling_3d_scale, 0.75), "smooth play restores the chosen quality", str(vp.scaling_3d_scale))
+	g.step(52.0)
+	check(is_equal_approx(vp.scaling_3d_scale, 0.75), "no oscillation between the two thresholds")
+	g.free(); vp.free()
 
 # ---------------------------------------------------------------- assertions
 func begin(name: String) -> void:

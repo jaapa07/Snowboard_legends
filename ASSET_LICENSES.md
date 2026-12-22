@@ -19,7 +19,7 @@ músicas, nomes, logotipos ou interface do original).
 | 9 pistas + dados | `assets/models/tracks/*.glb`, `assets/data/tracks/*.json` | `tools/blender/build_tracks.py`, `tools/track_defs.py` → `source_art/blend/track_*.blend` |
 | Retratos (9) | `assets/sprites/portraits/*.png` | render Cycles: `tools/blender/render_rider.py` |
 | Ícones de itens (10 + moeda), thumbnails de pranchas (12) | `assets/sprites/items/*.png`, `assets/sprites/boards/*.png` | render Cycles: `tools/blender/render_objects.py` |
-| Texturas PBR (albedo + normal) | `assets/textures/*.png` | `tools/gen_textures.py` |
+| Neve da pista (albedo + normal) | `assets/textures/snow_piste_*.png` | `tools/gen_snow.py` |
 | Sprites FX, medalhas, mapas, logo, ícone, atlas + JSON | `assets/sprites/{fx,maps,ui}/*` | `tools/gen_sprites.py` |
 | Cadeados de UI | `assets/sprites/ui/lock.png`, `unlock.png` | `tools/gen_ui_icons.py` |
 | 12 músicas (loop), 37 efeitos | `assets/audio/music/*.ogg`, `assets/audio/sfx/*.wav` | `tools/gen_audio.py` — composição, arranjo e desenho de som próprios; instrumentos acústicos/elétricos e bateria tocados com amostras gravadas CC0 (seção 2; lista exata em `source_art/audio_samples/index.json`), vozes eletrônicas sintetizadas em numpy; partitura de cada música em `source_art/audio/*.json` |

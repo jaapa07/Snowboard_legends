@@ -1,0 +1,84 @@
+{
+	"ai": [
+		{
+			"best": 44.0833333333321,
+			"completed": 2,
+			"cp_skips": 0,
+			"fails": [],
+			"laps": 1,
+			"max_stall": 0.383333333333333,
+			"median": 44.4999999999988,
+			"nan": 0,
+			"races": 2,
+			"resets": 0,
+			"riders_finished": 8,
+			"riders_total": 8,
+			"track": "pico_vulcanico",
+			"wins": {
+				"boro": 1,
+				"niko": 1
+			}
+		},
+		{
+			"best": 51.216666666665,
+			"completed": 2,
+			"cp_skips": 0,
+			"fails": [],
+			"laps": 1,
+			"max_stall": 0.383333333333333,
+			"median": 52.6999999999983,
+			"nan": 0,
+			"races": 2,
+			"resets": 0,
+			"riders_finished": 8,
+			"riders_total": 8,
+			"track": "tempestade_polar",
+			"wins": {
+				"boro": 1,
+				"zed": 1
+			}
+		},
+		{
+			"best": 42.2666666666656,
+			"completed": 2,
+			"cp_skips": 0,
+			"fails": [],
+			"laps": 1,
+			"max_stall": 0.383333333333333,
+			"median": 44.3833333333321,
+			"nan": 0,
+			"races": 2,
+			"resets": 0,
+			"riders_finished": 8,
+			"riders_total": 8,
+			"track": "estacao_abandonada",
+			"wins": {
+				"boro": 1,
+				"niko": 1
+			}
+		}
+	],
+	"args": [
+		"--suite",
+		"ai",
+		"--ai-races",
+		"2",
+		"--ai-laps",
+		"1",
+		"--tracks",
+		"pico_vulcanico,tempestade_polar,estacao_abandonada",
+		"--report",
+		"/tmp/claude-0/-home-user/ce98d5cb-6994-5694-a972-3002af04836a/scratchpad/ai3.json"
+	],
+	"engine": "4.4.1-stable (official)",
+	"failed": 0,
+	"failures": [],
+	"passed": 12,
+	"seconds": 44.5,
+	"sections": {
+		"ai: automated races": {
+			"fail": 0,
+			"pass": 12
+		}
+	}
+}
