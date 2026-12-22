@@ -1,0 +1,3350 @@
+{
+ "repos": {
+  "vsco": {
+   "url": "https://github.com/sgossner/vsco-2-ce",
+   "commit": "440300901dfe9275fd84e0b7763af1f8443ae62e"
+  },
+  "vdrums": {
+   "url": "https://github.com/sfzinstruments/virtuosity_drums",
+   "commit": "9f04cf9a734527edfbb0a4eee1f674e45bbf71bc"
+  },
+  "basses": {
+   "url": "https://github.com/sfzinstruments/karoryfer.black-and-blue-basses",
+   "commit": "6e7d674cdb41be7a54dbccb15472401ad01099b9"
+  },
+  "guitars": {
+   "url": "https://github.com/sfzinstruments/karoryfer.black-and-green-guitars",
+   "commit": "b3b3249d37dc977a1a297bd2dc053e6d9b6b805c"
+  }
+ },
+ "tonal": {
+  "violins": [
+   {
+    "file": "violins/057_1.flac",
+    "name_midi": 57,
+    "midi": 56.96,
+    "src": "vsco:Strings/Violin Section/susVib/VlnEns_susVib_A2_v2.wav"
+   },
+   {
+    "file": "violins/069_1.flac",
+    "name_midi": 69,
+    "midi": 69.04,
+    "src": "vsco:Strings/Violin Section/susVib/VlnEns_susVib_A3_v2.wav"
+   },
+   {
+    "file": "violins/059_1.flac",
+    "name_midi": 59,
+    "midi": 59.02,
+    "src": "vsco:Strings/Violin Section/susVib/VlnEns_susVib_B2_v2.wav"
+   },
+   {
+    "file": "violins/083_1.flac",
+    "name_midi": 83,
+    "midi": 83.04,
+    "src": "vsco:Strings/Violin Section/susVib/VlnEns_susVib_B4_v2.wav"
+   },
+   {
+    "file": "violins/072_1.flac",
+    "name_midi": 72,
+    "midi": 72.0,
+    "src": "vsco:Strings/Violin Section/susVib/VlnEns_susVib_C4_v2.wav"
+   },
+   {
+    "file": "violins/062_1.flac",
+    "name_midi": 62,
+    "midi": 61.98,
+    "src": "vsco:Strings/Violin Section/susVib/VlnEns_susVib_D3_v2.wav"
+   },
+   {
+    "file": "violins/086_1.flac",
+    "name_midi": 86,
+    "midi": 86.1,
+    "src": "vsco:Strings/Violin Section/susVib/VlnEns_susVib_D5_v2.wav"
+   },
+   {
+    "file": "violins/076_1.flac",
+    "name_midi": 76,
+    "midi": 76.02,
+    "src": "vsco:Strings/Violin Section/susVib/VlnEns_susVib_E4_v2.wav"
+   },
+   {
+    "file": "violins/066_1.flac",
+    "name_midi": 66,
+    "midi": 66.04,
+    "src": "vsco:Strings/Violin Section/susVib/VlnEns_susVib_F#3_v2.wav"
+   },
+   {
+    "file": "violins/055_1.flac",
+    "name_midi": 55,
+    "midi": 55.02,
+    "src": "vsco:Strings/Violin Section/susVib/VlnEns_susVib_G2_v2.wav"
+   },
+   {
+    "file": "violins/079_1.flac",
+    "name_midi": 79,
+    "midi": 79.06,
+    "src": "vsco:Strings/Violin Section/susVib/VlnEns_susVib_G4_v2.wav"
+   }
+  ],
+  "violins_spic": [
+   {
+    "file": "violins_spic/057_1.flac",
+    "name_midi": 57,
+    "midi": 56.98,
+    "src": "vsco:Strings/Violin Section/Spic/VlnEns_Spic_A2_v2_rr1.wav"
+   },
+   {
+    "file": "violins_spic/057_2.flac",
+    "name_midi": 57,
+    "midi": 56.98,
+    "src": "vsco:Strings/Violin Section/Spic/VlnEns_Spic_A2_v2_rr2.wav"
+   },
+   {
+    "file": "violins_spic/069_1.flac",
+    "name_midi": 69,
+    "midi": 69.02,
+    "src": "vsco:Strings/Violin Section/Spic/VlnEns_Spic_A3_v2_rr1.wav"
+   },
+   {
+    "file": "violins_spic/069_2.flac",
+    "name_midi": 69,
+    "midi": 69.06,
+    "src": "vsco:Strings/Violin Section/Spic/VlnEns_Spic_A3_v2_rr2.wav"
+   },
+   {
+    "file": "violins_spic/059_1.flac",
+    "name_midi": 59,
+    "midi": 58.98,
+    "src": "vsco:Strings/Violin Section/Spic/VlnEns_Spic_B2_v2_rr1.wav"
+   },
+   {
+    "file": "violins_spic/059_2.flac",
+    "name_midi": 59,
+    "midi": 58.86,
+    "src": "vsco:Strings/Violin Section/Spic/VlnEns_Spic_B2_v2_rr2.wav"
+   },
+   {
+    "file": "violins_spic/083_1.flac",
+    "name_midi": 83,
+    "midi": 82.96,
+    "src": "vsco:Strings/Violin Section/Spic/VlnEns_Spic_B4_v2_rr1.wav"
+   },
+   {
+    "file": "violins_spic/083_2.flac",
+    "name_midi": 83,
+    "midi": 83.2,
+    "src": "vsco:Strings/Violin Section/Spic/VlnEns_Spic_B4_v2_rr2.wav"
+   },
+   {
+    "file": "violins_spic/072_1.flac",
+    "name_midi": 72,
+    "midi": 71.92,
+    "src": "vsco:Strings/Violin Section/Spic/VlnEns_Spic_C4_v2_rr1.wav"
+   },
+   {
+    "file": "violins_spic/072_2.flac",
+    "name_midi": 72,
+    "midi": 72.02,
+    "src": "vsco:Strings/Violin Section/Spic/VlnEns_Spic_C4_v2_rr2.wav"
+   },
+   {
+    "file": "violins_spic/062_1.flac",
+    "name_midi": 62,
+    "midi": 61.88,
+    "src": "vsco:Strings/Violin Section/Spic/VlnEns_Spic_D3_v2_rr1.wav"
+   },
+   {
+    "file": "violins_spic/062_2.flac",
+    "name_midi": 62,
+    "midi": 62.02,
+    "src": "vsco:Strings/Violin Section/Spic/VlnEns_Spic_D3_v2_rr2.wav"
+   },
+   {
+    "file": "violins_spic/086_1.flac",
+    "name_midi": 86,
+    "midi": 86.04,
+    "src": "vsco:Strings/Violin Section/Spic/VlnEns_Spic_D5_v2_rr1.wav"
+   },
+   {
+    "file": "violins_spic/086_2.flac",
+    "name_midi": 86,
+    "midi": 86.16,
+    "src": "vsco:Strings/Violin Section/Spic/VlnEns_Spic_D5_v2_rr2.wav"
+   },
+   {
+    "file": "violins_spic/076_1.flac",
+    "name_midi": 76,
+    "midi": 75.96,
+    "src": "vsco:Strings/Violin Section/Spic/VlnEns_Spic_E4_v2_rr1.wav"
+   },
+   {
+    "file": "violins_spic/076_2.flac",
+    "name_midi": 76,
+    "midi": 76.12,
+    "src": "vsco:Strings/Violin Section/Spic/VlnEns_Spic_E4_v2_rr2.wav"
+   },
+   {
+    "file": "violins_spic/066_1.flac",
+    "name_midi": 66,
+    "midi": 66.08,
+    "src": "vsco:Strings/Violin Section/Spic/VlnEns_Spic_F#3_v2_rr1.wav"
+   },
+   {
+    "file": "violins_spic/066_2.flac",
+    "name_midi": 66,
+    "midi": 66.08,
+    "src": "vsco:Strings/Violin Section/Spic/VlnEns_Spic_F#3_v2_rr2.wav"
+   },
+   {
+    "file": "violins_spic/055_1.flac",
+    "name_midi": 55,
+    "midi": 54.98,
+    "src": "vsco:Strings/Violin Section/Spic/VlnEns_Spic_G2_v2_rr1.wav"
+   },
+   {
+    "file": "violins_spic/055_2.flac",
+    "name_midi": 55,
+    "midi": 54.92,
+    "src": "vsco:Strings/Violin Section/Spic/VlnEns_Spic_G2_v2_rr2.wav"
+   },
+   {
+    "file": "violins_spic/079_1.flac",
+    "name_midi": 79,
+    "midi": 78.98,
+    "src": "vsco:Strings/Violin Section/Spic/VlnEns_Spic_G4_v2_rr1.wav"
+   },
+   {
+    "file": "violins_spic/079_2.flac",
+    "name_midi": 79,
+    "midi": 78.96,
+    "src": "vsco:Strings/Violin Section/Spic/VlnEns_Spic_G4_v2_rr2.wav"
+   }
+  ],
+  "violins_pizz": [
+   {
+    "file": "violins_pizz/057_1.flac",
+    "name_midi": 57,
+    "midi": 57.02,
+    "src": "vsco:Strings/Violin Section/Pizz/VlnEns_Pizz_A2_v2_rr1.wav"
+   },
+   {
+    "file": "violins_pizz/057_2.flac",
+    "name_midi": 57,
+    "midi": 56.98,
+    "src": "vsco:Strings/Violin Section/Pizz/VlnEns_Pizz_A2_v2_rr2.wav"
+   },
+   {
+    "file": "violins_pizz/069_1.flac",
+    "name_midi": 69,
+    "midi": 69.04,
+    "src": "vsco:Strings/Violin Section/Pizz/VlnEns_Pizz_A3_v2_rr1.wav"
+   },
+   {
+    "file": "violins_pizz/069_2.flac",
+    "name_midi": 69,
+    "midi": 69.06,
+    "src": "vsco:Strings/Violin Section/Pizz/VlnEns_Pizz_A3_v2_rr2.wav"
+   },
+   {
+    "file": "violins_pizz/059_1.flac",
+    "name_midi": 59,
+    "midi": 58.98,
+    "src": "vsco:Strings/Violin Section/Pizz/VlnEns_Pizz_B2_v2_rr1.wav"
+   },
+   {
+    "file": "violins_pizz/059_2.flac",
+    "name_midi": 59,
+    "midi": 59.02,
+    "src": "vsco:Strings/Violin Section/Pizz/VlnEns_Pizz_B2_v2_rr2.wav"
+   },
+   {
+    "file": "violins_pizz/083_1.flac",
+    "name_midi": 83,
+    "midi": 82.92,
+    "src": "vsco:Strings/Violin Section/Pizz/VlnEns_Pizz_B4_v2_rr1.wav"
+   },
+   {
+    "file": "violins_pizz/083_2.flac",
+    "name_midi": 83,
+    "midi": 82.96,
+    "src": "vsco:Strings/Violin Section/Pizz/VlnEns_Pizz_B4_v2_rr2.wav"
+   },
+   {
+    "file": "violins_pizz/072_1.flac",
+    "name_midi": 72,
+    "midi": 72.02,
+    "src": "vsco:Strings/Violin Section/Pizz/VlnEns_Pizz_C4_v2_rr1.wav"
+   },
+   {
+    "file": "violins_pizz/072_2.flac",
+    "name_midi": 72,
+    "midi": 72.1,
+    "src": "vsco:Strings/Violin Section/Pizz/VlnEns_Pizz_C4_v2_rr2.wav"
+   },
+   {
+    "file": "violins_pizz/062_1.flac",
+    "name_midi": 62,
+    "midi": 61.98,
+    "src": "vsco:Strings/Violin Section/Pizz/VlnEns_Pizz_D3_v2_rr1.wav"
+   },
+   {
+    "file": "violins_pizz/062_2.flac",
+    "name_midi": 62,
+    "midi": 62.02,
+    "src": "vsco:Strings/Violin Section/Pizz/VlnEns_Pizz_D3_v2_rr2.wav"
+   },
+   {
+    "file": "violins_pizz/086_1.flac",
+    "name_midi": 86,
+    "midi": 86.14,
+    "src": "vsco:Strings/Violin Section/Pizz/VlnEns_Pizz_D5_v2_rr1.wav"
+   },
+   {
+    "file": "violins_pizz/086_2.flac",
+    "name_midi": 86,
+    "midi": 86.16,
+    "src": "vsco:Strings/Violin Section/Pizz/VlnEns_Pizz_D5_v2_rr2.wav"
+   },
+   {
+    "file": "violins_pizz/076_1.flac",
+    "name_midi": 76,
+    "midi": 76.02,
+    "src": "vsco:Strings/Violin Section/Pizz/VlnEns_Pizz_E4_v2_rr1.wav"
+   },
+   {
+    "file": "violins_pizz/076_2.flac",
+    "name_midi": 76,
+    "midi": 75.9,
+    "src": "vsco:Strings/Violin Section/Pizz/VlnEns_Pizz_E4_v2_rr2.wav"
+   },
+   {
+    "file": "violins_pizz/066_1.flac",
+    "name_midi": 66,
+    "midi": 65.94,
+    "src": "vsco:Strings/Violin Section/Pizz/VlnEns_Pizz_F#3_v2_rr1.wav"
+   },
+   {
+    "file": "violins_pizz/066_2.flac",
+    "name_midi": 66,
+    "midi": 65.98,
+    "src": "vsco:Strings/Violin Section/Pizz/VlnEns_Pizz_F#3_v2_rr2.wav"
+   },
+   {
+    "file": "violins_pizz/055_1.flac",
+    "name_midi": 55,
+    "midi": 55.02,
+    "src": "vsco:Strings/Violin Section/Pizz/VlnEns_Pizz_G2_v2_rr1.wav"
+   },
+   {
+    "file": "violins_pizz/055_2.flac",
+    "name_midi": 55,
+    "midi": 55.02,
+    "src": "vsco:Strings/Violin Section/Pizz/VlnEns_Pizz_G2_v2_rr2.wav"
+   },
+   {
+    "file": "violins_pizz/079_1.flac",
+    "name_midi": 79,
+    "midi": 79.0,
+    "src": "vsco:Strings/Violin Section/Pizz/VlnEns_Pizz_G4_v2_rr1.wav"
+   },
+   {
+    "file": "violins_pizz/079_2.flac",
+    "name_midi": 79,
+    "midi": 79.0,
+    "src": "vsco:Strings/Violin Section/Pizz/VlnEns_Pizz_G4_v2_rr2.wav"
+   }
+  ],
+  "cellos": [
+   {
+    "file": "cellos/057_1.flac",
+    "name_midi": 57,
+    "midi": 57.02,
+    "src": "vsco:Strings/Cello Section/susvib/susvib_A2_v3_1.wav"
+   },
+   {
+    "file": "cellos/047_1.flac",
+    "name_midi": 47,
+    "midi": 47.04,
+    "src": "vsco:Strings/Cello Section/susvib/susvib_B1_v3_1.wav"
+   },
+   {
+    "file": "cellos/071_1.flac",
+    "name_midi": 71,
+    "midi": 71.0,
+    "src": "vsco:Strings/Cello Section/susvib/susvib_B3_v3_1.wav"
+   },
+   {
+    "file": "cellos/036_1.flac",
+    "name_midi": 36,
+    "midi": 36.0,
+    "src": "vsco:Strings/Cello Section/susvib/susvib_C1_v3_1.wav"
+   },
+   {
+    "file": "cellos/060_1.flac",
+    "name_midi": 60,
+    "midi": 60.1,
+    "src": "vsco:Strings/Cello Section/susvib/susvib_C3_v3_1.wav"
+   },
+   {
+    "file": "cellos/050_1.flac",
+    "name_midi": 50,
+    "midi": 50.0,
+    "src": "vsco:Strings/Cello Section/susvib/susvib_D2_v3_1.wav"
+   },
+   {
+    "file": "cellos/074_1.flac",
+    "name_midi": 74,
+    "midi": 74.08,
+    "src": "vsco:Strings/Cello Section/susvib/susvib_D4_v3_1.wav"
+   },
+   {
+    "file": "cellos/040_1.flac",
+    "name_midi": 40,
+    "midi": 39.86,
+    "src": "vsco:Strings/Cello Section/susvib/susvib_E1_v3_1.wav"
+   },
+   {
+    "file": "cellos/064_1.flac",
+    "name_midi": 64,
+    "midi": 64.18,
+    "src": "vsco:Strings/Cello Section/susvib/susvib_E3_v3_1.wav"
+   },
+   {
+    "file": "cellos/053_1.flac",
+    "name_midi": 53,
+    "midi": 52.94,
+    "src": "vsco:Strings/Cello Section/susvib/susvib_F2_v3_1.wav"
+   },
+   {
+    "file": "cellos/077_1.flac",
+    "name_midi": 77,
+    "midi": 77.02,
+    "src": "vsco:Strings/Cello Section/susvib/susvib_F4_v3_1.wav"
+   },
+   {
+    "file": "cellos/043_1.flac",
+    "name_midi": 43,
+    "midi": 42.98,
+    "src": "vsco:Strings/Cello Section/susvib/susvib_G1_v3_1.wav"
+   },
+   {
+    "file": "cellos/067_1.flac",
+    "name_midi": 67,
+    "midi": 66.96,
+    "src": "vsco:Strings/Cello Section/susvib/susvib_G3_v3_1.wav"
+   }
+  ],
+  "cellos_spic": [
+   {
+    "file": "cellos_spic/057_1.flac",
+    "name_midi": 57,
+    "midi": 57.0,
+    "src": "vsco:Strings/Cello Section/spic/spic_A2_v2_RR1.wav"
+   },
+   {
+    "file": "cellos_spic/057_2.flac",
+    "name_midi": 57,
+    "midi": 57.0,
+    "src": "vsco:Strings/Cello Section/spic/spic_A2_v2_RR2.wav"
+   },
+   {
+    "file": "cellos_spic/047_1.flac",
+    "name_midi": 47,
+    "midi": 47.1,
+    "src": "vsco:Strings/Cello Section/spic/spic_B1_v2_RR1.wav"
+   },
+   {
+    "file": "cellos_spic/047_2.flac",
+    "name_midi": 47,
+    "midi": 47.0,
+    "src": "vsco:Strings/Cello Section/spic/spic_B1_v2_RR2.wav"
+   },
+   {
+    "file": "cellos_spic/071_1.flac",
+    "name_midi": 71,
+    "midi": 70.98,
+    "src": "vsco:Strings/Cello Section/spic/spic_B3_v2_RR1.wav"
+   },
+   {
+    "file": "cellos_spic/071_2.flac",
+    "name_midi": 71,
+    "midi": 70.94,
+    "src": "vsco:Strings/Cello Section/spic/spic_B3_v2_RR2.wav"
+   },
+   {
+    "file": "cellos_spic/036_1.flac",
+    "name_midi": 36,
+    "midi": 36.06,
+    "src": "vsco:Strings/Cello Section/spic/spic_C1_v2_RR1.wav"
+   },
+   {
+    "file": "cellos_spic/036_2.flac",
+    "name_midi": 36,
+    "midi": 35.94,
+    "src": "vsco:Strings/Cello Section/spic/spic_C1_v2_RR2.wav"
+   },
+   {
+    "file": "cellos_spic/060_1.flac",
+    "name_midi": 60,
+    "midi": 59.98,
+    "src": "vsco:Strings/Cello Section/spic/spic_C3_v2_RR1.wav"
+   },
+   {
+    "file": "cellos_spic/060_2.flac",
+    "name_midi": 60,
+    "midi": 60.06,
+    "src": "vsco:Strings/Cello Section/spic/spic_C3_v2_RR2.wav"
+   },
+   {
+    "file": "cellos_spic/050_1.flac",
+    "name_midi": 50,
+    "midi": 49.98,
+    "src": "vsco:Strings/Cello Section/spic/spic_D2_v2_RR1.wav"
+   },
+   {
+    "file": "cellos_spic/050_2.flac",
+    "name_midi": 50,
+    "midi": 50.0,
+    "src": "vsco:Strings/Cello Section/spic/spic_D2_v2_RR2.wav"
+   },
+   {
+    "file": "cellos_spic/074_1.flac",
+    "name_midi": 74,
+    "midi": 74.02,
+    "src": "vsco:Strings/Cello Section/spic/spic_D4_v2_RR1.wav"
+   },
+   {
+    "file": "cellos_spic/074_2.flac",
+    "name_midi": 74,
+    "midi": 73.98,
+    "src": "vsco:Strings/Cello Section/spic/spic_D4_v2_RR2.wav"
+   },
+   {
+    "file": "cellos_spic/040_1.flac",
+    "name_midi": 40,
+    "midi": 40.02,
+    "src": "vsco:Strings/Cello Section/spic/spic_E1_v2_RR1.wav"
+   },
+   {
+    "file": "cellos_spic/040_2.flac",
+    "name_midi": 40,
+    "midi": 40.02,
+    "src": "vsco:Strings/Cello Section/spic/spic_E1_v2_RR2.wav"
+   },
+   {
+    "file": "cellos_spic/064_1.flac",
+    "name_midi": 64,
+    "midi": 63.98,
+    "src": "vsco:Strings/Cello Section/spic/spic_E3_v2_RR1.wav"
+   },
+   {
+    "file": "cellos_spic/064_2.flac",
+    "name_midi": 64,
+    "midi": 64.0,
+    "src": "vsco:Strings/Cello Section/spic/spic_E3_v2_RR2.wav"
+   },
+   {
+    "file": "cellos_spic/053_1.flac",
+    "name_midi": 53,
+    "midi": 53.04,
+    "src": "vsco:Strings/Cello Section/spic/spic_F2_v2_RR1.wav"
+   },
+   {
+    "file": "cellos_spic/053_2.flac",
+    "name_midi": 53,
+    "midi": 53.06,
+    "src": "vsco:Strings/Cello Section/spic/spic_F2_v2_RR2.wav"
+   },
+   {
+    "file": "cellos_spic/077_1.flac",
+    "name_midi": 77,
+    "midi": 77.02,
+    "src": "vsco:Strings/Cello Section/spic/spic_F4_v2_RR1.wav"
+   },
+   {
+    "file": "cellos_spic/077_2.flac",
+    "name_midi": 77,
+    "midi": 77.04,
+    "src": "vsco:Strings/Cello Section/spic/spic_F4_v2_RR2.wav"
+   },
+   {
+    "file": "cellos_spic/043_1.flac",
+    "name_midi": 43,
+    "midi": 42.96,
+    "src": "vsco:Strings/Cello Section/spic/spic_G1_v2_RR1.wav"
+   },
+   {
+    "file": "cellos_spic/043_2.flac",
+    "name_midi": 43,
+    "midi": 43.02,
+    "src": "vsco:Strings/Cello Section/spic/spic_G1_v2_RR2.wav"
+   },
+   {
+    "file": "cellos_spic/067_1.flac",
+    "name_midi": 67,
+    "midi": 66.82,
+    "src": "vsco:Strings/Cello Section/spic/spic_G3_v2_RR1.wav"
+   },
+   {
+    "file": "cellos_spic/067_2.flac",
+    "name_midi": 67,
+    "midi": 66.86,
+    "src": "vsco:Strings/Cello Section/spic/spic_G3_v2_RR2.wav"
+   }
+  ],
+  "harp": [
+   {
+    "file": "harp/057_1.flac",
+    "name_midi": 57,
+    "midi": 44.96,
+    "src": "vsco:Strings/Harp/KSHarp_A2_mf.wav"
+   },
+   {
+    "file": "harp/081_1.flac",
+    "name_midi": 81,
+    "midi": 68.9,
+    "src": "vsco:Strings/Harp/KSHarp_A4_mf.wav"
+   },
+   {
+    "file": "harp/105_1.flac",
+    "name_midi": 105,
+    "midi": 92.82,
+    "src": "vsco:Strings/Harp/KSHarp_A6_mf.wav"
+   },
+   {
+    "file": "harp/047_1.flac",
+    "name_midi": 47,
+    "midi": 34.84,
+    "src": "vsco:Strings/Harp/KSHarp_B1_mf.wav"
+   },
+   {
+    "file": "harp/071_1.flac",
+    "name_midi": 71,
+    "midi": 58.9,
+    "src": "vsco:Strings/Harp/KSHarp_B3_mf.wav"
+   },
+   {
+    "file": "harp/095_1.flac",
+    "name_midi": 95,
+    "midi": 82.92,
+    "src": "vsco:Strings/Harp/KSHarp_B5_mf.wav"
+   },
+   {
+    "file": "harp/107_1.flac",
+    "name_midi": 107,
+    "midi": 94.9,
+    "src": "vsco:Strings/Harp/KSHarp_B6_mf.wav"
+   },
+   {
+    "file": "harp/060_1.flac",
+    "name_midi": 60,
+    "midi": 47.98,
+    "src": "vsco:Strings/Harp/KSHarp_C3_mf.wav"
+   },
+   {
+    "file": "harp/084_1.flac",
+    "name_midi": 84,
+    "midi": 71.88,
+    "src": "vsco:Strings/Harp/KSHarp_C5_mf.wav"
+   },
+   {
+    "file": "harp/050_1.flac",
+    "name_midi": 50,
+    "midi": 37.94,
+    "src": "vsco:Strings/Harp/KSHarp_D2_mf.wav"
+   },
+   {
+    "file": "harp/074_1.flac",
+    "name_midi": 74,
+    "midi": 61.88,
+    "src": "vsco:Strings/Harp/KSHarp_D4_mf.wav"
+   },
+   {
+    "file": "harp/098_1.flac",
+    "name_midi": 98,
+    "midi": 85.94,
+    "src": "vsco:Strings/Harp/KSHarp_D6_mf.wav"
+   },
+   {
+    "file": "harp/064_1.flac",
+    "name_midi": 64,
+    "midi": 51.96,
+    "src": "vsco:Strings/Harp/KSHarp_E3_mf.wav"
+   },
+   {
+    "file": "harp/088_1.flac",
+    "name_midi": 88,
+    "midi": 75.88,
+    "src": "vsco:Strings/Harp/KSHarp_E5_mf.wav"
+   },
+   {
+    "file": "harp/053_1.flac",
+    "name_midi": 53,
+    "midi": 40.92,
+    "src": "vsco:Strings/Harp/KSHarp_F2_mf.wav"
+   },
+   {
+    "file": "harp/077_1.flac",
+    "name_midi": 77,
+    "midi": 64.98,
+    "src": "vsco:Strings/Harp/KSHarp_F4_mf.wav"
+   },
+   {
+    "file": "harp/101_1.flac",
+    "name_midi": 101,
+    "midi": 88.94,
+    "src": "vsco:Strings/Harp/KSHarp_F6_mf.wav"
+   },
+   {
+    "file": "harp/043_1.flac",
+    "name_midi": 43,
+    "midi": 30.72,
+    "src": "vsco:Strings/Harp/KSHarp_G1_mp.wav"
+   },
+   {
+    "file": "harp/067_1.flac",
+    "name_midi": 67,
+    "midi": 54.94,
+    "src": "vsco:Strings/Harp/KSHarp_G3_mf.wav"
+   },
+   {
+    "file": "harp/091_1.flac",
+    "name_midi": 91,
+    "midi": 78.94,
+    "src": "vsco:Strings/Harp/KSHarp_G5_mf.wav"
+   }
+  ],
+  "trumpet": [
+   {
+    "file": "trumpet/070_1.flac",
+    "name_midi": 70,
+    "midi": 70.04,
+    "src": "vsco:Brass/Trumpet/sus/Sum_SHTrumpet_sus_A#3_v3_rr1.wav"
+   },
+   {
+    "file": "trumpet/057_1.flac",
+    "name_midi": 57,
+    "midi": 56.98,
+    "src": "vsco:Brass/Trumpet/sus/Sum_SHTrumpet_sus_A2_v3_rr1.wav"
+   },
+   {
+    "file": "trumpet/081_1.flac",
+    "name_midi": 81,
+    "midi": 81.06,
+    "src": "vsco:Brass/Trumpet/sus/Sum_SHTrumpet_sus_A4_v3_rr1.wav"
+   },
+   {
+    "file": "trumpet/060_1.flac",
+    "name_midi": 60,
+    "midi": 60.02,
+    "src": "vsco:Brass/Trumpet/sus/Sum_SHTrumpet_sus_C3_v3_rr1.wav"
+   },
+   {
+    "file": "trumpet/084_1.flac",
+    "name_midi": 84,
+    "midi": 84.02,
+    "src": "vsco:Brass/Trumpet/sus/Sum_SHTrumpet_sus_C5_v3_rr1.wav"
+   },
+   {
+    "file": "trumpet/063_1.flac",
+    "name_midi": 63,
+    "midi": 63.0,
+    "src": "vsco:Brass/Trumpet/sus/Sum_SHTrumpet_sus_D#3_v3_rr1.wav"
+   },
+   {
+    "file": "trumpet/074_1.flac",
+    "name_midi": 74,
+    "midi": 74.1,
+    "src": "vsco:Brass/Trumpet/sus/Sum_SHTrumpet_sus_D4_v3_rr1.wav"
+   },
+   {
+    "file": "trumpet/053_1.flac",
+    "name_midi": 53,
+    "midi": 52.96,
+    "src": "vsco:Brass/Trumpet/sus/Sum_SHTrumpet_sus_F2_v3_rr1.wav"
+   },
+   {
+    "file": "trumpet/077_1.flac",
+    "name_midi": 77,
+    "midi": 77.02,
+    "src": "vsco:Brass/Trumpet/sus/Sum_SHTrumpet_sus_F4_v3_rr1.wav"
+   },
+   {
+    "file": "trumpet/067_1.flac",
+    "name_midi": 67,
+    "midi": 67.08,
+    "src": "vsco:Brass/Trumpet/sus/Sum_SHTrumpet_sus_G3_v3_rr1.wav"
+   }
+  ],
+  "trumpet_stac": [
+   {
+    "file": "trumpet_stac/070_1.flac",
+    "name_midi": 70,
+    "midi": 70.0,
+    "src": "vsco:Brass/Trumpet/stac/Sum_SHTrumpet_stac_A#3_v3_rr1.wav"
+   },
+   {
+    "file": "trumpet_stac/070_2.flac",
+    "name_midi": 70,
+    "midi": 70.16,
+    "src": "vsco:Brass/Trumpet/stac/Sum_SHTrumpet_stac_A#3_v3_rr2.wav"
+   },
+   {
+    "file": "trumpet_stac/057_1.flac",
+    "name_midi": 57,
+    "midi": 56.96,
+    "src": "vsco:Brass/Trumpet/stac/Sum_SHTrumpet_stac_A2_v3_rr1.wav"
+   },
+   {
+    "file": "trumpet_stac/057_2.flac",
+    "name_midi": 57,
+    "midi": 57.0,
+    "src": "vsco:Brass/Trumpet/stac/Sum_SHTrumpet_stac_A2_v3_rr2.wav"
+   },
+   {
+    "file": "trumpet_stac/081_1.flac",
+    "name_midi": 81,
+    "midi": 81.14,
+    "src": "vsco:Brass/Trumpet/stac/Sum_SHTrumpet_stac_A4_v3_rr1.wav"
+   },
+   {
+    "file": "trumpet_stac/081_2.flac",
+    "name_midi": 81,
+    "midi": 81.06,
+    "src": "vsco:Brass/Trumpet/stac/Sum_SHTrumpet_stac_A4_v3_rr2.wav"
+   },
+   {
+    "file": "trumpet_stac/060_1.flac",
+    "name_midi": 60,
+    "midi": 60.0,
+    "src": "vsco:Brass/Trumpet/stac/Sum_SHTrumpet_stac_C3_v3_rr1.wav"
+   },
+   {
+    "file": "trumpet_stac/060_2.flac",
+    "name_midi": 60,
+    "midi": 60.06,
+    "src": "vsco:Brass/Trumpet/stac/Sum_SHTrumpet_stac_C3_v3_rr2.wav"
+   },
+   {
+    "file": "trumpet_stac/084_1.flac",
+    "name_midi": 84,
+    "midi": 83.98,
+    "src": "vsco:Brass/Trumpet/stac/Sum_SHTrumpet_stac_C5_v3_rr1.wav"
+   },
+   {
+    "file": "trumpet_stac/084_2.flac",
+    "name_midi": 84,
+    "midi": 84.0,
+    "src": "vsco:Brass/Trumpet/stac/Sum_SHTrumpet_stac_C5_v3_rr2.wav"
+   },
+   {
+    "file": "trumpet_stac/063_1.flac",
+    "name_midi": 63,
+    "midi": 63.02,
+    "src": "vsco:Brass/Trumpet/stac/Sum_SHTrumpet_stac_D#3_v3_rr1.wav"
+   },
+   {
+    "file": "trumpet_stac/063_2.flac",
+    "name_midi": 63,
+    "midi": 63.02,
+    "src": "vsco:Brass/Trumpet/stac/Sum_SHTrumpet_stac_D#3_v3_rr2.wav"
+   },
+   {
+    "file": "trumpet_stac/074_1.flac",
+    "name_midi": 74,
+    "midi": 74.1,
+    "src": "vsco:Brass/Trumpet/stac/Sum_SHTrumpet_stac_D4_v3_rr1.wav"
+   },
+   {
+    "file": "trumpet_stac/074_2.flac",
+    "name_midi": 74,
+    "midi": 74.0,
+    "src": "vsco:Brass/Trumpet/stac/Sum_SHTrumpet_stac_D4_v3_rr2.wav"
+   },
+   {
+    "file": "trumpet_stac/053_1.flac",
+    "name_midi": 53,
+    "midi": 53.0,
+    "src": "vsco:Brass/Trumpet/stac/Sum_SHTrumpet_stac_F2_v3_rr1.wav"
+   },
+   {
+    "file": "trumpet_stac/053_2.flac",
+    "name_midi": 53,
+    "midi": 53.16,
+    "src": "vsco:Brass/Trumpet/stac/Sum_SHTrumpet_stac_F2_v3_rr2.wav"
+   },
+   {
+    "file": "trumpet_stac/065_1.flac",
+    "name_midi": 65,
+    "midi": 65.0,
+    "src": "vsco:Brass/Trumpet/stac/Sum_SHTrumpet_stac_F3_v3_rr1.wav"
+   },
+   {
+    "file": "trumpet_stac/065_2.flac",
+    "name_midi": 65,
+    "midi": 65.0,
+    "src": "vsco:Brass/Trumpet/stac/Sum_SHTrumpet_stac_F3_v3_rr2.wav"
+   },
+   {
+    "file": "trumpet_stac/077_1.flac",
+    "name_midi": 77,
+    "midi": 77.08,
+    "src": "vsco:Brass/Trumpet/stac/Sum_SHTrumpet_stac_F4_v3_rr1.wav"
+   },
+   {
+    "file": "trumpet_stac/077_2.flac",
+    "name_midi": 77,
+    "midi": 77.1,
+    "src": "vsco:Brass/Trumpet/stac/Sum_SHTrumpet_stac_F4_v3_rr2.wav"
+   },
+   {
+    "file": "trumpet_stac/067_1.flac",
+    "name_midi": 67,
+    "midi": 67.0,
+    "src": "vsco:Brass/Trumpet/stac/Sum_SHTrumpet_stac_G3_v3_rr1.wav"
+   },
+   {
+    "file": "trumpet_stac/067_2.flac",
+    "name_midi": 67,
+    "midi": 67.06,
+    "src": "vsco:Brass/Trumpet/stac/Sum_SHTrumpet_stac_G3_v3_rr2.wav"
+   }
+  ],
+  "trombone": [
+   {
+    "file": "trombone/034_1.flac",
+    "name_midi": 34,
+    "midi": 34.0,
+    "src": "vsco:Brass/Tenor Trombone/sus/tenortbn_sus_A#0_v2_1.wav"
+   },
+   {
+    "file": "trombone/046_1.flac",
+    "name_midi": 46,
+    "midi": 46.0,
+    "src": "vsco:Brass/Tenor Trombone/sus/tenortbn_sus_A#1_v2_1.wav"
+   },
+   {
+    "file": "trombone/037_1.flac",
+    "name_midi": 37,
+    "midi": 37.0,
+    "src": "vsco:Brass/Tenor Trombone/sus/tenortbn_sus_C#1_v2_1.wav"
+   },
+   {
+    "file": "trombone/061_1.flac",
+    "name_midi": 61,
+    "midi": 61.0,
+    "src": "vsco:Brass/Tenor Trombone/sus/tenortbn_sus_C#3_v2_1.wav"
+   },
+   {
+    "file": "trombone/060_1.flac",
+    "name_midi": 60,
+    "midi": 60.0,
+    "src": "vsco:Brass/Tenor Trombone/sus/tenortbn_sus_C3_v2_1.wav"
+   },
+   {
+    "file": "trombone/039_1.flac",
+    "name_midi": 39,
+    "midi": 39.0,
+    "src": "vsco:Brass/Tenor Trombone/sus/tenortbn_sus_D#1_v2_1.wav"
+   },
+   {
+    "file": "trombone/063_1.flac",
+    "name_midi": 63,
+    "midi": 63.0,
+    "src": "vsco:Brass/Tenor Trombone/sus/tenortbn_sus_D#3_v2_1.wav"
+   },
+   {
+    "file": "trombone/050_1.flac",
+    "name_midi": 50,
+    "midi": 50.0,
+    "src": "vsco:Brass/Tenor Trombone/sus/tenortbn_sus_D2_v2_1.wav"
+   },
+   {
+    "file": "trombone/041_1.flac",
+    "name_midi": 41,
+    "midi": 40.98,
+    "src": "vsco:Brass/Tenor Trombone/sus/tenortbn_sus_F1_v2_1.wav"
+   },
+   {
+    "file": "trombone/053_1.flac",
+    "name_midi": 53,
+    "midi": 52.98,
+    "src": "vsco:Brass/Tenor Trombone/sus/tenortbn_sus_F2_v2_1.wav"
+   },
+   {
+    "file": "trombone/065_1.flac",
+    "name_midi": 65,
+    "midi": 65.0,
+    "src": "vsco:Brass/Tenor Trombone/sus/tenortbn_sus_F3_v2_1.wav"
+   }
+  ],
+  "horn": [
+   {
+    "file": "horn/046_436.flac",
+    "name_midi": 46,
+    "midi": 45.96,
+    "src": "vsco:Brass/F Horn/sus/MOHorn_sus_A#1_v2_1.wav"
+   },
+   {
+    "file": "horn/046_128.flac",
+    "name_midi": 46,
+    "midi": 45.96,
+    "src": "vsco:Brass/F Horn/sus/MOHorn_sus_A#1_v3_1.wav"
+   },
+   {
+    "file": "horn/057_635.flac",
+    "name_midi": 57,
+    "midi": 57.0,
+    "src": "vsco:Brass/F Horn/sus/MOHorn_sus_A2_v2_1.wav"
+   },
+   {
+    "file": "horn/057_583.flac",
+    "name_midi": 57,
+    "midi": 56.96,
+    "src": "vsco:Brass/F Horn/sus/MOHorn_sus_A2_v3_1.wav"
+   },
+   {
+    "file": "horn/036_473.flac",
+    "name_midi": 36,
+    "midi": 36.0,
+    "src": "vsco:Brass/F Horn/sus/MOHorn_sus_C1_v2_1.wav"
+   },
+   {
+    "file": "horn/036_637.flac",
+    "name_midi": 36,
+    "midi": 36.02,
+    "src": "vsco:Brass/F Horn/sus/MOHorn_sus_C1_v3_1.wav"
+   },
+   {
+    "file": "horn/060_932.flac",
+    "name_midi": 60,
+    "midi": 59.96,
+    "src": "vsco:Brass/F Horn/sus/MOHorn_sus_C3_v2_1.wav"
+   },
+   {
+    "file": "horn/060_904.flac",
+    "name_midi": 60,
+    "midi": 59.98,
+    "src": "vsco:Brass/F Horn/sus/MOHorn_sus_C3_v3_1.wav"
+   },
+   {
+    "file": "horn/039_140.flac",
+    "name_midi": 39,
+    "midi": 38.9,
+    "src": "vsco:Brass/F Horn/sus/MOHorn_sus_D#1_v2_1.wav"
+   },
+   {
+    "file": "horn/039_696.flac",
+    "name_midi": 39,
+    "midi": 39.0,
+    "src": "vsco:Brass/F Horn/sus/MOHorn_sus_D#1_v3_1.wav"
+   },
+   {
+    "file": "horn/050_233.flac",
+    "name_midi": 50,
+    "midi": 49.9,
+    "src": "vsco:Brass/F Horn/sus/MOHorn_sus_D2_v2_1.wav"
+   },
+   {
+    "file": "horn/050_69.flac",
+    "name_midi": 50,
+    "midi": 49.98,
+    "src": "vsco:Brass/F Horn/sus/MOHorn_sus_D2_v3_1.wav"
+   },
+   {
+    "file": "horn/053_816.flac",
+    "name_midi": 53,
+    "midi": 52.94,
+    "src": "vsco:Brass/F Horn/sus/MOHorn_sus_F2_v2_1.wav"
+   },
+   {
+    "file": "horn/053_948.flac",
+    "name_midi": 53,
+    "midi": 52.94,
+    "src": "vsco:Brass/F Horn/sus/MOHorn_sus_F2_v3_1.wav"
+   },
+   {
+    "file": "horn/043_459.flac",
+    "name_midi": 43,
+    "midi": 43.0,
+    "src": "vsco:Brass/F Horn/sus/MOHorn_sus_G1_v2_1.wav"
+   },
+   {
+    "file": "horn/043_911.flac",
+    "name_midi": 43,
+    "midi": 42.9,
+    "src": "vsco:Brass/F Horn/sus/MOHorn_sus_G1_v3_1.wav"
+   }
+  ],
+  "flute": [
+   {
+    "file": "flute/069_1.flac",
+    "name_midi": 69,
+    "midi": 69.06,
+    "src": "vsco:Woodwinds/Flute/susvib/LDFlute_susvib_A3_v1_1.wav"
+   },
+   {
+    "file": "flute/081_1.flac",
+    "name_midi": 81,
+    "midi": 81.02,
+    "src": "vsco:Woodwinds/Flute/susvib/LDFlute_susvib_A4_v1_1.wav"
+   },
+   {
+    "file": "flute/093_1.flac",
+    "name_midi": 93,
+    "midi": 93.02,
+    "src": "vsco:Woodwinds/Flute/susvib/LDFlute_susvib_A5_v1_1.wav"
+   },
+   {
+    "file": "flute/060_1.flac",
+    "name_midi": 60,
+    "midi": 60.0,
+    "src": "vsco:Woodwinds/Flute/susvib/LDFlute_susvib_C3_v1_1.wav"
+   },
+   {
+    "file": "flute/072_1.flac",
+    "name_midi": 72,
+    "midi": 71.98,
+    "src": "vsco:Woodwinds/Flute/susvib/LDFlute_susvib_C4_v1_1.wav"
+   },
+   {
+    "file": "flute/084_1.flac",
+    "name_midi": 84,
+    "midi": 84.02,
+    "src": "vsco:Woodwinds/Flute/susvib/LDFlute_susvib_C5_v1_1.wav"
+   },
+   {
+    "file": "flute/096_1.flac",
+    "name_midi": 96,
+    "midi": 96.0,
+    "src": "vsco:Woodwinds/Flute/susvib/LDFlute_susvib_C6_v1_1.wav"
+   },
+   {
+    "file": "flute/064_1.flac",
+    "name_midi": 64,
+    "midi": 63.98,
+    "src": "vsco:Woodwinds/Flute/susvib/LDFlute_susvib_E3_v1_1.wav"
+   },
+   {
+    "file": "flute/076_1.flac",
+    "name_midi": 76,
+    "midi": 75.98,
+    "src": "vsco:Woodwinds/Flute/susvib/LDFlute_susvib_E4_v1_1.wav"
+   },
+   {
+    "file": "flute/088_1.flac",
+    "name_midi": 88,
+    "midi": 88.04,
+    "src": "vsco:Woodwinds/Flute/susvib/LDFlute_susvib_E5_v1_1.wav"
+   }
+  ],
+  "flute_stac": [
+   {
+    "file": "flute_stac/069_1.flac",
+    "name_midi": 69,
+    "midi": 68.96,
+    "src": "vsco:Woodwinds/Flute/stac/LDFlute_stac_A3_v2_rr1.wav"
+   },
+   {
+    "file": "flute_stac/069_2.flac",
+    "name_midi": 69,
+    "midi": 69.0,
+    "src": "vsco:Woodwinds/Flute/stac/LDFlute_stac_A3_v2_rr2.wav"
+   },
+   {
+    "file": "flute_stac/081_1.flac",
+    "name_midi": 81,
+    "midi": 80.96,
+    "src": "vsco:Woodwinds/Flute/stac/LDFlute_stac_A4_v2_rr1.wav"
+   },
+   {
+    "file": "flute_stac/081_2.flac",
+    "name_midi": 81,
+    "midi": 81.0,
+    "src": "vsco:Woodwinds/Flute/stac/LDFlute_stac_A4_v2_rr2.wav"
+   },
+   {
+    "file": "flute_stac/093_1.flac",
+    "name_midi": 93,
+    "midi": 92.92,
+    "src": "vsco:Woodwinds/Flute/stac/LDFlute_stac_A5_v2_rr1.wav"
+   },
+   {
+    "file": "flute_stac/093_2.flac",
+    "name_midi": 93,
+    "midi": 92.98,
+    "src": "vsco:Woodwinds/Flute/stac/LDFlute_stac_A5_v2_rr2.wav"
+   },
+   {
+    "file": "flute_stac/072_1.flac",
+    "name_midi": 72,
+    "midi": 71.88,
+    "src": "vsco:Woodwinds/Flute/stac/LDFlute_stac_C4_v2_rr1.wav"
+   },
+   {
+    "file": "flute_stac/072_2.flac",
+    "name_midi": 72,
+    "midi": 72.04,
+    "src": "vsco:Woodwinds/Flute/stac/LDFlute_stac_C4_v2_rr2.wav"
+   },
+   {
+    "file": "flute_stac/084_1.flac",
+    "name_midi": 84,
+    "midi": 84.02,
+    "src": "vsco:Woodwinds/Flute/stac/LDFlute_stac_C5_v2_rr1.wav"
+   },
+   {
+    "file": "flute_stac/084_2.flac",
+    "name_midi": 84,
+    "midi": 84.04,
+    "src": "vsco:Woodwinds/Flute/stac/LDFlute_stac_C5_v2_rr2.wav"
+   },
+   {
+    "file": "flute_stac/096_1.flac",
+    "name_midi": 96,
+    "midi": 96.04,
+    "src": "vsco:Woodwinds/Flute/stac/LDFlute_stac_C6_v2_rr1.wav"
+   },
+   {
+    "file": "flute_stac/096_2.flac",
+    "name_midi": 96,
+    "midi": 95.92,
+    "src": "vsco:Woodwinds/Flute/stac/LDFlute_stac_C6_v2_rr2.wav"
+   },
+   {
+    "file": "flute_stac/076_1.flac",
+    "name_midi": 76,
+    "midi": 76.0,
+    "src": "vsco:Woodwinds/Flute/stac/LDFlute_stac_E4_v2_rr1.wav"
+   },
+   {
+    "file": "flute_stac/076_2.flac",
+    "name_midi": 76,
+    "midi": 76.02,
+    "src": "vsco:Woodwinds/Flute/stac/LDFlute_stac_E4_v2_rr2.wav"
+   },
+   {
+    "file": "flute_stac/088_1.flac",
+    "name_midi": 88,
+    "midi": 87.94,
+    "src": "vsco:Woodwinds/Flute/stac/LDFlute_stac_E5_v2_rr1.wav"
+   },
+   {
+    "file": "flute_stac/088_2.flac",
+    "name_midi": 88,
+    "midi": 87.92,
+    "src": "vsco:Woodwinds/Flute/stac/LDFlute_stac_E5_v2_rr2.wav"
+   }
+  ],
+  "clarinet": [
+   {
+    "file": "clarinet/058_1.flac",
+    "name_midi": 58,
+    "midi": 58.0,
+    "src": "vsco:Woodwinds/Clarinet/susLong/DCClar_susLong_A#2_v2_rr1_sum.wav"
+   },
+   {
+    "file": "clarinet/070_1.flac",
+    "name_midi": 70,
+    "midi": 70.02,
+    "src": "vsco:Woodwinds/Clarinet/susLong/DCClar_susLong_A#3_v2_rr1_sum.wav"
+   },
+   {
+    "file": "clarinet/082_1.flac",
+    "name_midi": 82,
+    "midi": 82.06,
+    "src": "vsco:Woodwinds/Clarinet/susLong/DCClar_susLong_A#4_v2_rr1_sum.wav"
+   },
+   {
+    "file": "clarinet/050_1.flac",
+    "name_midi": 50,
+    "midi": 50.04,
+    "src": "vsco:Woodwinds/Clarinet/susLong/DCClar_susLong_D2_v2_rr1_sum.wav"
+   },
+   {
+    "file": "clarinet/062_1.flac",
+    "name_midi": 62,
+    "midi": 62.04,
+    "src": "vsco:Woodwinds/Clarinet/susLong/DCClar_susLong_D3_v2_rr1_sum.wav"
+   },
+   {
+    "file": "clarinet/074_1.flac",
+    "name_midi": 74,
+    "midi": 74.04,
+    "src": "vsco:Woodwinds/Clarinet/susLong/DCClar_susLong_D4_v2_rr1_sum.wav"
+   },
+   {
+    "file": "clarinet/086_1.flac",
+    "name_midi": 86,
+    "midi": 86.06,
+    "src": "vsco:Woodwinds/Clarinet/susLong/DCClar_susLong_D5_v2_rr1_sum.wav"
+   },
+   {
+    "file": "clarinet/090_1.flac",
+    "name_midi": 90,
+    "midi": 90.0,
+    "src": "vsco:Woodwinds/Clarinet/susLong/DCClar_susLong_F#5_v2_rr1_sum.wav"
+   },
+   {
+    "file": "clarinet/053_1.flac",
+    "name_midi": 53,
+    "midi": 53.02,
+    "src": "vsco:Woodwinds/Clarinet/susLong/DCClar_susLong_F2_v2_rr1_sum.wav"
+   },
+   {
+    "file": "clarinet/065_1.flac",
+    "name_midi": 65,
+    "midi": 65.06,
+    "src": "vsco:Woodwinds/Clarinet/susLong/DCClar_susLong_F3_v2_rr1_sum.wav"
+   },
+   {
+    "file": "clarinet/077_1.flac",
+    "name_midi": 77,
+    "midi": 77.06,
+    "src": "vsco:Woodwinds/Clarinet/susLong/DCClar_susLong_F4_v2_rr1_sum.wav"
+   }
+  ],
+  "marimba": [
+   {
+    "file": "marimba/059_1.flac",
+    "name_midi": 59,
+    "midi": 59.02,
+    "src": "vsco:Percussion/Marimba/Marimba_hit_Outrigger_B2_loud_01.wav"
+   },
+   {
+    "file": "marimba/083_1.flac",
+    "name_midi": 83,
+    "midi": 83.0,
+    "src": "vsco:Percussion/Marimba/Marimba_hit_Outrigger_B4_loud_01.wav"
+   },
+   {
+    "file": "marimba/048_1.flac",
+    "name_midi": 48,
+    "midi": 48.04,
+    "src": "vsco:Percussion/Marimba/Marimba_hit_Outrigger_C2_loud_01.wav"
+   },
+   {
+    "file": "marimba/072_1.flac",
+    "name_midi": 72,
+    "midi": 72.04,
+    "src": "vsco:Percussion/Marimba/Marimba_hit_Outrigger_C4_loud_01.wav"
+   },
+   {
+    "file": "marimba/096_1.flac",
+    "name_midi": 96,
+    "midi": 95.98,
+    "src": "vsco:Percussion/Marimba/Marimba_hit_Outrigger_C6_loud_01.wav"
+   },
+   {
+    "file": "marimba/041_1.flac",
+    "name_midi": 41,
+    "midi": 40.98,
+    "src": "vsco:Percussion/Marimba/Marimba_hit_Outrigger_F1_loud_01.wav"
+   },
+   {
+    "file": "marimba/065_1.flac",
+    "name_midi": 65,
+    "midi": 65.0,
+    "src": "vsco:Percussion/Marimba/Marimba_hit_Outrigger_F3_loud_01.wav"
+   },
+   {
+    "file": "marimba/089_1.flac",
+    "name_midi": 89,
+    "midi": 88.98,
+    "src": "vsco:Percussion/Marimba/Marimba_hit_Outrigger_F5_loud_01.wav"
+   },
+   {
+    "file": "marimba/055_1.flac",
+    "name_midi": 55,
+    "midi": 55.0,
+    "src": "vsco:Percussion/Marimba/Marimba_hit_Outrigger_G2_loud_01.wav"
+   },
+   {
+    "file": "marimba/079_1.flac",
+    "name_midi": 79,
+    "midi": 78.98,
+    "src": "vsco:Percussion/Marimba/Marimba_hit_Outrigger_G4_loud_01.wav"
+   }
+  ],
+  "glock": [
+   {
+    "file": "glock/084_1.flac",
+    "name_midi": 84,
+    "midi": 84.12,
+    "src": "vsco:Percussion/Glock/glock_medium_C5.wav"
+   },
+   {
+    "file": "glock/096_1.flac",
+    "name_midi": 96,
+    "midi": 96.16,
+    "src": "vsco:Percussion/Glock/glock_medium_C6.wav"
+   },
+   {
+    "file": "glock/108_1.flac",
+    "name_midi": 108,
+    "midi": 108.24,
+    "src": "vsco:Percussion/Glock/glock_medium_C7.wav"
+   },
+   {
+    "file": "glock/079_1.flac",
+    "name_midi": 79,
+    "midi": 79.08,
+    "src": "vsco:Percussion/Glock/glock_medium_G4.wav"
+   },
+   {
+    "file": "glock/091_1.flac",
+    "name_midi": 91,
+    "midi": 91.12,
+    "src": "vsco:Percussion/Glock/glock_medium_G5.wav"
+   },
+   {
+    "file": "glock/103_1.flac",
+    "name_midi": 103,
+    "midi": 103.16,
+    "src": "vsco:Percussion/Glock/glock_medium_G6.wav"
+   }
+  ],
+  "xylo": [
+   {
+    "file": "xylo/072_1.flac",
+    "name_midi": 72,
+    "midi": 72.12,
+    "src": "vsco:Percussion/Xylo/Xylo_Medium_C4_ff_01_far.wav"
+   },
+   {
+    "file": "xylo/084_1.flac",
+    "name_midi": 84,
+    "midi": 84.16,
+    "src": "vsco:Percussion/Xylo/Xylo_Medium_C5_ff_01_far.wav"
+   },
+   {
+    "file": "xylo/096_1.flac",
+    "name_midi": 96,
+    "midi": 96.16,
+    "src": "vsco:Percussion/Xylo/Xylo_Medium_C6_ff_01_far.wav"
+   },
+   {
+    "file": "xylo/108_1.flac",
+    "name_midi": 108,
+    "midi": 108.18,
+    "src": "vsco:Percussion/Xylo/Xylo_Medium_C7_ff_01_far.wav"
+   },
+   {
+    "file": "xylo/067_1.flac",
+    "name_midi": 67,
+    "midi": 67.14,
+    "src": "vsco:Percussion/Xylo/Xylo_Medium_G3_ff_01_far.wav"
+   },
+   {
+    "file": "xylo/079_1.flac",
+    "name_midi": 79,
+    "midi": 79.14,
+    "src": "vsco:Percussion/Xylo/Xylo_Medium_G4_ff_01_far.wav"
+   },
+   {
+    "file": "xylo/091_1.flac",
+    "name_midi": 91,
+    "midi": 91.16,
+    "src": "vsco:Percussion/Xylo/Xylo_Medium_G5_ff_01_far.wav"
+   },
+   {
+    "file": "xylo/103_1.flac",
+    "name_midi": 103,
+    "midi": 103.18,
+    "src": "vsco:Percussion/Xylo/Xylo_Medium_G6_ff_01_far.wav"
+   }
+  ],
+  "piano": [
+   {
+    "file": "piano/021_1.flac",
+    "name_midi": 21,
+    "midi": 21.08,
+    "src": "vsco:Keys/Upright Piano/Player_dyn2_rr1_000.wav"
+   },
+   {
+    "file": "piano/025_1.flac",
+    "name_midi": 25,
+    "midi": 24.96,
+    "src": "vsco:Keys/Upright Piano/Player_dyn2_rr1_002.wav"
+   },
+   {
+    "file": "piano/029_1.flac",
+    "name_midi": 29,
+    "midi": 29.04,
+    "src": "vsco:Keys/Upright Piano/Player_dyn2_rr1_004.wav"
+   },
+   {
+    "file": "piano/033_1.flac",
+    "name_midi": 33,
+    "midi": 32.96,
+    "src": "vsco:Keys/Upright Piano/Player_dyn2_rr1_006.wav"
+   },
+   {
+    "file": "piano/037_1.flac",
+    "name_midi": 37,
+    "midi": 36.92,
+    "src": "vsco:Keys/Upright Piano/Player_dyn2_rr1_008.wav"
+   },
+   {
+    "file": "piano/041_1.flac",
+    "name_midi": 41,
+    "midi": 40.98,
+    "src": "vsco:Keys/Upright Piano/Player_dyn2_rr1_010.wav"
+   },
+   {
+    "file": "piano/045_1.flac",
+    "name_midi": 45,
+    "midi": 44.96,
+    "src": "vsco:Keys/Upright Piano/Player_dyn2_rr1_012.wav"
+   },
+   {
+    "file": "piano/049_1.flac",
+    "name_midi": 49,
+    "midi": 49.0,
+    "src": "vsco:Keys/Upright Piano/Player_dyn2_rr1_014.wav"
+   },
+   {
+    "file": "piano/053_1.flac",
+    "name_midi": 53,
+    "midi": 53.0,
+    "src": "vsco:Keys/Upright Piano/Player_dyn2_rr1_016.wav"
+   },
+   {
+    "file": "piano/057_1.flac",
+    "name_midi": 57,
+    "midi": 57.02,
+    "src": "vsco:Keys/Upright Piano/Player_dyn2_rr1_018.wav"
+   },
+   {
+    "file": "piano/061_1.flac",
+    "name_midi": 61,
+    "midi": 61.02,
+    "src": "vsco:Keys/Upright Piano/Player_dyn2_rr1_020.wav"
+   },
+   {
+    "file": "piano/065_1.flac",
+    "name_midi": 65,
+    "midi": 65.04,
+    "src": "vsco:Keys/Upright Piano/Player_dyn2_rr1_022.wav"
+   },
+   {
+    "file": "piano/069_1.flac",
+    "name_midi": 69,
+    "midi": 69.02,
+    "src": "vsco:Keys/Upright Piano/Player_dyn2_rr1_024.wav"
+   },
+   {
+    "file": "piano/073_1.flac",
+    "name_midi": 73,
+    "midi": 73.06,
+    "src": "vsco:Keys/Upright Piano/Player_dyn2_rr1_026.wav"
+   },
+   {
+    "file": "piano/077_1.flac",
+    "name_midi": 77,
+    "midi": 77.04,
+    "src": "vsco:Keys/Upright Piano/Player_dyn2_rr1_028.wav"
+   },
+   {
+    "file": "piano/081_1.flac",
+    "name_midi": 81,
+    "midi": 81.04,
+    "src": "vsco:Keys/Upright Piano/Player_dyn2_rr1_030.wav"
+   },
+   {
+    "file": "piano/085_1.flac",
+    "name_midi": 85,
+    "midi": 85.1,
+    "src": "vsco:Keys/Upright Piano/Player_dyn2_rr1_032.wav"
+   },
+   {
+    "file": "piano/089_1.flac",
+    "name_midi": 89,
+    "midi": 89.14,
+    "src": "vsco:Keys/Upright Piano/Player_dyn2_rr1_034.wav"
+   },
+   {
+    "file": "piano/093_1.flac",
+    "name_midi": 93,
+    "midi": 93.14,
+    "src": "vsco:Keys/Upright Piano/Player_dyn2_rr1_036.wav"
+   },
+   {
+    "file": "piano/097_1.flac",
+    "name_midi": 97,
+    "midi": 97.12,
+    "src": "vsco:Keys/Upright Piano/Player_dyn2_rr1_038.wav"
+   },
+   {
+    "file": "piano/101_1.flac",
+    "name_midi": 101,
+    "midi": 101.3,
+    "src": "vsco:Keys/Upright Piano/Player_dyn2_rr1_040.wav"
+   },
+   {
+    "file": "piano/105_1.flac",
+    "name_midi": 105,
+    "midi": 105.0,
+    "src": "vsco:Keys/Upright Piano/Player_dyn2_rr1_042.wav"
+   },
+   {
+    "file": "piano/109_1.flac",
+    "name_midi": 109,
+    "midi": 109.0,
+    "src": "vsco:Keys/Upright Piano/Player_dyn2_rr1_044.wav"
+   }
+  ],
+  "upright_bass": [
+   {
+    "file": "upright_bass/034_1.flac",
+    "name_midi": 34,
+    "midi": 34.02,
+    "src": "vsco:Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_A#0_v1_rr1.wav"
+   },
+   {
+    "file": "upright_bass/034_2.flac",
+    "name_midi": 34,
+    "midi": 34.08,
+    "src": "vsco:Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_A#0_v1_rr2.wav"
+   },
+   {
+    "file": "upright_bass/045_1.flac",
+    "name_midi": 45,
+    "midi": 45.0,
+    "src": "vsco:Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_A1_v1_rr1.wav"
+   },
+   {
+    "file": "upright_bass/045_2.flac",
+    "name_midi": 45,
+    "midi": 45.1,
+    "src": "vsco:Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_A1_v1_rr2.wav"
+   },
+   {
+    "file": "upright_bass/059_1.flac",
+    "name_midi": 59,
+    "midi": 58.9,
+    "src": "vsco:Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_B2_v1_rr1.wav"
+   },
+   {
+    "file": "upright_bass/059_2.flac",
+    "name_midi": 59,
+    "midi": 59.0,
+    "src": "vsco:Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_B2_v1_rr2.wav"
+   },
+   {
+    "file": "upright_bass/049_1.flac",
+    "name_midi": 49,
+    "midi": 49.04,
+    "src": "vsco:Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_C#2_v1_rr1.wav"
+   },
+   {
+    "file": "upright_bass/049_2.flac",
+    "name_midi": 49,
+    "midi": 49.08,
+    "src": "vsco:Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_C#2_v1_rr2.wav"
+   },
+   {
+    "file": "upright_bass/036_1.flac",
+    "name_midi": 36,
+    "midi": 36.1,
+    "src": "vsco:Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_C1_v1_rr1.wav"
+   },
+   {
+    "file": "upright_bass/036_2.flac",
+    "name_midi": 36,
+    "midi": 36.1,
+    "src": "vsco:Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_C1_v1_rr2.wav"
+   },
+   {
+    "file": "upright_bass/038_1.flac",
+    "name_midi": 38,
+    "midi": 38.1,
+    "src": "vsco:Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_D1_v1_rr1.wav"
+   },
+   {
+    "file": "upright_bass/038_2.flac",
+    "name_midi": 38,
+    "midi": 38.04,
+    "src": "vsco:Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_D1_v1_rr2.wav"
+   },
+   {
+    "file": "upright_bass/028_1.flac",
+    "name_midi": 28,
+    "midi": 28.0,
+    "src": "vsco:Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_E0_v1_rr1.wav"
+   },
+   {
+    "file": "upright_bass/028_2.flac",
+    "name_midi": 28,
+    "midi": 27.98,
+    "src": "vsco:Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_E0_v1_rr2.wav"
+   },
+   {
+    "file": "upright_bass/040_1.flac",
+    "name_midi": 40,
+    "midi": 39.9,
+    "src": "vsco:Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_E1_v1_rr1.wav"
+   },
+   {
+    "file": "upright_bass/040_2.flac",
+    "name_midi": 40,
+    "midi": 40.1,
+    "src": "vsco:Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_E1_v1_rr2.wav"
+   },
+   {
+    "file": "upright_bass/052_1.flac",
+    "name_midi": 52,
+    "midi": 52.02,
+    "src": "vsco:Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_E2_v1_rr1.wav"
+   },
+   {
+    "file": "upright_bass/052_2.flac",
+    "name_midi": 52,
+    "midi": 52.02,
+    "src": "vsco:Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_E2_v1_rr2.wav"
+   },
+   {
+    "file": "upright_bass/030_1.flac",
+    "name_midi": 30,
+    "midi": 30.08,
+    "src": "vsco:Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_F#0_v1_rr1.wav"
+   },
+   {
+    "file": "upright_bass/030_2.flac",
+    "name_midi": 30,
+    "midi": 29.98,
+    "src": "vsco:Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_F#0_v1_rr2.wav"
+   },
+   {
+    "file": "upright_bass/042_1.flac",
+    "name_midi": 42,
+    "midi": 42.02,
+    "src": "vsco:Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_F#1_v1_rr1.wav"
+   },
+   {
+    "file": "upright_bass/042_2.flac",
+    "name_midi": 42,
+    "midi": 41.98,
+    "src": "vsco:Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_F#1_v1_rr2.wav"
+   },
+   {
+    "file": "upright_bass/044_1.flac",
+    "name_midi": 44,
+    "midi": 44.1,
+    "src": "vsco:Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_G#1_v1_rr1.wav"
+   },
+   {
+    "file": "upright_bass/044_2.flac",
+    "name_midi": 44,
+    "midi": 44.1,
+    "src": "vsco:Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_G#1_v1_rr2.wav"
+   },
+   {
+    "file": "upright_bass/056_1.flac",
+    "name_midi": 56,
+    "midi": 55.96,
+    "src": "vsco:Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_G#2_v1_rr1.wav"
+   },
+   {
+    "file": "upright_bass/056_2.flac",
+    "name_midi": 56,
+    "midi": 56.06,
+    "src": "vsco:Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_G#2_v1_rr2.wav"
+   },
+   {
+    "file": "upright_bass/031_1.flac",
+    "name_midi": 31,
+    "midi": 30.78,
+    "src": "vsco:Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_G0_v1_rr1.wav"
+   },
+   {
+    "file": "upright_bass/031_2.flac",
+    "name_midi": 31,
+    "midi": 30.92,
+    "src": "vsco:Strings/Solo Contrabass/Pizz/BKCtbss_Pizz_G0_v1_rr2.wav"
+   }
+  ],
+  "bass": [
+   {
+    "file": "bass/045_1.flac",
+    "name_midi": 45,
+    "midi": 32.98,
+    "src": "basses:Samples/darkblack/reg/darkblack_a2_mf_rr1.wav"
+   },
+   {
+    "file": "bass/045_2.flac",
+    "name_midi": 45,
+    "midi": 33.0,
+    "src": "basses:Samples/darkblack/reg/darkblack_a2_mf_rr2.wav"
+   },
+   {
+    "file": "bass/057_1.flac",
+    "name_midi": 57,
+    "midi": 45.0,
+    "src": "basses:Samples/darkblack/reg/darkblack_a3_mf_rr1.wav"
+   },
+   {
+    "file": "bass/057_2.flac",
+    "name_midi": 57,
+    "midi": 44.98,
+    "src": "basses:Samples/darkblack/reg/darkblack_a3_mf_rr2.wav"
+   },
+   {
+    "file": "bass/069_1.flac",
+    "name_midi": 69,
+    "midi": 56.92,
+    "src": "basses:Samples/darkblack/reg/darkblack_a4_mf_rr1.wav"
+   },
+   {
+    "file": "bass/069_2.flac",
+    "name_midi": 69,
+    "midi": 56.9,
+    "src": "basses:Samples/darkblack/reg/darkblack_a4_mf_rr2.wav"
+   },
+   {
+    "file": "bass/036_1.flac",
+    "name_midi": 36,
+    "midi": 24.1,
+    "src": "basses:Samples/darkblack/reg/darkblack_c2_mf_rr1.wav"
+   },
+   {
+    "file": "bass/036_2.flac",
+    "name_midi": 36,
+    "midi": 24.1,
+    "src": "basses:Samples/darkblack/reg/darkblack_c2_mf_rr2.wav"
+   },
+   {
+    "file": "bass/048_1.flac",
+    "name_midi": 48,
+    "midi": 36.02,
+    "src": "basses:Samples/darkblack/reg/darkblack_c3_mf_rr1.wav"
+   },
+   {
+    "file": "bass/048_2.flac",
+    "name_midi": 48,
+    "midi": 36.02,
+    "src": "basses:Samples/darkblack/reg/darkblack_c3_mf_rr2.wav"
+   },
+   {
+    "file": "bass/060_1.flac",
+    "name_midi": 60,
+    "midi": 47.96,
+    "src": "basses:Samples/darkblack/reg/darkblack_c4_mf_rr1.wav"
+   },
+   {
+    "file": "bass/060_2.flac",
+    "name_midi": 60,
+    "midi": 47.96,
+    "src": "basses:Samples/darkblack/reg/darkblack_c4_mf_rr2.wav"
+   },
+   {
+    "file": "bass/072_1.flac",
+    "name_midi": 72,
+    "midi": 59.86,
+    "src": "basses:Samples/darkblack/reg/darkblack_c5_mf_rr1.wav"
+   },
+   {
+    "file": "bass/072_2.flac",
+    "name_midi": 72,
+    "midi": 59.84,
+    "src": "basses:Samples/darkblack/reg/darkblack_c5_mf_rr2.wav"
+   },
+   {
+    "file": "bass/039_1.flac",
+    "name_midi": 39,
+    "midi": 27.02,
+    "src": "basses:Samples/darkblack/reg/darkblack_eb2_mf_rr1.wav"
+   },
+   {
+    "file": "bass/039_2.flac",
+    "name_midi": 39,
+    "midi": 27.02,
+    "src": "basses:Samples/darkblack/reg/darkblack_eb2_mf_rr2.wav"
+   },
+   {
+    "file": "bass/051_1.flac",
+    "name_midi": 51,
+    "midi": 39.0,
+    "src": "basses:Samples/darkblack/reg/darkblack_eb3_mf_rr1.wav"
+   },
+   {
+    "file": "bass/051_2.flac",
+    "name_midi": 51,
+    "midi": 39.0,
+    "src": "basses:Samples/darkblack/reg/darkblack_eb3_mf_rr2.wav"
+   },
+   {
+    "file": "bass/063_1.flac",
+    "name_midi": 63,
+    "midi": 50.94,
+    "src": "basses:Samples/darkblack/reg/darkblack_eb4_mf_rr1.wav"
+   },
+   {
+    "file": "bass/063_2.flac",
+    "name_midi": 63,
+    "midi": 50.94,
+    "src": "basses:Samples/darkblack/reg/darkblack_eb4_mf_rr2.wav"
+   },
+   {
+    "file": "bass/075_1.flac",
+    "name_midi": 75,
+    "midi": 62.78,
+    "src": "basses:Samples/darkblack/reg/darkblack_eb5_mf_rr1.wav"
+   },
+   {
+    "file": "bass/075_2.flac",
+    "name_midi": 75,
+    "midi": 62.78,
+    "src": "basses:Samples/darkblack/reg/darkblack_eb5_mf_rr2.wav"
+   },
+   {
+    "file": "bass/042_1.flac",
+    "name_midi": 42,
+    "midi": 30.04,
+    "src": "basses:Samples/darkblack/reg/darkblack_gb2_mf_rr1.wav"
+   },
+   {
+    "file": "bass/042_2.flac",
+    "name_midi": 42,
+    "midi": 30.06,
+    "src": "basses:Samples/darkblack/reg/darkblack_gb2_mf_rr2.wav"
+   },
+   {
+    "file": "bass/054_1.flac",
+    "name_midi": 54,
+    "midi": 41.94,
+    "src": "basses:Samples/darkblack/reg/darkblack_gb3_mf_rr1.wav"
+   },
+   {
+    "file": "bass/054_2.flac",
+    "name_midi": 54,
+    "midi": 41.94,
+    "src": "basses:Samples/darkblack/reg/darkblack_gb3_mf_rr2.wav"
+   },
+   {
+    "file": "bass/066_1.flac",
+    "name_midi": 66,
+    "midi": 53.92,
+    "src": "basses:Samples/darkblack/reg/darkblack_gb4_mf_rr1.wav"
+   },
+   {
+    "file": "bass/066_2.flac",
+    "name_midi": 66,
+    "midi": 53.92,
+    "src": "basses:Samples/darkblack/reg/darkblack_gb4_mf_rr2.wav"
+   }
+  ],
+  "bass_pick": [
+   {
+    "file": "bass_pick/045_1.flac",
+    "name_midi": 45,
+    "midi": 33.02,
+    "src": "basses:Samples/babyblue/reg/babyblue_a2_f_rr1.wav"
+   },
+   {
+    "file": "bass_pick/045_2.flac",
+    "name_midi": 45,
+    "midi": 33.02,
+    "src": "basses:Samples/babyblue/reg/babyblue_a2_f_rr2.wav"
+   },
+   {
+    "file": "bass_pick/057_1.flac",
+    "name_midi": 57,
+    "midi": 44.96,
+    "src": "basses:Samples/babyblue/reg/babyblue_a3_f_rr1.wav"
+   },
+   {
+    "file": "bass_pick/057_2.flac",
+    "name_midi": 57,
+    "midi": 44.96,
+    "src": "basses:Samples/babyblue/reg/babyblue_a3_f_rr2.wav"
+   },
+   {
+    "file": "bass_pick/069_1.flac",
+    "name_midi": 69,
+    "midi": 56.94,
+    "src": "basses:Samples/babyblue/reg/babyblue_a4_f_rr1.wav"
+   },
+   {
+    "file": "bass_pick/069_2.flac",
+    "name_midi": 69,
+    "midi": 56.94,
+    "src": "basses:Samples/babyblue/reg/babyblue_a4_f_rr2.wav"
+   },
+   {
+    "file": "bass_pick/036_1.flac",
+    "name_midi": 36,
+    "midi": 24.18,
+    "src": "basses:Samples/babyblue/reg/babyblue_c2_f_rr1.wav"
+   },
+   {
+    "file": "bass_pick/036_2.flac",
+    "name_midi": 36,
+    "midi": 24.18,
+    "src": "basses:Samples/babyblue/reg/babyblue_c2_f_rr2.wav"
+   },
+   {
+    "file": "bass_pick/048_1.flac",
+    "name_midi": 48,
+    "midi": 35.98,
+    "src": "basses:Samples/babyblue/reg/babyblue_c3_f_rr1.wav"
+   },
+   {
+    "file": "bass_pick/048_2.flac",
+    "name_midi": 48,
+    "midi": 35.98,
+    "src": "basses:Samples/babyblue/reg/babyblue_c3_f_rr2.wav"
+   },
+   {
+    "file": "bass_pick/060_1.flac",
+    "name_midi": 60,
+    "midi": 47.98,
+    "src": "basses:Samples/babyblue/reg/babyblue_c4_f_rr1.wav"
+   },
+   {
+    "file": "bass_pick/060_2.flac",
+    "name_midi": 60,
+    "midi": 47.98,
+    "src": "basses:Samples/babyblue/reg/babyblue_c4_f_rr2.wav"
+   },
+   {
+    "file": "bass_pick/072_1.flac",
+    "name_midi": 72,
+    "midi": 59.88,
+    "src": "basses:Samples/babyblue/reg/babyblue_c5_f_rr1.wav"
+   },
+   {
+    "file": "bass_pick/072_2.flac",
+    "name_midi": 72,
+    "midi": 59.88,
+    "src": "basses:Samples/babyblue/reg/babyblue_c5_f_rr2.wav"
+   },
+   {
+    "file": "bass_pick/039_1.flac",
+    "name_midi": 39,
+    "midi": 27.12,
+    "src": "basses:Samples/babyblue/reg/babyblue_eb2_f_rr1.wav"
+   },
+   {
+    "file": "bass_pick/039_2.flac",
+    "name_midi": 39,
+    "midi": 27.12,
+    "src": "basses:Samples/babyblue/reg/babyblue_eb2_f_rr2.wav"
+   },
+   {
+    "file": "bass_pick/051_1.flac",
+    "name_midi": 51,
+    "midi": 38.98,
+    "src": "basses:Samples/babyblue/reg/babyblue_eb3_f_rr1.wav"
+   },
+   {
+    "file": "bass_pick/051_2.flac",
+    "name_midi": 51,
+    "midi": 38.98,
+    "src": "basses:Samples/babyblue/reg/babyblue_eb3_f_rr2.wav"
+   },
+   {
+    "file": "bass_pick/063_1.flac",
+    "name_midi": 63,
+    "midi": 50.88,
+    "src": "basses:Samples/babyblue/reg/babyblue_eb4_f_rr1.wav"
+   },
+   {
+    "file": "bass_pick/063_2.flac",
+    "name_midi": 63,
+    "midi": 50.88,
+    "src": "basses:Samples/babyblue/reg/babyblue_eb4_f_rr2.wav"
+   },
+   {
+    "file": "bass_pick/075_1.flac",
+    "name_midi": 75,
+    "midi": 62.82,
+    "src": "basses:Samples/babyblue/reg/babyblue_eb5_f_rr1.wav"
+   },
+   {
+    "file": "bass_pick/075_2.flac",
+    "name_midi": 75,
+    "midi": 62.82,
+    "src": "basses:Samples/babyblue/reg/babyblue_eb5_f_rr2.wav"
+   },
+   {
+    "file": "bass_pick/042_1.flac",
+    "name_midi": 42,
+    "midi": 30.08,
+    "src": "basses:Samples/babyblue/reg/babyblue_gb2_f_rr1.wav"
+   },
+   {
+    "file": "bass_pick/042_2.flac",
+    "name_midi": 42,
+    "midi": 30.08,
+    "src": "basses:Samples/babyblue/reg/babyblue_gb2_f_rr2.wav"
+   },
+   {
+    "file": "bass_pick/054_1.flac",
+    "name_midi": 54,
+    "midi": 42.04,
+    "src": "basses:Samples/babyblue/reg/babyblue_gb3_f_rr1.wav"
+   },
+   {
+    "file": "bass_pick/054_2.flac",
+    "name_midi": 54,
+    "midi": 42.04,
+    "src": "basses:Samples/babyblue/reg/babyblue_gb3_f_rr2.wav"
+   },
+   {
+    "file": "bass_pick/066_1.flac",
+    "name_midi": 66,
+    "midi": 53.82,
+    "src": "basses:Samples/babyblue/reg/babyblue_gb4_f_rr1.wav"
+   },
+   {
+    "file": "bass_pick/066_2.flac",
+    "name_midi": 66,
+    "midi": 53.82,
+    "src": "basses:Samples/babyblue/reg/babyblue_gb4_f_rr2.wav"
+   }
+  ],
+  "guitar": [
+   {
+    "file": "guitar/057_1.flac",
+    "name_midi": 57,
+    "midi": 45.04,
+    "src": "guitars:Samples/green/ord/twang_a3_mf_rr1.wav"
+   },
+   {
+    "file": "guitar/057_2.flac",
+    "name_midi": 57,
+    "midi": 45.04,
+    "src": "guitars:Samples/green/ord/twang_a3_mf_rr2.wav"
+   },
+   {
+    "file": "guitar/069_1.flac",
+    "name_midi": 69,
+    "midi": 57.12,
+    "src": "guitars:Samples/green/ord/twang_a4_mf_rr1.wav"
+   },
+   {
+    "file": "guitar/069_2.flac",
+    "name_midi": 69,
+    "midi": 57.12,
+    "src": "guitars:Samples/green/ord/twang_a4_mf_rr2.wav"
+   },
+   {
+    "file": "guitar/081_1.flac",
+    "name_midi": 81,
+    "midi": 69.02,
+    "src": "guitars:Samples/green/ord/twang_a5_mf_rr1.wav"
+   },
+   {
+    "file": "guitar/081_2.flac",
+    "name_midi": 81,
+    "midi": 69.04,
+    "src": "guitars:Samples/green/ord/twang_a5_mf_rr2.wav"
+   },
+   {
+    "file": "guitar/093_1.flac",
+    "name_midi": 93,
+    "midi": 80.94,
+    "src": "guitars:Samples/green/ord/twang_a6_mf_rr1.wav"
+   },
+   {
+    "file": "guitar/093_2.flac",
+    "name_midi": 93,
+    "midi": 80.94,
+    "src": "guitars:Samples/green/ord/twang_a6_mf_rr2.wav"
+   },
+   {
+    "file": "guitar/060_1.flac",
+    "name_midi": 60,
+    "midi": 48.1,
+    "src": "guitars:Samples/green/ord/twang_c4_mf_rr1.wav"
+   },
+   {
+    "file": "guitar/060_2.flac",
+    "name_midi": 60,
+    "midi": 48.1,
+    "src": "guitars:Samples/green/ord/twang_c4_mf_rr2.wav"
+   },
+   {
+    "file": "guitar/072_1.flac",
+    "name_midi": 72,
+    "midi": 60.08,
+    "src": "guitars:Samples/green/ord/twang_c5_mf_rr1.wav"
+   },
+   {
+    "file": "guitar/072_2.flac",
+    "name_midi": 72,
+    "midi": 60.08,
+    "src": "guitars:Samples/green/ord/twang_c5_mf_rr2.wav"
+   },
+   {
+    "file": "guitar/084_1.flac",
+    "name_midi": 84,
+    "midi": 71.98,
+    "src": "guitars:Samples/green/ord/twang_c6_mf_rr1.wav"
+   },
+   {
+    "file": "guitar/084_2.flac",
+    "name_midi": 84,
+    "midi": 72.0,
+    "src": "guitars:Samples/green/ord/twang_c6_mf_rr2.wav"
+   },
+   {
+    "file": "guitar/096_1.flac",
+    "name_midi": 96,
+    "midi": 83.9,
+    "src": "guitars:Samples/green/ord/twang_c7_mf_rr1.wav"
+   },
+   {
+    "file": "guitar/096_2.flac",
+    "name_midi": 96,
+    "midi": 83.9,
+    "src": "guitars:Samples/green/ord/twang_c7_mf_rr2.wav"
+   },
+   {
+    "file": "guitar/063_1.flac",
+    "name_midi": 63,
+    "midi": 51.06,
+    "src": "guitars:Samples/green/ord/twang_eb4_mf_rr1.wav"
+   },
+   {
+    "file": "guitar/063_2.flac",
+    "name_midi": 63,
+    "midi": 51.06,
+    "src": "guitars:Samples/green/ord/twang_eb4_mf_rr2.wav"
+   },
+   {
+    "file": "guitar/075_1.flac",
+    "name_midi": 75,
+    "midi": 63.08,
+    "src": "guitars:Samples/green/ord/twang_eb5_mf_rr1.wav"
+   },
+   {
+    "file": "guitar/075_2.flac",
+    "name_midi": 75,
+    "midi": 63.08,
+    "src": "guitars:Samples/green/ord/twang_eb5_mf_rr2.wav"
+   },
+   {
+    "file": "guitar/087_1.flac",
+    "name_midi": 87,
+    "midi": 74.96,
+    "src": "guitars:Samples/green/ord/twang_eb6_mf_rr1.wav"
+   },
+   {
+    "file": "guitar/087_2.flac",
+    "name_midi": 87,
+    "midi": 74.96,
+    "src": "guitars:Samples/green/ord/twang_eb6_mf_rr2.wav"
+   },
+   {
+    "file": "guitar/054_1.flac",
+    "name_midi": 54,
+    "midi": 42.2,
+    "src": "guitars:Samples/green/ord/twang_gb3_mf_rr1.wav"
+   },
+   {
+    "file": "guitar/054_2.flac",
+    "name_midi": 54,
+    "midi": 42.24,
+    "src": "guitars:Samples/green/ord/twang_gb3_mf_rr2.wav"
+   },
+   {
+    "file": "guitar/066_1.flac",
+    "name_midi": 66,
+    "midi": 54.08,
+    "src": "guitars:Samples/green/ord/twang_gb4_mf_rr1.wav"
+   },
+   {
+    "file": "guitar/066_2.flac",
+    "name_midi": 66,
+    "midi": 54.08,
+    "src": "guitars:Samples/green/ord/twang_gb4_mf_rr2.wav"
+   },
+   {
+    "file": "guitar/078_1.flac",
+    "name_midi": 78,
+    "midi": 66.04,
+    "src": "guitars:Samples/green/ord/twang_gb5_mf_rr1.wav"
+   },
+   {
+    "file": "guitar/078_2.flac",
+    "name_midi": 78,
+    "midi": 66.04,
+    "src": "guitars:Samples/green/ord/twang_gb5_mf_rr2.wav"
+   },
+   {
+    "file": "guitar/090_1.flac",
+    "name_midi": 90,
+    "midi": 77.92,
+    "src": "guitars:Samples/green/ord/twang_gb6_mf_rr1.wav"
+   },
+   {
+    "file": "guitar/090_2.flac",
+    "name_midi": 90,
+    "midi": 77.92,
+    "src": "guitars:Samples/green/ord/twang_gb6_mf_rr2.wav"
+   }
+  ],
+  "guitar_hard": [
+   {
+    "file": "guitar_hard/057_1.flac",
+    "name_midi": 57,
+    "midi": 44.96,
+    "src": "guitars:Samples/black/ord/twang_a3_f_rr1.wav"
+   },
+   {
+    "file": "guitar_hard/057_2.flac",
+    "name_midi": 57,
+    "midi": 44.96,
+    "src": "guitars:Samples/black/ord/twang_a3_f_rr2.wav"
+   },
+   {
+    "file": "guitar_hard/069_1.flac",
+    "name_midi": 69,
+    "midi": 57.16,
+    "src": "guitars:Samples/black/ord/twang_a4_f_rr1.wav"
+   },
+   {
+    "file": "guitar_hard/069_2.flac",
+    "name_midi": 69,
+    "midi": 57.12,
+    "src": "guitars:Samples/black/ord/twang_a4_f_rr2.wav"
+   },
+   {
+    "file": "guitar_hard/081_1.flac",
+    "name_midi": 81,
+    "midi": 69.02,
+    "src": "guitars:Samples/black/ord/twang_a5_f_rr1.wav"
+   },
+   {
+    "file": "guitar_hard/081_2.flac",
+    "name_midi": 81,
+    "midi": 69.0,
+    "src": "guitars:Samples/black/ord/twang_a5_f_rr2.wav"
+   },
+   {
+    "file": "guitar_hard/093_1.flac",
+    "name_midi": 93,
+    "midi": 80.94,
+    "src": "guitars:Samples/black/ord/twang_a6_f_rr1.wav"
+   },
+   {
+    "file": "guitar_hard/093_2.flac",
+    "name_midi": 93,
+    "midi": 80.94,
+    "src": "guitars:Samples/black/ord/twang_a6_f_rr2.wav"
+   },
+   {
+    "file": "guitar_hard/060_1.flac",
+    "name_midi": 60,
+    "midi": 48.0,
+    "src": "guitars:Samples/black/ord/twang_c4_f_rr1.wav"
+   },
+   {
+    "file": "guitar_hard/060_2.flac",
+    "name_midi": 60,
+    "midi": 48.0,
+    "src": "guitars:Samples/black/ord/twang_c4_f_rr2.wav"
+   },
+   {
+    "file": "guitar_hard/072_1.flac",
+    "name_midi": 72,
+    "midi": 60.08,
+    "src": "guitars:Samples/black/ord/twang_c5_f_rr1.wav"
+   },
+   {
+    "file": "guitar_hard/072_2.flac",
+    "name_midi": 72,
+    "midi": 60.06,
+    "src": "guitars:Samples/black/ord/twang_c5_f_rr2.wav"
+   },
+   {
+    "file": "guitar_hard/084_1.flac",
+    "name_midi": 84,
+    "midi": 71.98,
+    "src": "guitars:Samples/black/ord/twang_c6_f_rr1.wav"
+   },
+   {
+    "file": "guitar_hard/084_2.flac",
+    "name_midi": 84,
+    "midi": 71.98,
+    "src": "guitars:Samples/black/ord/twang_c6_f_rr2.wav"
+   },
+   {
+    "file": "guitar_hard/096_1.flac",
+    "name_midi": 96,
+    "midi": 83.96,
+    "src": "guitars:Samples/black/ord/twang_c7_f_rr1.wav"
+   },
+   {
+    "file": "guitar_hard/096_2.flac",
+    "name_midi": 96,
+    "midi": 83.94,
+    "src": "guitars:Samples/black/ord/twang_c7_f_rr2.wav"
+   },
+   {
+    "file": "guitar_hard/063_1.flac",
+    "name_midi": 63,
+    "midi": 51.1,
+    "src": "guitars:Samples/black/ord/twang_eb4_f_rr1.wav"
+   },
+   {
+    "file": "guitar_hard/063_2.flac",
+    "name_midi": 63,
+    "midi": 51.1,
+    "src": "guitars:Samples/black/ord/twang_eb4_f_rr2.wav"
+   },
+   {
+    "file": "guitar_hard/075_1.flac",
+    "name_midi": 75,
+    "midi": 63.04,
+    "src": "guitars:Samples/black/ord/twang_eb5_f_rr1.wav"
+   },
+   {
+    "file": "guitar_hard/075_2.flac",
+    "name_midi": 75,
+    "midi": 63.04,
+    "src": "guitars:Samples/black/ord/twang_eb5_f_rr2.wav"
+   },
+   {
+    "file": "guitar_hard/087_1.flac",
+    "name_midi": 87,
+    "midi": 74.98,
+    "src": "guitars:Samples/black/ord/twang_eb6_f_rr1.wav"
+   },
+   {
+    "file": "guitar_hard/087_2.flac",
+    "name_midi": 87,
+    "midi": 74.98,
+    "src": "guitars:Samples/black/ord/twang_eb6_f_rr2.wav"
+   },
+   {
+    "file": "guitar_hard/054_1.flac",
+    "name_midi": 54,
+    "midi": 42.1,
+    "src": "guitars:Samples/black/ord/twang_gb3_f_rr1.wav"
+   },
+   {
+    "file": "guitar_hard/054_2.flac",
+    "name_midi": 54,
+    "midi": 42.02,
+    "src": "guitars:Samples/black/ord/twang_gb3_f_rr2.wav"
+   },
+   {
+    "file": "guitar_hard/066_1.flac",
+    "name_midi": 66,
+    "midi": 54.04,
+    "src": "guitars:Samples/black/ord/twang_gb4_f_rr1.wav"
+   },
+   {
+    "file": "guitar_hard/066_2.flac",
+    "name_midi": 66,
+    "midi": 54.06,
+    "src": "guitars:Samples/black/ord/twang_gb4_f_rr2.wav"
+   },
+   {
+    "file": "guitar_hard/078_1.flac",
+    "name_midi": 78,
+    "midi": 66.02,
+    "src": "guitars:Samples/black/ord/twang_gb5_f_rr1.wav"
+   },
+   {
+    "file": "guitar_hard/078_2.flac",
+    "name_midi": 78,
+    "midi": 66.02,
+    "src": "guitars:Samples/black/ord/twang_gb5_f_rr2.wav"
+   },
+   {
+    "file": "guitar_hard/090_1.flac",
+    "name_midi": 90,
+    "midi": 77.94,
+    "src": "guitars:Samples/black/ord/twang_gb6_f_rr1.wav"
+   },
+   {
+    "file": "guitar_hard/090_2.flac",
+    "name_midi": 90,
+    "midi": 77.96,
+    "src": "guitars:Samples/black/ord/twang_gb6_f_rr2.wav"
+   }
+  ],
+  "guitar_mute": [
+   {
+    "file": "guitar_mute/057_1.flac",
+    "name_midi": 57,
+    "midi": 45.04,
+    "src": "guitars:Samples/green/stac/staccato_a3_rr1.wav"
+   },
+   {
+    "file": "guitar_mute/057_2.flac",
+    "name_midi": 57,
+    "midi": 45.02,
+    "src": "guitars:Samples/green/stac/staccato_a3_rr2.wav"
+   },
+   {
+    "file": "guitar_mute/069_1.flac",
+    "name_midi": 69,
+    "midi": 56.92,
+    "src": "guitars:Samples/green/stac/staccato_a4_rr1.wav"
+   },
+   {
+    "file": "guitar_mute/069_2.flac",
+    "name_midi": 69,
+    "midi": 57.08,
+    "src": "guitars:Samples/green/stac/staccato_a4_rr2.wav"
+   },
+   {
+    "file": "guitar_mute/081_1.flac",
+    "name_midi": 81,
+    "midi": 69.04,
+    "src": "guitars:Samples/green/stac/staccato_a5_rr1.wav"
+   },
+   {
+    "file": "guitar_mute/081_2.flac",
+    "name_midi": 81,
+    "midi": 69.06,
+    "src": "guitars:Samples/green/stac/staccato_a5_rr2.wav"
+   },
+   {
+    "file": "guitar_mute/093_1.flac",
+    "name_midi": 93,
+    "midi": 80.7,
+    "src": "guitars:Samples/green/stac/staccato_a6_rr1.wav"
+   },
+   {
+    "file": "guitar_mute/093_2.flac",
+    "name_midi": 93,
+    "midi": 80.72,
+    "src": "guitars:Samples/green/stac/staccato_a6_rr2.wav"
+   },
+   {
+    "file": "guitar_mute/060_1.flac",
+    "name_midi": 60,
+    "midi": 47.82,
+    "src": "guitars:Samples/green/stac/staccato_c4_rr1.wav"
+   },
+   {
+    "file": "guitar_mute/060_2.flac",
+    "name_midi": 60,
+    "midi": 47.8,
+    "src": "guitars:Samples/green/stac/staccato_c4_rr2.wav"
+   },
+   {
+    "file": "guitar_mute/072_1.flac",
+    "name_midi": 72,
+    "midi": 59.72,
+    "src": "guitars:Samples/green/stac/staccato_c5_rr1.wav"
+   },
+   {
+    "file": "guitar_mute/072_2.flac",
+    "name_midi": 72,
+    "midi": 59.7,
+    "src": "guitars:Samples/green/stac/staccato_c5_rr2.wav"
+   },
+   {
+    "file": "guitar_mute/084_1.flac",
+    "name_midi": 84,
+    "midi": 71.72,
+    "src": "guitars:Samples/green/stac/staccato_c6_rr1.wav"
+   },
+   {
+    "file": "guitar_mute/084_2.flac",
+    "name_midi": 84,
+    "midi": 71.74,
+    "src": "guitars:Samples/green/stac/staccato_c6_rr2.wav"
+   },
+   {
+    "file": "guitar_mute/096_1.flac",
+    "name_midi": 96,
+    "midi": 83.72,
+    "src": "guitars:Samples/green/stac/staccato_c7_rr1.wav"
+   },
+   {
+    "file": "guitar_mute/096_2.flac",
+    "name_midi": 96,
+    "midi": 83.74,
+    "src": "guitars:Samples/green/stac/staccato_c7_rr2.wav"
+   },
+   {
+    "file": "guitar_mute/063_1.flac",
+    "name_midi": 63,
+    "midi": 50.86,
+    "src": "guitars:Samples/green/stac/staccato_eb4_rr1.wav"
+   },
+   {
+    "file": "guitar_mute/063_2.flac",
+    "name_midi": 63,
+    "midi": 50.86,
+    "src": "guitars:Samples/green/stac/staccato_eb4_rr2.wav"
+   },
+   {
+    "file": "guitar_mute/075_1.flac",
+    "name_midi": 75,
+    "midi": 62.98,
+    "src": "guitars:Samples/green/stac/staccato_eb5_rr1.wav"
+   },
+   {
+    "file": "guitar_mute/075_2.flac",
+    "name_midi": 75,
+    "midi": 63.0,
+    "src": "guitars:Samples/green/stac/staccato_eb5_rr2.wav"
+   },
+   {
+    "file": "guitar_mute/087_1.flac",
+    "name_midi": 87,
+    "midi": 74.86,
+    "src": "guitars:Samples/green/stac/staccato_eb6_rr1.wav"
+   },
+   {
+    "file": "guitar_mute/087_2.flac",
+    "name_midi": 87,
+    "midi": 74.9,
+    "src": "guitars:Samples/green/stac/staccato_eb6_rr2.wav"
+   },
+   {
+    "file": "guitar_mute/054_1.flac",
+    "name_midi": 54,
+    "midi": 41.84,
+    "src": "guitars:Samples/green/stac/staccato_gb3_rr1.wav"
+   },
+   {
+    "file": "guitar_mute/054_2.flac",
+    "name_midi": 54,
+    "midi": 42.0,
+    "src": "guitars:Samples/green/stac/staccato_gb3_rr2.wav"
+   },
+   {
+    "file": "guitar_mute/066_1.flac",
+    "name_midi": 66,
+    "midi": 53.98,
+    "src": "guitars:Samples/green/stac/staccato_gb4_rr1.wav"
+   },
+   {
+    "file": "guitar_mute/066_2.flac",
+    "name_midi": 66,
+    "midi": 54.02,
+    "src": "guitars:Samples/green/stac/staccato_gb4_rr2.wav"
+   },
+   {
+    "file": "guitar_mute/078_1.flac",
+    "name_midi": 78,
+    "midi": 66.04,
+    "src": "guitars:Samples/green/stac/staccato_gb5_rr1.wav"
+   },
+   {
+    "file": "guitar_mute/078_2.flac",
+    "name_midi": 78,
+    "midi": 66.04,
+    "src": "guitars:Samples/green/stac/staccato_gb5_rr2.wav"
+   },
+   {
+    "file": "guitar_mute/090_1.flac",
+    "name_midi": 90,
+    "midi": 77.9,
+    "src": "guitars:Samples/green/stac/staccato_gb6_rr1.wav"
+   },
+   {
+    "file": "guitar_mute/090_2.flac",
+    "name_midi": 90,
+    "midi": 77.9,
+    "src": "guitars:Samples/green/stac/staccato_gb6_rr2.wav"
+   }
+  ]
+ },
+ "hits": {
+  "kick": [
+   {
+    "file": "drums/kick_0.flac",
+    "src": [
+     "vdrums:Samples/kickmic/kick/kickmic_kick_snoff_vl4_rr1.flac",
+     "vdrums:Samples/oh/kick/oh_kick_snoff_vl4_rr1.flac",
+     "vdrums:Samples/room/kick/room_kick_snoff_vl4_rr1.flac"
+    ]
+   },
+   {
+    "file": "drums/kick_1.flac",
+    "src": [
+     "vdrums:Samples/kickmic/kick/kickmic_kick_snoff_vl4_rr2.flac",
+     "vdrums:Samples/oh/kick/oh_kick_snoff_vl4_rr2.flac",
+     "vdrums:Samples/room/kick/room_kick_snoff_vl4_rr2.flac"
+    ]
+   },
+   {
+    "file": "drums/kick_2.flac",
+    "src": [
+     "vdrums:Samples/kickmic/kick/kickmic_kick_snoff_vl4_rr3.flac",
+     "vdrums:Samples/oh/kick/oh_kick_snoff_vl4_rr3.flac",
+     "vdrums:Samples/room/kick/room_kick_snoff_vl4_rr3.flac"
+    ]
+   },
+   {
+    "file": "drums/kick_3.flac",
+    "src": [
+     "vdrums:Samples/kickmic/kick/kickmic_kick_snoff_vl4_rr4.flac",
+     "vdrums:Samples/oh/kick/oh_kick_snoff_vl4_rr4.flac",
+     "vdrums:Samples/room/kick/room_kick_snoff_vl4_rr4.flac"
+    ]
+   }
+  ],
+  "kick_soft": [
+   {
+    "file": "drums/kick_soft_0.flac",
+    "src": [
+     "vdrums:Samples/kickmic/kick/kickmic_kick_snoff_vl3_rr1.flac",
+     "vdrums:Samples/oh/kick/oh_kick_snoff_vl3_rr1.flac",
+     "vdrums:Samples/room/kick/room_kick_snoff_vl3_rr1.flac"
+    ]
+   },
+   {
+    "file": "drums/kick_soft_1.flac",
+    "src": [
+     "vdrums:Samples/kickmic/kick/kickmic_kick_snoff_vl3_rr2.flac",
+     "vdrums:Samples/oh/kick/oh_kick_snoff_vl3_rr2.flac",
+     "vdrums:Samples/room/kick/room_kick_snoff_vl3_rr2.flac"
+    ]
+   },
+   {
+    "file": "drums/kick_soft_2.flac",
+    "src": [
+     "vdrums:Samples/kickmic/kick/kickmic_kick_snoff_vl3_rr3.flac",
+     "vdrums:Samples/oh/kick/oh_kick_snoff_vl3_rr3.flac",
+     "vdrums:Samples/room/kick/room_kick_snoff_vl3_rr3.flac"
+    ]
+   }
+  ],
+  "snare": [
+   {
+    "file": "drums/snare_0.flac",
+    "src": [
+     "vdrums:Samples/snaremic/snare/snaremic_snare_center_vl33.flac",
+     "vdrums:Samples/oh/snare/oh_snare_center_vl33.flac",
+     "vdrums:Samples/room/snare/room_snare_center_vl33.flac"
+    ]
+   },
+   {
+    "file": "drums/snare_1.flac",
+    "src": [
+     "vdrums:Samples/snaremic/snare/snaremic_snare_center_vl34.flac",
+     "vdrums:Samples/oh/snare/oh_snare_center_vl34.flac",
+     "vdrums:Samples/room/snare/room_snare_center_vl34.flac"
+    ]
+   },
+   {
+    "file": "drums/snare_2.flac",
+    "src": [
+     "vdrums:Samples/snaremic/snare/snaremic_snare_center_vl35.flac",
+     "vdrums:Samples/oh/snare/oh_snare_center_vl35.flac",
+     "vdrums:Samples/room/snare/room_snare_center_vl35.flac"
+    ]
+   },
+   {
+    "file": "drums/snare_3.flac",
+    "src": [
+     "vdrums:Samples/snaremic/snare/snaremic_snare_center_vl36.flac",
+     "vdrums:Samples/oh/snare/oh_snare_center_vl36.flac",
+     "vdrums:Samples/room/snare/room_snare_center_vl36.flac"
+    ]
+   }
+  ],
+  "snare_mid": [
+   {
+    "file": "drums/snare_mid_0.flac",
+    "src": [
+     "vdrums:Samples/snaremic/snare/snaremic_snare_center_vl23.flac",
+     "vdrums:Samples/oh/snare/oh_snare_center_vl23.flac",
+     "vdrums:Samples/room/snare/room_snare_center_vl23.flac"
+    ]
+   },
+   {
+    "file": "drums/snare_mid_1.flac",
+    "src": [
+     "vdrums:Samples/snaremic/snare/snaremic_snare_center_vl24.flac",
+     "vdrums:Samples/oh/snare/oh_snare_center_vl24.flac",
+     "vdrums:Samples/room/snare/room_snare_center_vl24.flac"
+    ]
+   },
+   {
+    "file": "drums/snare_mid_2.flac",
+    "src": [
+     "vdrums:Samples/snaremic/snare/snaremic_snare_center_vl25.flac",
+     "vdrums:Samples/oh/snare/oh_snare_center_vl25.flac",
+     "vdrums:Samples/room/snare/room_snare_center_vl25.flac"
+    ]
+   }
+  ],
+  "snare_soft": [
+   {
+    "file": "drums/snare_soft_0.flac",
+    "src": [
+     "vdrums:Samples/snaremic/snare/snaremic_snare_center_vl9.flac",
+     "vdrums:Samples/oh/snare/oh_snare_center_vl9.flac",
+     "vdrums:Samples/room/snare/room_snare_center_vl9.flac"
+    ]
+   },
+   {
+    "file": "drums/snare_soft_1.flac",
+    "src": [
+     "vdrums:Samples/snaremic/snare/snaremic_snare_center_vl11.flac",
+     "vdrums:Samples/oh/snare/oh_snare_center_vl11.flac",
+     "vdrums:Samples/room/snare/room_snare_center_vl11.flac"
+    ]
+   },
+   {
+    "file": "drums/snare_soft_2.flac",
+    "src": [
+     "vdrums:Samples/snaremic/snare/snaremic_snare_center_vl13.flac",
+     "vdrums:Samples/oh/snare/oh_snare_center_vl13.flac",
+     "vdrums:Samples/room/snare/room_snare_center_vl13.flac"
+    ]
+   }
+  ],
+  "rimshot": [
+   {
+    "file": "drums/rimshot_0.flac",
+    "src": [
+     "vdrums:Samples/snaremic/snare/snaremic_snare_rimshot_vl10.flac",
+     "vdrums:Samples/oh/snare/oh_snare_rimshot_vl10.flac",
+     "vdrums:Samples/room/snare/room_snare_rimshot_vl10.flac"
+    ]
+   },
+   {
+    "file": "drums/rimshot_1.flac",
+    "src": [
+     "vdrums:Samples/snaremic/snare/snaremic_snare_rimshot_vl11.flac",
+     "vdrums:Samples/oh/snare/oh_snare_rimshot_vl11.flac",
+     "vdrums:Samples/room/snare/room_snare_rimshot_vl11.flac"
+    ]
+   },
+   {
+    "file": "drums/rimshot_2.flac",
+    "src": [
+     "vdrums:Samples/snaremic/snare/snaremic_snare_rimshot_vl12.flac",
+     "vdrums:Samples/oh/snare/oh_snare_rimshot_vl12.flac",
+     "vdrums:Samples/room/snare/room_snare_rimshot_vl12.flac"
+    ]
+   }
+  ],
+  "rim": [
+   {
+    "file": "drums/rim_0.flac",
+    "src": [
+     "vdrums:Samples/snaremic/snare/snaremic_snare_crossstick_vl12.flac",
+     "vdrums:Samples/oh/snare/oh_snare_crossstick_vl12.flac",
+     "vdrums:Samples/room/snare/room_snare_crossstick_vl12.flac"
+    ]
+   },
+   {
+    "file": "drums/rim_1.flac",
+    "src": [
+     "vdrums:Samples/snaremic/snare/snaremic_snare_crossstick_vl14.flac",
+     "vdrums:Samples/oh/snare/oh_snare_crossstick_vl14.flac",
+     "vdrums:Samples/room/snare/room_snare_crossstick_vl14.flac"
+    ]
+   },
+   {
+    "file": "drums/rim_2.flac",
+    "src": [
+     "vdrums:Samples/snaremic/snare/snaremic_snare_crossstick_vl16.flac",
+     "vdrums:Samples/oh/snare/oh_snare_crossstick_vl16.flac",
+     "vdrums:Samples/room/snare/room_snare_crossstick_vl16.flac"
+    ]
+   }
+  ],
+  "hat": [
+   {
+    "file": "drums/hat_0.flac",
+    "src": [
+     "vdrums:Samples/oh/hh/oh_hh_closed_vl3_rr1.flac"
+    ]
+   },
+   {
+    "file": "drums/hat_1.flac",
+    "src": [
+     "vdrums:Samples/oh/hh/oh_hh_closed_vl3_rr2.flac"
+    ]
+   },
+   {
+    "file": "drums/hat_2.flac",
+    "src": [
+     "vdrums:Samples/oh/hh/oh_hh_closed_vl3_rr3.flac"
+    ]
+   },
+   {
+    "file": "drums/hat_3.flac",
+    "src": [
+     "vdrums:Samples/oh/hh/oh_hh_closed_vl3_rr4.flac"
+    ]
+   }
+  ],
+  "hat_soft": [
+   {
+    "file": "drums/hat_soft_0.flac",
+    "src": [
+     "vdrums:Samples/oh/hh/oh_hh_closed_vl2_rr1.flac"
+    ]
+   },
+   {
+    "file": "drums/hat_soft_1.flac",
+    "src": [
+     "vdrums:Samples/oh/hh/oh_hh_closed_vl2_rr2.flac"
+    ]
+   },
+   {
+    "file": "drums/hat_soft_2.flac",
+    "src": [
+     "vdrums:Samples/oh/hh/oh_hh_closed_vl2_rr3.flac"
+    ]
+   },
+   {
+    "file": "drums/hat_soft_3.flac",
+    "src": [
+     "vdrums:Samples/oh/hh/oh_hh_closed_vl2_rr4.flac"
+    ]
+   }
+  ],
+  "ohat": [
+   {
+    "file": "drums/ohat_0.flac",
+    "src": [
+     "vdrums:Samples/oh/hh/oh_hh_half_vl3_rr1.flac"
+    ]
+   },
+   {
+    "file": "drums/ohat_1.flac",
+    "src": [
+     "vdrums:Samples/oh/hh/oh_hh_half_vl3_rr2.flac"
+    ]
+   },
+   {
+    "file": "drums/ohat_2.flac",
+    "src": [
+     "vdrums:Samples/oh/hh/oh_hh_half_vl3_rr3.flac"
+    ]
+   }
+  ],
+  "crash": [
+   {
+    "file": "drums/crash_0.flac",
+    "src": [
+     "vdrums:Samples/oh/crash/oh_crash_crash_vl3_rr1.flac"
+    ]
+   },
+   {
+    "file": "drums/crash_1.flac",
+    "src": [
+     "vdrums:Samples/oh/crash/oh_crash_crash_vl3_rr2.flac"
+    ]
+   },
+   {
+    "file": "drums/crash_2.flac",
+    "src": [
+     "vdrums:Samples/oh/crash/oh_crash_crash_vl3_rr3.flac"
+    ]
+   }
+  ],
+  "ride": [
+   {
+    "file": "drums/ride_0.flac",
+    "src": [
+     "vdrums:Samples/oh/ride/oh_ride_ride_vl2_rr1.flac"
+    ]
+   },
+   {
+    "file": "drums/ride_1.flac",
+    "src": [
+     "vdrums:Samples/oh/ride/oh_ride_ride_vl2_rr2.flac"
+    ]
+   },
+   {
+    "file": "drums/ride_2.flac",
+    "src": [
+     "vdrums:Samples/oh/ride/oh_ride_ride_vl2_rr3.flac"
+    ]
+   }
+  ],
+  "tom_hi": [
+   {
+    "file": "drums/tom_hi_0.flac",
+    "src": [
+     "vdrums:Samples/oh/htom/oh_htom_center_vl14.flac",
+     "vdrums:Samples/mid/htom/mid_htom_center_vl14.flac"
+    ]
+   },
+   {
+    "file": "drums/tom_hi_1.flac",
+    "src": [
+     "vdrums:Samples/oh/htom/oh_htom_center_vl16.flac",
+     "vdrums:Samples/mid/htom/mid_htom_center_vl16.flac"
+    ]
+   }
+  ],
+  "tom_lo": [
+   {
+    "file": "drums/tom_lo_0.flac",
+    "src": [
+     "vdrums:Samples/oh/ltom/oh_ltom_center_vl14.flac",
+     "vdrums:Samples/mid/ltom/mid_ltom_center_vl14.flac"
+    ]
+   },
+   {
+    "file": "drums/tom_lo_1.flac",
+    "src": [
+     "vdrums:Samples/oh/ltom/oh_ltom_center_vl16.flac",
+     "vdrums:Samples/mid/ltom/mid_ltom_center_vl16.flac"
+    ]
+   }
+  ],
+  "shaker": [
+   {
+    "file": "perc/shaker_0.flac",
+    "src": [
+     "vsco:VSCO 1 Percussion/varWood/maraca1.wav"
+    ]
+   },
+   {
+    "file": "perc/shaker_1.flac",
+    "src": [
+     "vsco:VSCO 1 Percussion/varWood/maraca2.wav"
+    ]
+   },
+   {
+    "file": "perc/shaker_2.flac",
+    "src": [
+     "vsco:VSCO 1 Percussion/varWood/maraca3.wav"
+    ]
+   },
+   {
+    "file": "perc/shaker_3.flac",
+    "src": [
+     "vsco:VSCO 1 Percussion/varWood/maraca4.wav"
+    ]
+   }
+  ],
+  "cabasa": [
+   {
+    "file": "perc/cabasa_0.flac",
+    "src": [
+     "vsco:VSCO 1 Percussion/varMetal/various/cabasa_1.wav"
+    ]
+   },
+   {
+    "file": "perc/cabasa_1.flac",
+    "src": [
+     "vsco:VSCO 1 Percussion/varMetal/various/cabasa_2.wav"
+    ]
+   },
+   {
+    "file": "perc/cabasa_2.flac",
+    "src": [
+     "vsco:VSCO 1 Percussion/varMetal/various/cabasa_3.wav"
+    ]
+   },
+   {
+    "file": "perc/cabasa_3.flac",
+    "src": [
+     "vsco:VSCO 1 Percussion/varMetal/various/cabasa_4.wav"
+    ]
+   }
+  ],
+  "tamb": [
+   {
+    "file": "perc/tamb_0.flac",
+    "src": [
+     "vsco:VSCO 1 Percussion/varWood/tambourine_down_2.wav"
+    ]
+   },
+   {
+    "file": "perc/tamb_1.flac",
+    "src": [
+     "vsco:VSCO 1 Percussion/varWood/tambourine_down_3.wav"
+    ]
+   },
+   {
+    "file": "perc/tamb_2.flac",
+    "src": [
+     "vsco:VSCO 1 Percussion/varWood/tambourine_down_4.wav"
+    ]
+   }
+  ],
+  "wood": [
+   {
+    "file": "perc/wood_0.flac",
+    "src": [
+     "vsco:VSCO 1 Percussion/varWood/wood_click_f.wav"
+    ]
+   },
+   {
+    "file": "perc/wood_1.flac",
+    "src": [
+     "vsco:VSCO 1 Percussion/varWood/wood_click_f2.wav"
+    ]
+   },
+   {
+    "file": "perc/wood_2.flac",
+    "src": [
+     "vsco:VSCO 1 Percussion/varWood/wood_click_mp.wav"
+    ]
+   }
+  ],
+  "claves": [
+   {
+    "file": "perc/claves_0.flac",
+    "src": [
+     "vsco:VSCO 1 Percussion/varWood/claves_mf.wav"
+    ]
+   },
+   {
+    "file": "perc/claves_1.flac",
+    "src": [
+     "vsco:VSCO 1 Percussion/varWood/claves_mf_2.wav"
+    ]
+   }
+  ],
+  "clank": [
+   {
+    "file": "perc/clank_0.flac",
+    "src": [
+     "vsco:VSCO 1 Percussion/varMetal/various/brake_mf_1.wav"
+    ]
+   },
+   {
+    "file": "perc/clank_1.flac",
+    "src": [
+     "vsco:VSCO 1 Percussion/varMetal/various/brake_mp.wav"
+    ]
+   }
+  ],
+  "sleigh": [
+   {
+    "file": "perc/sleigh_0.flac",
+    "src": [
+     "vsco:VSCO 1 Percussion/varMetal/various/sleighbell1_hit_1.wav"
+    ]
+   },
+   {
+    "file": "perc/sleigh_1.flac",
+    "src": [
+     "vsco:VSCO 1 Percussion/varMetal/various/sleighbell1_hit_2.wav"
+    ]
+   },
+   {
+    "file": "perc/sleigh_2.flac",
+    "src": [
+     "vsco:VSCO 1 Percussion/varMetal/various/sleighbell1_hit_3.wav"
+    ]
+   }
+  ],
+  "cowbell": [
+   {
+    "file": "perc/cowbell_0.flac",
+    "src": [
+     "vsco:VSCO 1 Percussion/varMetal/various/cowbell_mf_1.wav"
+    ]
+   },
+   {
+    "file": "perc/cowbell_1.flac",
+    "src": [
+     "vsco:VSCO 1 Percussion/varMetal/various/cowbell_mf_2.wav"
+    ]
+   }
+  ],
+  "agogo": [
+   {
+    "file": "perc/agogo_0.flac",
+    "src": [
+     "vsco:VSCO 1 Percussion/varMetal/various/agogoBell3_f_1.wav"
+    ]
+   },
+   {
+    "file": "perc/agogo_1.flac",
+    "src": [
+     "vsco:VSCO 1 Percussion/varMetal/various/agogoBell3_f_2.wav"
+    ]
+   }
+  ],
+  "chimes": [
+   {
+    "file": "perc/chimes_0.flac",
+    "src": [
+     "vsco:VSCO 1 Percussion/varMetal/various/windchimes_asc1.wav"
+    ]
+   },
+   {
+    "file": "perc/chimes_1.flac",
+    "src": [
+     "vsco:VSCO 1 Percussion/varMetal/various/windchimes_desc1.wav"
+    ]
+   },
+   {
+    "file": "perc/chimes_2.flac",
+    "src": [
+     "vsco:VSCO 1 Percussion/varMetal/various/windchimes_fastAsc1.wav"
+    ]
+   }
+  ],
+  "belltree": [
+   {
+    "file": "perc/belltree_0.flac",
+    "src": [
+     "vsco:VSCO 1 Percussion/varMetal/various/bell_tree_scrape1.wav"
+    ]
+   },
+   {
+    "file": "perc/belltree_1.flac",
+    "src": [
+     "vsco:VSCO 1 Percussion/varMetal/various/bell_tree_scrape2.wav"
+    ]
+   }
+  ],
+  "swell": [
+   {
+    "file": "perc/swell_0.flac",
+    "src": [
+     "vsco:VSCO 1 Percussion/varMetal/Cymbals/susp/susp_hit_softmall_roll2_cresc.wav"
+    ]
+   },
+   {
+    "file": "perc/swell_1.flac",
+    "src": [
+     "vsco:VSCO 1 Percussion/varMetal/Cymbals/susp/susp_hit_woodmall_roll_cresc.wav"
+    ]
+   }
+  ],
+  "scrape": [
+   {
+    "file": "perc/scrape_0.flac",
+    "src": [
+     "vsco:VSCO 1 Percussion/varMetal/Cymbals/susp/susp_FX_scrape_1.wav"
+    ]
+   },
+   {
+    "file": "perc/scrape_1.flac",
+    "src": [
+     "vsco:VSCO 1 Percussion/varMetal/Cymbals/susp/susp_FX_scrape_2.wav"
+    ]
+   },
+   {
+    "file": "perc/scrape_2.flac",
+    "src": [
+     "vsco:VSCO 1 Percussion/varMetal/Cymbals/susp/susp_FX_scrape_3.wav"
+    ]
+   }
+  ],
+  "flexatone": [
+   {
+    "file": "perc/flexatone_0.flac",
+    "src": [
+     "vsco:VSCO 1 Percussion/varMetal/various/flexatone_fast.wav"
+    ]
+   },
+   {
+    "file": "perc/flexatone_1.flac",
+    "src": [
+     "vsco:VSCO 1 Percussion/varMetal/various/flexatone_slap1.wav"
+    ]
+   }
+  ],
+  "vibraslap": [
+   {
+    "file": "perc/vibraslap_0.flac",
+    "src": [
+     "vsco:VSCO 1 Percussion/varWood/vibraslap1.wav"
+    ]
+   },
+   {
+    "file": "perc/vibraslap_1.flac",
+    "src": [
+     "vsco:VSCO 1 Percussion/varWood/vibraslap2.wav"
+    ]
+   }
+  ],
+  "ratchet": [
+   {
+    "file": "perc/ratchet_0.flac",
+    "src": [
+     "vsco:VSCO 1 Percussion/varWood/ratchet1.wav"
+    ]
+   },
+   {
+    "file": "perc/ratchet_1.flac",
+    "src": [
+     "vsco:VSCO 1 Percussion/varWood/ratchet2.wav"
+    ]
+   }
+  ],
+  "slapstick": [
+   {
+    "file": "perc/slapstick_0.flac",
+    "src": [
+     "vsco:VSCO 1 Percussion/varWood/slapstick1.wav"
+    ]
+   },
+   {
+    "file": "perc/slapstick_1.flac",
+    "src": [
+     "vsco:VSCO 1 Percussion/varWood/slapstick2.wav"
+    ]
+   },
+   {
+    "file": "perc/slapstick_2.flac",
+    "src": [
+     "vsco:VSCO 1 Percussion/varWood/slapstick3.wav"
+    ]
+   }
+  ],
+  "bigdrum": [
+   {
+    "file": "perc/bigdrum_0.flac",
+    "src": [
+     "vsco:Percussion/BDrumNewhit_v5_rr1_Sum.wav"
+    ]
+   },
+   {
+    "file": "perc/bigdrum_1.flac",
+    "src": [
+     "vsco:Percussion/BDrumNewhit_v6_rr1_Sum.wav"
+    ]
+   },
+   {
+    "file": "perc/bigdrum_2.flac",
+    "src": [
+     "vsco:Percussion/BDrumNewhit_v7_rr1_Sum.wav"
+    ]
+   }
+  ],
+  "timpani": [
+   {
+    "file": "perc/timpani_0.flac",
+    "src": [
+     "vsco:Percussion/Timpani/Timpani1_Hit_v3_rr1_Sum.wav"
+    ]
+   },
+   {
+    "file": "perc/timpani_1.flac",
+    "src": [
+     "vsco:Percussion/Timpani/Timpani2_Hit_v3_rr1_Sum.wav"
+    ]
+   },
+   {
+    "file": "perc/timpani_2.flac",
+    "src": [
+     "vsco:Percussion/Timpani/Timpani3_Hit_v3_rr1_Sum.wav"
+    ]
+   }
+  ],
+  "anvil": [
+   {
+    "file": "perc/anvil_0.flac",
+    "src": [
+     "vsco:Percussion/Anvil_Hit1_v1_Sum.wav"
+    ]
+   },
+   {
+    "file": "perc/anvil_1.flac",
+    "src": [
+     "vsco:Percussion/Anvil_Hit1_v2_Sum.wav"
+    ]
+   }
+  ]
+ }
+}

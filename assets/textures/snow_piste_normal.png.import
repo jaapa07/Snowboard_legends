@@ -3,25 +3,23 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b5saphd7p30io"
-path.s3tc="res://.godot/imported/snow_piste_normal.png-98813af4a1aa1fa91b6256d4e187c7b8.s3tc.ctex"
-path.etc2="res://.godot/imported/snow_piste_normal.png-98813af4a1aa1fa91b6256d4e187c7b8.etc2.ctex"
+path="res://.godot/imported/snow_piste_normal.png-98813af4a1aa1fa91b6256d4e187c7b8.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/textures/snow_piste_normal.png"
-dest_files=["res://.godot/imported/snow_piste_normal.png-98813af4a1aa1fa91b6256d4e187c7b8.s3tc.ctex", "res://.godot/imported/snow_piste_normal.png-98813af4a1aa1fa91b6256d4e187c7b8.etc2.ctex"]
+dest_files=["res://.godot/imported/snow_piste_normal.png-98813af4a1aa1fa91b6256d4e187c7b8.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.9
 compress/hdr_compression=1
-compress/normal_map=1
+compress/normal_map=2
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

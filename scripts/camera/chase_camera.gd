@@ -14,6 +14,12 @@ var _shake := 0.0
 var _pos := Vector3.ZERO
 var _look := Vector3.ZERO
 var lift_mode := false
+var _dip := 0.0          ## landing compression (spring)
+var _dip_v := 0.0
+var _roll := 0.0         ## leans a little into turns
+var _was_air := false
+var _fall_v := 0.0
+var _boosting := false
 
 func add_weather(theme: String, q: int) -> void:
 	## Ambient precipitation travelling with the camera: snowfall, night flakes, volcanic ash or a crosswind blizzard.
@@ -96,8 +102,26 @@ func _physics_process(delta: float) -> void:
 	if _shake > 0.0:
 		shake_off = Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * _shake * 0.25
 		_shake = maxf(0.0, _shake - delta * 2.5)
-	global_position = _pos + shake_off
-	look_at(_look, Vector3.UP)
+	# landings push the camera down and it springs back; harder falls push further
+	var air := target.state == RiderController.State.AIR
+	if air:
+		_fall_v = maxf(0.0, -target.velocity.y)
+	elif _was_air and motion_enabled:
+		_dip_v -= clampf(_fall_v * 0.32, 0.0, 4.0)
+		if _fall_v > 9.0:
+			add_shake(clampf(_fall_v * 0.025, 0.0, 0.5))
+	_was_air = air
+	_dip_v += (-_dip * 130.0 - _dip_v * 15.0) * delta
+	_dip = clampf(_dip + _dip_v * delta, -0.7, 0.3)
+	if (target.boost_t > 0.0) != _boosting:
+		_boosting = target.boost_t > 0.0
+		if _boosting:
+			add_shake(0.35)
+	global_position = _pos + shake_off + Vector3.UP * _dip
+	look_at(_look + Vector3.UP * _dip * 0.5, Vector3.UP)
+	var roll_want := clampf(target.yaw_rate * 0.035, -0.07, 0.07) if motion_enabled and target.state == RiderController.State.GROUND else 0.0
+	_roll = lerpf(_roll, roll_want, 1.0 - exp(-delta * 4.0))
+	rotate_object_local(Vector3.BACK, _roll)
 	var spd := clampf(target.speed / 32.0, 0.0, 1.0)
 	var fov_target := lerpf(62.0, 80.0, spd * spd) if motion_enabled else 68.0
 	if target.boost_t > 0.0 and motion_enabled:

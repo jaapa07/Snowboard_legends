@@ -39,6 +39,10 @@ func setup(r: RaceManager, rd: RiderController, screens: int) -> void:
 	fog_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 	fog_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(fog_overlay)
+	speed_lines = SpeedLines.new()
+	speed_lines.set_anchors_preset(Control.PRESET_FULL_RECT)
+	speed_lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(speed_lines)
 	lbl_pos = _label(96, Color(1, 0.85, 0.2), Vector2(24, -150), Control.PRESET_BOTTOM_LEFT)
 	lbl_lap = _label(34, Color.WHITE, Vector2(24, 18), Control.PRESET_TOP_LEFT)
 	lbl_timer = _label(26, Color(0.9, 0.95, 1), Vector2(24, 62), Control.PRESET_TOP_LEFT)
@@ -153,6 +157,7 @@ func setup(r: RaceManager, rd: RiderController, screens: int) -> void:
 	add_child(banner)
 
 var flash_rect: ColorRect
+var speed_lines: SpeedLines
 var banner: PanelContainer
 var banner_icon: TextureRect
 var banner_lbl: Label
@@ -171,7 +176,7 @@ func _show_banner(id: StringName, txt: String, col: Color, dur: float = 2.4) -> 
 	banner_lbl.add_theme_color_override("font_color", col)
 	(banner.get_theme_stylebox("panel") as StyleBoxFlat).border_color = col
 	banner.reset_size()
-	banner.position.x = -banner.size.x * 0.5
+	banner.position.x = (size.x - banner.size.x) * 0.5   # position is absolute: centre it on this player's view
 	_banner_t = dur
 
 func _button_name(slot: String) -> String:
@@ -275,6 +280,12 @@ func _process(delta: float) -> void:
 	if _banner_t > 0.0:
 		_banner_t -= delta
 		banner.modulate.a = clampf(_banner_t * 3.0, 0, 1)
+	if speed_lines:
+		var want := 0.0
+		if bool(Save.settings().motion) and rider.state != RiderController.State.LIFT:
+			want = 1.0 if rider.boost_t > 0.0 else clampf((rider.speed - 27.0) / 12.0, 0.0, 0.55)
+		speed_lines.level = lerpf(speed_lines.level, want, clampf(delta * 6.0, 0.0, 1.0))
+		speed_lines.tint = Color(0.7, 1.0, 0.95) if rider.boost_t > 0.0 else Color.WHITE
 	if flash_rect and flash_rect.color.a > 0.0:
 		flash_rect.color.a = maxf(0.0, flash_rect.color.a - delta * 1.6)
 	fog_overlay.color.a = lerpf(fog_overlay.color.a, 0.72 if rider.fog_t > 0.0 else 0.0, clampf(delta * 5.0, 0, 1))

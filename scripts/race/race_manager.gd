@@ -172,6 +172,13 @@ func _build_screens() -> void:
 		c.add_child(hud)
 		hud.setup(self, humans[i], n)
 		huds.append(hud)
+	if PerfGuard.wanted():
+		var guard := PerfGuard.new(); guard.name = "PerfGuard"
+		var vps: Array[SubViewport] = []
+		for cc in cameras:
+			vps.append(cc.get_viewport() as SubViewport)
+		add_child(guard)
+		guard.setup(vps, cameras, track)
 	get_viewport().size_changed.connect(_relayout)
 	# phone/tablet: on-screen controls for the touch player (single screen)
 	for r in riders:

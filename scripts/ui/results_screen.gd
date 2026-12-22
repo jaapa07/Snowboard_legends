@@ -67,18 +67,24 @@ func _build_world() -> void:
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	e.fog_enabled = true; e.fog_light_color = Color(0.85, 0.92, 1.0); e.fog_density = 0.0025
 	e.glow_enabled = true; e.glow_intensity = 0.3
+	var compat := TrackRuntime.is_compat()   # web renderer: light adds up in display space, keep the sum low
+	if compat:
+		e.tonemap_mode = Environment.TONE_MAPPER_LINEAR; e.glow_enabled = false
+		e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		e.ambient_light_color = Color(0.68, 0.77, 0.98); e.ambient_light_energy = 0.6
 	env.environment = e
 	world.add_child(env)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-42, 28, 0)
-	sun.light_energy = 1.2
+	sun.light_energy = 0.55 if compat else 1.2
+	sun.light_color = Color(1.0, 0.94, 0.84)
 	sun.shadow_enabled = DisplayServer.get_name() != "headless"
 	world.add_child(sun)
 	# snow ground
 	var ground := MeshInstance3D.new()
 	var pm := PlaneMesh.new(); pm.size = Vector2(160, 160)
 	ground.mesh = pm
-	ground.material_override = _mat("res://assets/textures/snow_day_albedo.png", Color(0.78, 0.83, 0.92), 0.25)
+	ground.material_override = _mat("res://assets/textures/snow_piste_albedo.png", Color(0.78, 0.83, 0.92), 0.25)
 	world.add_child(ground)
 	# finish-area dressing from the authored prop library
 	_prop("gate_arch", Vector3(0, 0, -7.5), 0.0, 1.0)
@@ -97,13 +103,13 @@ func _build_world() -> void:
 		var blk := MeshInstance3D.new()
 		var bm := BoxMesh.new(); bm.size = Vector3(2.0, heights[place], 1.8)
 		blk.mesh = bm
-		blk.material_override = _mat("res://assets/textures/wood_plank_albedo.png", [Color(1, 0.85, 0.45), Color(0.85, 0.88, 0.95), Color(0.95, 0.7, 0.5)][place - 1], 0.6)
+		blk.material_override = _mat("res://assets/textures/cc0/wood_planks_albedo.jpg", [Color(1, 0.85, 0.45), Color(0.85, 0.88, 0.95), Color(0.95, 0.7, 0.5)][place - 1], 0.6)
 		blk.position = Vector3(xs[place], heights[place] * 0.5, 0)
 		world.add_child(blk)
 		var cap := MeshInstance3D.new()
 		var cm := BoxMesh.new(); cm.size = Vector3(2.1, 0.12, 1.9)
 		cap.mesh = cm
-		cap.material_override = _mat("res://assets/textures/snow_soft_albedo.png", Color.WHITE, 0.5)
+		cap.material_override = _mat("res://assets/textures/cc0/snow_powder_albedo.jpg", Color.WHITE, 0.5)
 		cap.position = Vector3(xs[place], heights[place] + 0.06, 0)
 		world.add_child(cap)
 		var num := Label3D.new()

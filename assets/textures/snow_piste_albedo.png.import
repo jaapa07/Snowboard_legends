@@ -3,25 +3,23 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://be4sbb4t68qmc"
-path.s3tc="res://.godot/imported/snow_piste_albedo.png-276d9d545b0c3b54e6ad5bb72e8e5749.s3tc.ctex"
-path.etc2="res://.godot/imported/snow_piste_albedo.png-276d9d545b0c3b54e6ad5bb72e8e5749.etc2.ctex"
+path="res://.godot/imported/snow_piste_albedo.png-276d9d545b0c3b54e6ad5bb72e8e5749.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/textures/snow_piste_albedo.png"
-dest_files=["res://.godot/imported/snow_piste_albedo.png-276d9d545b0c3b54e6ad5bb72e8e5749.s3tc.ctex", "res://.godot/imported/snow_piste_albedo.png-276d9d545b0c3b54e6ad5bb72e8e5749.etc2.ctex"]
+dest_files=["res://.godot/imported/snow_piste_albedo.png-276d9d545b0c3b54e6ad5bb72e8e5749.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.9
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=2
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

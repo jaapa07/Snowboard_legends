@@ -840,7 +840,7 @@ func _screen_options() -> Control:
 	var q := Cycler.new().setup(t("quality"), PackedStringArray([t("low"), t("medium"), t("high")]), int(s.quality), 680)
 	q.changed.connect(func(k): s.quality = k; Save.write())
 	left.add_child(q)
-	for tk in ["fullscreen", "shake", "motion", "vibration", "assist"]:
+	for tk in ["auto_quality", "show_fps", "fullscreen", "shake", "motion", "vibration", "assist"]:
 		var key: String = tk
 		var c := Cycler.new().setup(t(tk), PackedStringArray([t("on"), t("off")]), 0 if bool(s[tk]) else 1, 680)
 		c.changed.connect(func(k):
@@ -848,6 +848,8 @@ func _screen_options() -> Control:
 			Save.write()
 			if key == "fullscreen":
 				Game.apply_display()
+			if key == "auto_quality":
+				s.auto_scale = 1.0
 			if key == "vibration":
 				Inputs.vibration_enabled = bool(s.vibration))
 		left.add_child(c)
@@ -861,8 +863,8 @@ func _screen_options() -> Control:
 	left.add_child(UiKit.button(t("controls"), func(): go("controls"), 680))
 	left.add_child(UiKit.button(t("about_credits"), func(): go("credits"), 680))
 	var desc := _desc_panel(cols[1])
-	desc.text = ("Qualidade afeta escala de renderização (0,75/0,9/1,0), sombras, SSAO e partículas.\nAssistência de IA: aproximação limitada a 5%% e respeita o teto físico." if Game.lang() != "en"
-		else "Quality changes render scale (0.75/0.9/1.0), shadows, SSAO and particles.\nAI assist: catch-up capped at 5%% and never above the physical limit.").replace("%%", "%")
+	desc.text = ("Qualidade afeta escala de renderização (0,75/0,9/1,0), sombras, SSAO e partículas.\nAjuste automático: se o jogo ficar lento, baixa a resolução 3D até voltar a rodar liso.\nAssistência de IA: aproximação limitada a 5%% e respeita o teto físico." if Game.lang() != "en"
+		else "Quality changes render scale (0.75/0.9/1.0), shadows, SSAO and particles.\nAuto adjust: when the game slows down, 3D resolution drops until it runs smoothly again.\nAI assist: catch-up capped at 5%% and never above the physical limit.").replace("%%", "%")
 	return first
 
 func _screen_controls() -> Control:
@@ -901,6 +903,7 @@ func _screen_credits() -> Control:
 	var en := Game.lang() == "en"
 	var rows := [
 		["Snowboard Legends 3D", "Jogo, personagens, pistas, música e efeitos sonoros originais do projeto." if not en else "Game, characters, courses, music and sound effects are original to the project."],
+		["Versilian Studios, Ivy Audio, Virtuosity Drums, Karoryfer Samples", "Gravações de instrumentos em domínio público (CC0) usadas nas músicas." if not en else "Public-domain (CC0) instrument recordings used in the music."],
 		["Rokoko — Free Mocap", "Animações de captura de movimento: danças de vitória, esperas e queda. rokoko.com" if not en else "Motion-capture animation: victory dances, idles and fall. rokoko.com"],
 		["Mixamo (Adobe)", "Animações: remada, tombo de costas, levantar e tropeço. mixamo.com" if not en else "Animation: push, knock-down, get-up and stumble. mixamo.com"],
 		["Poly Haven · ambientCG", "Texturas fotográficas e céus HDRI (CC0)." if not en else "Photographic textures and HDRI skies (CC0)."],

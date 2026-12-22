@@ -5,7 +5,7 @@ extends Node3D
 
 const BOARDS_GLB := "res://assets/models/boards/boards.glb"
 const ITEMS_GLB := "res://assets/models/items/items.glb"
-const LOOPING := ["idle", "push", "glide", "tuck", "carveLeft", "carveRight", "brake", "jumpCharge", "airIdle", "grab", "spin", "flip", "grind", "liftIdle", "victory", "defeat"]
+const LOOPING := ["idle", "push", "glide", "tuck", "carveLeft", "carveRight", "brake", "jumpCharge", "airIdle", "grab", "grabNose", "grabTail", "grabMethod", "spin", "flip", "grind", "liftIdle", "victory", "defeat"]
 
 var rider: RiderController
 var model: Node3D
@@ -28,6 +28,9 @@ var _cur: String = ""
 var _up: Vector3 = Vector3.UP
 var _lean: float = 0.0
 var holder: Node3D
+var grab_kind := "grab"          ## which grab this jump shows (chosen by the stick when it starts)
+var _grab_w := 0.0
+var _was_boost := false
 var _squash: float = 0.0       ## landing compression (presentation only)
 var _bob_t: float = 0.0
 var _pitch: float = 0.0
@@ -203,7 +206,7 @@ func tick(delta: float) -> void:
 	# carving: lean into the turn (more with speed), smoothed; a slight forward pitch when tucked, back when braking
 	var lean_target := 0.0
 	if r.state == RiderController.State.GROUND:
-		lean_target = clampf(-r.yaw_rate * (0.16 + clampf(r.speed / 30.0, 0, 1) * 0.12), -0.62, 0.62)
+		lean_target = clampf(-r.yaw_rate * (0.16 + clampf(r.speed / 30.0, 0, 1) * 0.14), -0.72, 0.72)
 	_lean = lerpf(_lean, lean_target, 1.0 - exp(-delta * 7.0))
 	var pitch_target := 0.0
 	if r.state == RiderController.State.GROUND:
@@ -225,7 +228,10 @@ func tick(delta: float) -> void:
 	var flip := r.flip_angle if r.state == RiderController.State.AIR else 0.0
 	if r.spinout_t > 0.0:
 		spin = Time.get_ticks_msec() * 0.012
-	trick_pivot.basis = Basis(Vector3.UP, spin) * Basis(Vector3.RIGHT, -flip)
+	var grabbing := r.state == RiderController.State.AIR and cmd.grab
+	_grab_w = lerpf(_grab_w, 1.0 if grabbing else 0.0, 1.0 - exp(-delta * 9.0))
+	var tweak: Vector3 = {"grabNose": Vector3(-0.30, 0.15, 0.10), "grabTail": Vector3(0.30, -0.20, 0.0), "grabMethod": Vector3(0.10, 0.35, 0.50)}.get(grab_kind, Vector3(0.0, 0.0, -0.22))
+	trick_pivot.basis = Basis(Vector3.UP, spin) * Basis(Vector3.RIGHT, -flip) * Basis.from_euler(tweak * _grab_w)
 	_update_blob(b)
 	# animation choice
 	if _oneshot_t > 0.0:
@@ -237,6 +243,11 @@ func tick(delta: float) -> void:
 	var sp := r.speed
 	spray.emitting = grounded and sp > 6.0
 	spray.amount_ratio = clampf(sp / 30.0 + absf(cmd.steer) * 0.5 + (0.5 if cmd.brake else 0.0), 0.1, 1.0)
+	# snow is thrown backwards and to the outside of the turn
+	(spray.process_material as ParticleProcessMaterial).direction = (-f * 0.8 + Vector3.UP * 0.75 - x * _lean * 2.2).normalized()
+	if r.boost_t > 0.0 and not _was_boost:
+		puff.restart(); puff.emitting = true; aura.flash(0.25)
+	_was_boost = r.boost_t > 0.0
 	spray.global_position = r.global_position - f * 0.7 + Vector3.UP * 0.1
 	boost_fx.emitting = r.boost_t > 0.0
 	boost_fx.amount_ratio = 1.0
@@ -278,6 +289,15 @@ func _update_blob(b: Basis) -> void:
 	blob.global_transform = Transform3D(Basis(n.cross(f).normalized() * k, n, f * k), Vector3(p.x, gy, p.z) + n * 0.07)
 	blob.transparency = clampf(h * 0.06, 0.0, 0.7)
 
+func _choose_grab(cmd: InputCommand) -> String:
+	if cmd.steer < -0.35:
+		return "grabNose"
+	if cmd.steer > 0.35:
+		return "grabTail"
+	if cmd.brake or rider.is_human == false and (rider.index + int(rider.s)) % 3 == 0:
+		return "grabMethod"
+	return "grab"
+
 func _pick(cmd: InputCommand) -> String:
 	var r := rider
 	match r.state:
@@ -299,7 +319,9 @@ func _pick(cmd: InputCommand) -> String:
 			return "glide"
 		RiderController.State.AIR:
 			if cmd.grab:
-				return "grab"
+				if not _cur.begins_with("grab"):
+					grab_kind = _choose_grab(cmd)
+				return grab_kind if anim and anim.has_animation(grab_kind) else "grab"
 			if cmd.flip_front or cmd.flip_back:
 				return "flip"
 			if cmd.spin_left or cmd.spin_right:

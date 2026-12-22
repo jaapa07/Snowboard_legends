@@ -100,6 +100,7 @@ var m_speed := 1.0
 var m_control := 1.0
 var m_jump := 1.0
 var m_accel := 1.0
+var carve_mult := 1.0                ## control stat: skilled riders lose less speed while turning
 var m_resist := 1.0
 var m_spin := 1.0
 var assist_mult := 1.0               ## AI catch-up multiplier on the speed cap (set by RaceManager, 1.0..1.05)
@@ -109,8 +110,10 @@ func setup(i: int, rider_def: RiderDefinition, board_def: BoardDefinition, trk: 
 	index = i; def = rider_def; board = board_def; track = trk; provider = prov; is_human = human; device = dev
 	name = "Rider%d_%s" % [i, def.id]
 	var bm := board.mods(board_level)   # garage upgrades included, capped at ±12 %
-	m_speed = def.stat_mod(def.speed) * (1.0 + float(bm.speed))
+	# top speed decides races far more than the other stats, so its step is smaller (measured with tests/balance.tscn)
+	m_speed = (1.0 + (def.speed - 3) * 0.015) * (1.0 + float(bm.speed))
 	m_control = def.stat_mod(def.control) * (1.0 + float(bm.control))
+	carve_mult = 1.0 - (def.control - 3) * 0.22
 	m_jump = def.stat_mod(def.jump) * (1.0 + float(bm.jump))
 	m_accel = def.stat_mod(def.accel) * (1.0 + float(bm.accel))
 	m_resist = def.stat_mod(def.resist)
@@ -273,7 +276,7 @@ func _step_ground(cmd: InputCommand, delta: float) -> void:
 	else:
 		yaw_rate = move_toward(yaw_rate, -cmd.steer * turn, tuning.turn_response * delta)
 	yaw += yaw_rate * delta
-	vf -= absf(yaw_rate) * absf(vf) * tuning.carve_speed_cost * delta
+	vf -= absf(yaw_rate) * absf(vf) * tuning.carve_speed_cost * carve_mult * delta
 	vl = move_toward(vl, 0.0, float(si.grip) * delta)
 	velocity = f * vf + r * vl - ground_n * tuning.ground_stick + wind * delta * 10.0
 	floor_snap_length = 0.7
@@ -421,6 +424,8 @@ func _land() -> void:
 	elif dev < tuning.land_perfect_deg and (spin_deg > 150.0 or flip_deg > 300.0 or grab_time > 0.3):
 		quality = "perfect"
 		_vf += 2.0
+	if quality != "sloppy" and air_time > 0.35:
+		_vf += maxf(0.0, def.jump - 2) * 0.7   # good jumpers carry speed out of a clean landing (they also spend longer in the air)
 	_score_tricks(spin_deg, flip_deg, quality)
 	visual.on_land(quality)
 	spin_angle = 0.0; flip_angle = 0.0
@@ -517,6 +522,12 @@ func _score_tricks(spin_deg: float, flip_deg: float, quality: String) -> void:
 const TRICK_PT := {"frontflip": "mortal p/ frente", "backflip": "mortal p/ trás", "grab": "agarrada", "grind": "corrimão", "ollie": "pulo"}
 
 func _trick_label(part: String) -> String:
+	if part == "grab" and visual:   # name the grab the player saw
+		var pt := Game.lang() != "en"
+		match visual.grab_kind:
+			"grabNose": return "agarrada no bico" if pt else "nose grab"
+			"grabTail": return "agarrada na cauda" if pt else "tail grab"
+			"grabMethod": return "agarrada method" if pt else "method"
 	if Game.lang() == "en":
 		return part
 	for k in TRICK_PT:

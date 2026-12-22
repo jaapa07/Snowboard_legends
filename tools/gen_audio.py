@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
-"""Original music and sound effects for Snowboard Legends 3D, synthesised from scratch with numpy (no samples,
-no third-party material). Deterministic: the same script always produces the same files.
+"""Original music and sound effects for Snowboard Legends 3D. The compositions, arrangements and sound design are
+ours; the acoustic/electric instruments and drums are recorded CC0 samples (tools/audio_samples.py: VSCO 2 CE, Virtuosity
+Drums, Karoryfer basses and guitars), the electronic voices are synthesised with numpy. Deterministic for a given sample
+cache; without the cache every voice falls back to synthesis (with a warning).
+
+    python3 tools/audio_samples.py fetch          # once: download + tune the CC0 samples (~96 MB cache, gitignored)
 
     python3 tools/gen_audio.py                    # everything: 37 SFX (.wav) + 12 looping songs (.ogg)
     python3 tools/gen_audio.py --sfx              # SFX only
@@ -11,9 +15,9 @@ Music: every song is an arrangement (intro / A / B / chorus / break ...) with a 
 bass line, drum kit, arpeggios and a generated-but-structured melody (motif, sequence, answer, cadence). Each part is
 rendered with band-limited oscillators (PolyBLEP), filter envelopes (short-time FFT filters), FM bells/e-piano,
 detuned supersaws etc., mixed on buses with sidechain ducking, a stereo algorithmic-IR reverb, ping-pong delay and a
-look-ahead limiter. All bus effects are *circular* over the loop and note tails are folded back to the start, so the
+look-ahead limiter; mastering levels every song to -14 LUFS. All bus effects are *circular* over the loop and note tails are folded back to the start, so the
 OGG loops seamlessly (Godot plays it with `loop = true`, see scripts/core/audio_manager.gd).
-44.1 kHz stereo, Vorbis q5 (ffmpeg/libvorbis, bit-exact flags). A small score (form, chords, melodies) is written to
+44.1 kHz stereo, Vorbis q4 (ffmpeg/libvorbis, bit-exact flags). A small score (form, chords, melodies) is written to
 source_art/audio/<song>.json as the editable source of each song.
 
 SFX: 44.1 kHz mono 16-bit WAV, layered (transient + body + tone), peak -1 dBFS. The *_loop files are generated
@@ -22,6 +26,7 @@ circularly (periodic noise, LFOs with whole periods), so they loop without a cro
 import bisect
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -30,15 +35,18 @@ import zlib
 
 import numpy as np
 
+from audio_samples import Bank
+
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 SFX_DIR = os.path.join(ROOT, "assets", "audio", "sfx")
 MUS_DIR = os.path.join(ROOT, "assets", "audio", "music")
 SRC_DIR = os.path.join(ROOT, "source_art", "audio")
 SR = 44100
 CEIL = 10 ** (-1.0 / 20)          # -1 dBFS ceiling of the SFX
-MUSIC_CEIL = 10 ** (-1.5 / 20)    # music limiter ceiling (Vorbis adds ~0.5 dB of overshoot on decode)
-MUSIC_RMS_DB = -15.0              # loudness target of the music mixes
-VORBIS_Q = "5"
+MUSIC_CEIL = 10 ** (-2.2 / 20)    # music limiter ceiling (Vorbis adds up to ~1 dB of overshoot on decode)
+MUSIC_LUFS = -14.0                # integrated loudness of every song (EBU R128, measured with ffmpeg)
+VORBIS_Q = "4"
+BANK = Bank()                     # recorded CC0 instruments (tools/audio_samples.py fetch); empty -> synth fallback
 
 
 def seeded(*key):
@@ -462,12 +470,175 @@ def I_bass_slap(f, ng, r):
     return stereo(x * pdec(ng, 0.6, 0.08, 0.001)[:n])
 
 
+# ---- recorded instruments (CC0 samples): resampled to pitch, level-matched, gated with a natural release
+PERCUSSIVE = ("marimba", "xylo", "glock", "harp", "violins_pizz", "guitar_mute")
+# time from sample start to a clearly audible attack (measured): notes are placed that much early so they sound on the beat
+LATENCY = {"strings": 0.06, "cellos": 0.06, "violins": 0.045, "spic": 0.07, "pizz": 0.018, "up_bass": 0.022, "horn": 0.015, "gtr_mute": 0.012,
+           "clarinet": 0.015}
+
+
+def _level(x, tgt=0.2, perc=False):
+    seg = x[:ns(0.15)] if perc else x[ns(0.03):ns(0.45)]
+    return x * (tgt / max(1e-4, np.sqrt(np.mean(seg ** 2))))
+
+
+def smp(inst, f, ng, r, rel=0.12, a=0.0, skip=0.0, tgt=0.2):
+    m = 69 + 12 * np.log2(f / 440)
+    x = _level(BANK.raw(inst, m, int(r.integers(4))), tgt, inst in PERCUSSIVE)[ns(skip):]
+    nr = ns(rel)
+    x = x[:ng + nr].copy()
+    e = np.ones(len(x))
+    if a > 0:
+        k = min(len(x), ns(a))
+        e[:k] = np.linspace(0, 1, k) ** 0.7
+    if len(x) > ng:
+        t = tarr(len(x) - ng)
+        e[ng:] *= np.exp(-t * 4.5 / rel) * np.linspace(1, 0, len(t)) ** 0.3
+    return x * e[:, None]
+
+
+def add(*xs):
+    out = np.zeros((max(len(x) for x in xs), 2))
+    for x in xs:
+        out[:len(x)] += x
+    return out
+
+
+def amp(x, drive, cab=4200, body=140):
+    """Guitar amp: pre-emphasis, asymmetric soft clipping, speaker-cabinet roll-off (oversampling not needed: cab filters it)."""
+    y = filt(x, "hp", body)
+    y = np.tanh(drive * y + 0.12) - np.tanh(0.12)
+    return filt(filt(y, "lp", cab, 0.9, 2), "hp", 90) * 0.32
+
+
+def R_e_bass(f, ng, r):
+    return smp("bass", f, ng, r, 0.07) + 0.0
+
+
+def R_pick_bass(f, ng, r):
+    return smp("bass_pick", f, ng, r, 0.06)
+
+
+def R_e_bass_dist(f, ng, r):
+    x = smp("bass_pick", f, ng, r, 0.06)
+    return filt(x, "lp", 400) * 0.8 + amp(x, 9, 3000, 200) * 0.75
+
+
+def R_up_bass(f, ng, r):
+    return smp("upright_bass", f, ng, r, 0.12)
+
+
+def R_strings(f, ng, r):
+    if f < 190:
+        return smp("cellos", f, ng, r, 0.45, 0.12, 0.05)
+    x = smp("violins", f, ng, r, 0.45, 0.12, 0.05)
+    return add(x, 0.6 * smp("cellos", f, ng, r, 0.45, 0.12, 0.05)) * 0.75 if f < 420 else x
+
+
+def R_cellos(f, ng, r):
+    return smp("cellos", f / (2 if f > 330 else 1), ng, r, 0.5, 0.15, 0.05)
+
+
+def R_violins(f, ng, r):
+    """Melodic violins: section sustain with the start skipped + a spiccato layer for a defined attack."""
+    return add(smp("violins", f, ng, r, 0.22, 0.03, 0.09), 0.45 * smp("violins_spic", f, min(ng, ns(0.25)), r, 0.1))
+
+
+def R_spic(f, ng, r):
+    return smp("violins_spic" if f > 260 else "cellos_spic", f, max(ng, ns(0.12)), r, 0.18)
+
+
+def R_pizz(f, ng, r):
+    return smp("violins_pizz", f, max(ng, ns(0.25)), r, 0.3)
+
+
+def R_harp(f, ng, r):
+    return smp("harp", f, ng + ns(0.5), r, 0.9)
+
+
+def R_brass(f, ng, r):
+    if ng < ns(0.16):
+        hi = smp("trumpet_stac", f, ng, r, 0.12)
+    else:
+        hi = add(smp("trumpet", f, ng, r, 0.14, 0.012, 0.04), 0.45 * smp("trumpet_stac", f, ns(0.12), r, 0.1))
+    lo = smp("trombone", f / 2 if f > 240 else f, ng, r, 0.14, 0.012, 0.03)
+    return add(pan(hi, 0.2), 0.6 * pan(lo, -0.25)) * 0.8
+
+
+def R_horn(f, ng, r):
+    return add(smp("horn", f / (2 if f > 640 else 1), ng, r, 0.25, 0.03, 0.03), 0.35 * smp("trumpet", f, ng, r, 0.2, 0.03, 0.04))
+
+
+def R_flute(f, ng, r):
+    if ng < ns(0.15):
+        return smp("flute_stac", f, ng, r, 0.12)
+    return smp("flute", f, ng, r, 0.16, 0.02, 0.05)
+
+
+def R_clarinet(f, ng, r):
+    return smp("clarinet", f, ng, r, 0.12, 0.02, 0.04)
+
+
+def R_marimba(f, ng, r):
+    return smp("marimba", f, ng + ns(0.35), r, 0.5, tgt=0.17)
+
+
+def R_xylo(f, ng, r):
+    return smp("xylo", f, ng + ns(0.2), r, 0.4, tgt=0.14)
+
+
+def R_glock(f, ng, r):
+    while f < 390:
+        f *= 2
+    return smp("glock", f, ng + ns(0.6), r, 0.9, tgt=0.15)
+
+
+def R_piano(f, ng, r):
+    return smp("piano", f, ng, r, 0.2)
+
+
+def R_gtr_clean(f, ng, r):
+    x = smp("guitar", f, ng, r, 0.1)
+    return filt(np.tanh(1.6 * x), "hp", 120) * 0.8
+
+
+def R_gtr_mute(f, ng, r):
+    return smp("guitar_mute", f, max(ng, ns(0.1)), r, 0.12)
+
+
+def R_gtr_lead(f, ng, r):
+    x = smp("guitar_hard", f, ng, r, 0.1)
+    n = len(x)
+    # finger vibrato on held notes (slow pitch modulation by resampling), then the amp's natural compression = sustain
+    t = tarr(n)
+    dep = 0.0011 * np.clip((t - 0.18) / 0.25, 0, 1) * SR / (2 * np.pi * 5.6) * 1.6
+    pos = np.clip(np.arange(n) + dep * np.sin(2 * np.pi * 5.6 * t), 0, n - 1.001)
+    i = pos.astype(int)
+    x = x[i] + (pos - i)[:, None] * (x[np.minimum(i + 1, n - 1)] - x[i])
+    grow = np.minimum(np.exp(t * 1.4), 6.0)[:, None]        # counteracts the string decay before clipping
+    return amp(x * grow, 7, 4600)
+
+
+def R_gtr_power(f, ng, r):
+    return add(pan(amp(smp("guitar_hard", f, ng, r, 0.05), 16, 3800), -0.85), pan(amp(add(smp("guitar_mute", f, ng, r, 0.05), smp("guitar", f, ng, r, 0.05)), 16, 3800), 0.85))
+
+
+# real instrument -> synth used when the sample cache is missing
+FALLBACK = {"e_bass": "bass_saw", "pick_bass": "bass_pick", "e_bass_dist": "bass_dist", "up_bass": "bass_pick", "strings": "pad_warm",
+            "cellos": "pad_dark", "violins": "supersaw", "spic": "pluck", "pizz": "pluck", "harp": "glass", "horn": "brass",
+            "clarinet": "square", "xylo": "marimba", "glock": "bell", "piano": "ep", "gtr_clean": "pluck", "gtr_mute": "pluck",
+            "gtr_lead": "saw_lead", "gtr_power": "stab_power"}
 INSTR = {k[2:]: v for k, v in list(globals().items()) if k.startswith("I_")}
+if BANK.ok:
+    INSTR.update({k[2:]: v for k, v in list(globals().items()) if k.startswith("R_")})
+else:
+    print("WARNING: source_art/audio_samples is empty - run `python3 tools/audio_samples.py fetch`. Using synth voices.", file=sys.stderr)
+    INSTR.update({k: INSTR[v] for k, v in FALLBACK.items()})
 _cache = {}
 
 
-def render(inst, midi, ng):
-    key = (inst, int(midi), int(ng))
+def render(inst, midi, ng, k=0):
+    key = (inst, int(midi), int(ng), k)
     if key not in _cache:
         _cache[key] = INSTR[inst](midi_f(midi), int(ng), seeded(*key))
     return _cache[key]
@@ -538,6 +709,55 @@ def make_kit(style, seed):
     n = ns(0.1)
     t = tarr(n)
     K["rim"] = norm(filt(nz(n), "bp", 2000, 3) * np.exp(-t / 0.008) + 0.6 * np.sin(2 * np.pi * 1600 * t) * np.exp(-t / 0.01))
+    return K
+
+
+def real_kit(style, seed):
+    """Recorded kit (Virtuosity Drums, several mics) with round robins and velocity layers; the kick/snare are
+    reinforced with the synthesised one for low-end punch. Returns name -> [(min velocity, [variants])]."""
+    S = make_kit(style, seed)
+    sub, drive, bright = {"punch": (0.55, 2.0, 1.0), "rock": (0.4, 2.6, 1.0), "soft": (0.4, 1.2, 0.8), "deep": (0.75, 2.2, 0.9),
+                          "tight": (0.6, 2.2, 1.0)}[style]
+
+    def hits(name, f=lambda x: x):
+        return [norm(f(BANK.hit(name, i))) for i in range(len(BANK.ix["hits"][name]))]
+
+    def kick(x):
+        x = x[:ns(0.45)] * np.exp(-np.maximum(tarr(min(len(x), ns(0.45))) - 0.12, 0) / 0.08)[:, None]
+        y = np.tanh(drive * norm(filt(x, "hp", 32))) + 0.35 * filt(x, "hp", 2500) / peak(x)
+        lo = filt(S["kick"], "lp", 150)[:len(y)] * sub * 1.6
+        y[:len(lo)] += lo[:, None]
+        return np.tanh(y)
+
+    def snare(x, wet=0.35):
+        y = np.tanh(drive * 0.9 * norm(x)) + 0.3 * filt(x, "hp", 5000) / peak(x)
+        sn = S["snare"][:len(y)]
+        y[:len(sn)] += wet * sn[:, None]
+        return y
+
+    hatf = lambda x: filt(x, "hp", 350) if bright >= 1 else filt(filt(x, "hp", 350), "lp", 12000)
+    toms = lambda x: np.tanh(1.8 * norm(x))
+    pitch_dn = lambda x: x[np.minimum((np.arange(int(len(x) * 1.18)) / 1.18).astype(int), len(x) - 1)]
+    K = {"kick": [(0, hits("kick_soft", kick)), (0.7, hits("kick", kick))],
+         "snare": [(0, hits("snare_soft", lambda x: snare(x, 0.1))), (0.45, hits("snare_mid", snare)), (0.75, hits("snare", snare))],
+         "clap": [(0, [norm(stereo(S["clap"]) * 0.8 + np.pad(BANK.hit("slapstick", i)[:len(S["clap"])], ((0, max(0, len(S["clap"]) - len(BANK.hit("slapstick", i)))), (0, 0))) * 0.35) for i in range(3)])],
+         "hat": [(0, hits("hat_soft", hatf)), (0.6, hits("hat", hatf))], "ohat": [(0, hits("ohat", hatf))],
+         "crash": [(0, hits("crash", lambda x: filt(x, "hp", 200)))], "ride": [(0, hits("ride", lambda x: filt(x, "hp", 250)))],
+         "tom_hi": [(0, hits("tom_hi", toms))], "tom_mid": [(0, [pitch_dn(x) for x in hits("tom_hi", toms)])], "tom_lo": [(0, hits("tom_lo", toms))],
+         "rim": [(0, hits("rim"))]}
+    for n in ("shaker", "tamb", "wood", "clank", "sleigh", "cowbell", "cabasa", "claves", "agogo"):
+        K[n] = [(0, hits(n))]
+    # level-match every variant (loudest 20 ms) to the synthesised kit the mix was balanced for; peaky recordings
+    # (hats, shakers) are softly saturated so they reach that level without spikes. Velocity layers share one level.
+    ref = {n: short_term_db(S[n] if S[n].ndim == 1 else S[n].mean(1), 0.02) for n in S}
+    for n, ly in K.items():
+        tgt = ref.get(n, {"ride": -14.0, "sleigh": -12.0, "cowbell": -9.0, "cabasa": -13.0, "claves": -11.0, "agogo": -10.0}.get(n, -11.0))
+        for _, vs in ly:
+            for i, x in enumerate(vs):
+                for _k in range(3):
+                    x = x * 10 ** ((tgt - short_term_db(x.mean(1), 0.02)) / 20)
+                    x = np.tanh(x * 0.8) / 0.8
+                vs[i] = x
     return K
 
 
@@ -644,8 +864,12 @@ DRUMS = {
                 "busy": {"kick": "X.....x.X.x.....", "snare": "....X.......X..g", "hat": "x.o.x.o.x.o.x.o.", "ohat": "......o.......o."}},
 }
 DGAIN = {"kick": 1.0, "snare": 0.72, "clap": 0.5, "hat": 0.2, "ohat": 0.2, "shaker": 0.12, "tamb": 0.16, "crash": 0.32,
-         "tom_hi": 0.55, "tom_mid": 0.55, "tom_lo": 0.6, "wood": 0.28, "clank": 0.22, "rim": 0.3}
-DPAN = {"hat": 0.3, "ohat": 0.3, "shaker": -0.45, "tamb": -0.35, "tom_hi": -0.4, "tom_lo": 0.4, "wood": -0.4, "clank": 0.45, "rim": 0.2}
+         "tom_hi": 0.55, "tom_mid": 0.55, "tom_lo": 0.6, "wood": 0.28, "clank": 0.22, "rim": 0.3, "ride": 0.2, "sleigh": 0.13, "cowbell": 0.14, "cabasa": 0.12, "claves": 0.14, "agogo": 0.12}
+DPAN = {"hat": 0.3, "ohat": 0.3, "shaker": -0.45, "tamb": -0.35, "tom_hi": -0.4, "tom_lo": 0.4, "wood": -0.4, "clank": 0.45, "rim": 0.2, "ride": -0.4, "sleigh": 0.5, "cowbell": 0.35, "cabasa": 0.5, "claves": -0.5, "agogo": -0.5}
+# section dynamics (dB per bus): the arrangement breathes instead of sitting at one level
+DYN = {"intro": {"drums": -5, "bass": -4, "chords": -1, "arp": 0, "lead": 0}, "A": {"drums": -2.5, "bass": -1.5, "chords": -3, "arp": -3, "lead": -1},
+       "B": {"drums": -1.5, "bass": -1, "chords": -1, "arp": -1.5, "lead": -1}, "C": {"drums": 1, "bass": 0.5, "chords": 1, "arp": 0, "lead": 1},
+       "brk": {"drums": -6, "bass": -7, "chords": 0, "arp": 0, "lead": -1}}
 FILLS = [{"snare": "........o.x.xxXX"},
          {"tom_hi": "........Xx......", "tom_mid": "..........Xx....", "tom_lo": "............Xx..", "snare": "..............XX"},
          {"snare": "........X..x..X.", "kick": "........X..X..X.", "tom_lo": "...............X"},
@@ -674,7 +898,10 @@ class Song:
         self.TAIL = ns(4.0)
         self.bus = {b: np.zeros((self.L + self.TAIL, 2)) for b in BUS_LEVEL}
         self.kicks = []
-        self.kit = make_kit(c.get("kit", "punch"), name)
+        self.kit = real_kit(c.get("kit", "punch"), name) if BANK.ok else \
+            {k: [(0, [v])] for k, v in make_kit(c.get("kit", "punch"), name).items()}
+        self.rr = {}
+        self.hr = seeded("human", name)
         self.score = {"bpm": c["bpm"], "key": c["key"], "mode": c["mode"], "form": c["form"], "prog": c["prog"], "melodies": {}}
 
     # ---- timing / harmony helpers
@@ -776,15 +1003,24 @@ class Song:
 
     def note(self, bus, inst, midi, bar, step, length, vel=1.0, p=0.0, legato=0.92):
         ng = max(ns(0.03), int(length * self.step * legato))
-        self.put(bus, render(inst, midi, ng), self.pos(bar, step), vel, p)
+        k = self.rr[inst] = (self.rr.get(inst, -1) + 1) % 4     # round robin: repeated notes are different takes
+        push = self.hr.normal(0, 1) * {"bass": 0.0025, "chords": 0.006, "arp": 0.004}.get(bus, 0.005) * SR
+        push -= LATENCY.get(inst, 0) * SR if BANK.ok else 0
+        at = (self.pos(bar, step) + int(push)) % self.L
+        self.put(bus, render(inst, midi, ng, k), at, vel * (1 + self.hr.normal(0, 0.06)), p)
 
     def hit(self, name, bar, step, vel):
         if name == "kick":
             self.kicks.append(self.pos(bar, step))
-        x = self.kit[name]
-        h = self.r.normal(0, 1) * 0.0015 * SR if name in ("hat", "ohat", "shaker", "tamb") else 0
+        if name not in self.kit:
+            return
+        layers = [vs for lo, vs in self.kit[name] if vel >= lo][-1]
+        k = self.rr[name] = self.rr.get(name, -1) + 1
+        x = layers[k % len(layers)]
+        h = self.r.normal(0, 1) * 0.0015 * SR if name in ("hat", "ohat", "shaker", "tamb") else self.hr.normal(0, 1) * 0.0008 * SR
+        h += (0.004 if name == "snare" else 0) * SR   # drummer's slightly late backbeat
         at = (self.pos(bar, step) + int(h)) % self.L
-        v = vel * (1 + self.r.normal(0, 0.05)) * DGAIN[name]
+        v = vel ** 1.15 * (1 + self.r.normal(0, 0.07)) * DGAIN[name]
         self.put("drums", x, at, v, DPAN.get(name, 0.0))
 
     # ---- melody generator
@@ -865,10 +1101,10 @@ class Song:
             mel, minst = None, None
             if typ == "A":
                 mel = self.melody("A", idx, c.get("lead_rh", "pop"), lo, hi)
-                minst = [(c["lead"], 0, 1.0, 0.0)]
+                minst = as_layers(c["lead"])
             elif typ == "B":
                 mel = self.melody("B", idx, c.get("counter_rh", "lyric"), lo - 3, hi - 3)
-                minst = [(c.get("counter", c["lead"]), 0, 0.95, 0.0)]
+                minst = as_layers(c.get("counter", c["lead"]), 0.95)
             elif typ == "C":
                 mel = self.melody("C", idx, c.get("hook_rh", "anthem"), lo + 3, hi + 3)
                 minst = [(h[0], h[1], h[2], h[3]) for h in c["hook"]]
@@ -893,14 +1129,21 @@ class Song:
                     prev_voicing = v
                     pad_inst = c["pad"] if typ != "C" else c.get("pad_c", c["pad"])
                     pad_vel = {"intro": 0.8, "A": 0.55 if c.get("stab") else 0.8, "B": 0.85, "C": 0.85, "brk": 1.0}[typ]
-                    for m in v:
-                        self.note("chords", pad_inst, m, b, ch[0], end - ch[0], pad_vel, 0.0, 1.0)
+                    for pi, _o, pv, _p in as_layers(pad_inst):
+                        for m in v:
+                            self.note("chords", pi, m, b, ch[0], end - ch[0], pad_vel * pv, 0.0, 1.0)
+                        if typ == "C" and pi == "strings":      # chorus: high octave + low cellos open the arrangement up
+                            self.note("chords", pi, v[-1] + 12, b, ch[0], end - ch[0], pad_vel * pv * 0.6, 0.35, 1.0)
+                            self.note("chords", "cellos", v[0] - 12, b, ch[0], end - ch[0], pad_vel * pv * 0.7, -0.35, 1.0)
                     if c.get("stab") and typ in ("A", "C") or (c.get("stab") and typ == "B" and c.get("stab_b")):
                         sinst, spat = c["stab"]
                         for st, ln in STABS[spat]:
                             if ch[0] <= st < end:
-                                for m in v:
-                                    self.note("chords", sinst, m + c.get("stab_oct", 0) * 12, b, st, ln, 0.75, 0.0, 0.8)
+                                wide = sinst in ("gtr_clean", "gtr_mute")      # double-tracked rhythm guitars
+                                for k_, m in enumerate(v):
+                                    m += c.get("stab_oct", 0) * 12
+                                    for p in ((-0.8, 0.8) if wide else (0.0,)):
+                                        self.note("chords", sinst, m, b, st, ln, 0.75 * (0.75 if wide else 1), p, 0.8)
                     if c.get("arp") and (typ in ("B", "C") or (typ in ("intro", "brk") and c.get("arp_intro", True))
                                          or (typ == "A" and (sec != "A" or c.get("arp_a")))):
                         ainst, apat = c["arp"]
@@ -918,10 +1161,21 @@ class Song:
                 self.drum_bar(b, typ, k, len(idx), si, nxt_typ)
             # ----- section fx
             if typ == "C" or (typ == "A" and sections[si - 1][1] == "brk"):
-                self.put("fx", boom(), self.pos(idx[0], 0), 0.9)
+                self.put("fx", boom(), self.pos(idx[0], 0), 0.7)
+                if BANK.ok:
+                    self.put("fx", norm(BANK.hit("bigdrum", si)), self.pos(idx[0], 0), 0.9)
             if nxt_typ in ("C",) or typ == "brk":
                 d = 2 * 16 * self.step / SR
-                self.put("fx", riser(d, (self.name, si)), self.pos(idx[-1] - 1, 0), 0.8)
+                self.put("fx", riser(d, (self.name, si)), self.pos(idx[-1] - 1, 0), 0.35 if BANK.ok else 0.8)
+                if BANK.ok:        # recorded cymbal swell whose loudest point lands on the downbeat, plus wind chimes
+                    x = BANK.hit("swell", si)
+                    e = np.convolve(np.abs(x).max(1)[::64], np.ones(40) / 40, "same")
+                    pk = int(np.argmax(e)) * 64
+                    x = x[max(0, pk - ns(d)):pk + ns(0.15)].copy()
+                    x[-ns(0.15):] *= np.linspace(1, 0, ns(0.15))[:, None]
+                    x[:ns(0.3)] *= np.linspace(0, 1, ns(0.3))[:, None]
+                    self.put("fx", norm(x), (self.pos(idx[-1] + 1 if idx[-1] + 1 < len(bars) else 0, 0) - (len(x) - ns(0.15))) % self.L, 0.8)
+                    self.put("fx", norm(BANK.hit("chimes", si)), self.pos(idx[-1], 0), 0.35, 0.4)
         if c.get("wind"):
             n = self.L
             r = seeded("wind", self.name)
@@ -976,6 +1230,17 @@ class Song:
             self.hit("crash", b, 0, 0.6)
 
     # ---- mixdown
+    def dynamics(self, B):
+        """Section level automation (80 ms ramps, circular)."""
+        bar = 16 * self.step
+        for b, x in B.items():
+            g = np.ones(self.L)
+            for k, br in enumerate(self.bars):
+                g[int(k * bar):int((k + 1) * bar)] = 10 ** (DYN[br["type"]].get(b, 0) / 20)
+            W = ns(0.08)
+            cs = np.cumsum(np.concatenate([[0.0], g[-W:], g]))
+            x *= ((cs[W:self.L + W] - cs[:self.L]) / W)[:, None]
+
     def mix(self):
         L = self.L
         for b in self.bus:
@@ -983,6 +1248,7 @@ class Song:
             x[:self.TAIL] += x[L:L + self.TAIL]
             self.bus[b] = x[:L].copy()
         B = self.bus
+        self.dynamics(B)
         B["chords"] = filt(B["chords"], "hp", 170, circular=True)
         B["lead"] = filt(B["lead"], "hp", 220, circular=True)
         B["arp"] = filt(B["arp"], "hp", 300, circular=True)
@@ -1037,10 +1303,59 @@ class Song:
         for k in range(1, 7):
             dly[:, k % 2] += np.roll(din, k * dd) * (0.45 ** (k - 1))
         out = sum(B.values()) + wet * self.c.get("wet", 0.5) + dly * 0.6
-        out = filt(out, "hp", 28, circular=True)
-        out *= 10 ** ((MUSIC_RMS_DB - rms_db(out)) / 20)
-        out, gr = limiter(out, MUSIC_CEIL)
-        return out, gr
+        out = filt(out, "hp", 30, circular=True)
+        return master(out)
+
+
+def bands_db(x):
+    X = np.abs(np.fft.rfft(x.mean(1))) ** 2
+    f = np.fft.rfftfreq(len(x), 1 / SR)
+    return [10 * np.log10(X[(f >= a) & (f < b)].sum() / X.sum() + 1e-12) for a, b in ((20, 120), (120, 500), (500, 2000), (2000, 6000), (6000, 16000))]
+
+
+def lufs(x):
+    e = subprocess.run(["ffmpeg", "-hide_banner", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", "-", "-af", "ebur128", "-f", "null", "-"],
+                       input=x.astype("<f4").tobytes(), capture_output=True, check=True).stderr.decode()
+    return float(re.search(r"I:\s+(-?[\d.]+)", e[e.rfind("Summary:"):])[1])
+
+
+TILT = (-4.8, -5.2, -6.8, -11.5, -15.5)      # reference spectral balance (dB of total energy per band, warm pop-orchestral)
+
+
+def master(x):
+    """Mastering: gentle broad EQ towards TILT (max +-4.5 dB), wider sides above 250 Hz, glue compressor, R128 level, limiter."""
+    n = len(x)
+    f = np.fft.rfftfreq(n, 1 / SR)
+    for _ in range(2):
+        d = np.clip((np.array(TILT) - np.array(bands_db(x))) * 0.75, -4.5, 4.5)
+        g = np.interp(np.log2(np.maximum(f, 20)), np.log2([50, 250, 1000, 3500, 10000]), d)
+        x = np.fft.irfft(np.fft.rfft(x, axis=0) * (10 ** (g / 20))[:, None], n, axis=0)
+    m, sd = x.mean(1), (x[:, 0] - x[:, 1]) / 2
+    sd = filt(sd, "hp", 180, circular=True)
+    want = 10 ** (-8.5 / 20) * np.std(filt(m, "hp", 250, circular=True))
+    sd *= np.clip(want / max(1e-9, np.std(sd)), 0.8, 1.8)
+    x = np.stack([m + sd, m - sd], 1)
+    # glue: 2:1 above -10 dB re. the song RMS+6, 15 ms / 180 ms (smoothed level, circular)
+    p = np.mean(x ** 2, axis=1)
+    k = np.exp(-np.arange(ns(0.6)) / (0.12 * SR))
+    ker = np.zeros(n)
+    ker[:len(k)] = k / k.sum()
+    lv = 10 * np.log10(np.fft.irfft(np.fft.rfft(p) * np.fft.rfft(ker), n).clip(1e-9))
+    thr = 10 * np.log10(p.mean()) + 1.0
+    x = x * (10 ** (-np.maximum(lv - thr, 0) * 0.4 / 20))[:, None]
+    gain = 10 ** ((MUSIC_LUFS - lufs(x)) / 20)
+    for _ in range(3):
+        y, gr = limiter(np.tanh(x * gain * 0.7) / 0.7, MUSIC_CEIL)
+        e = MUSIC_LUFS - lufs(y)
+        if abs(e) < 0.15:
+            break
+        gain *= 10 ** (min(e, 2.5) / 20)
+    return y, gr
+
+
+def as_layers(x, vel=1.0):
+    """'flute' -> one layer; [('violins', 0, .9, 0), ...] -> as given (instrument, octave, velocity, pan)."""
+    return [(x, 0, vel, 0.0)] if isinstance(x, str) else [(i, o, v * vel, p) for i, o, v, p in x]
 
 
 def build_song(name, c):
@@ -1071,91 +1386,91 @@ SONGS = {
         bpm=144, key="D", mode="major", form=FORM_RACE, kit="punch", drums="pop",
         prog={"intro": ["I", "V", "vi", "IV"], "A": ["I", "V", "vi", "IV"], "B": ["IV", "V", "iii", "vi", "IV", "V", "ii", "V"],
               "C": ["I", "V", "vi", "IV"], "brk": ["vi", "IV", "I", "V"]},
-        bass=("bass_saw", "eighths"), pad="pad_saw", stab=("pluck", "pop"), arp=("pluck", "updown"),
-        lead="square", lead_rh="pop", counter="square", counter_rh="lyric", hook=[("supersaw", 0, 0.9, 0.0), ("bell", 1, 0.35, 0.2)],
-        hook_rh="anthem", brk_inst="bell", rt=1.8),
+        bass=("e_bass", "eighths"), pad="strings", stab=("gtr_clean", "pop"), arp=("gtr_mute", "updown"),
+        lead="gtr_lead", lead_rh="pop", counter="violins", counter_rh="lyric", hook=[("violins", 0, 0.9, 0.0), ("supersaw", 0, 0.3, 0.0), ("glock", 1, 0.45, 0.25)],
+        hook_rh="anthem", brk_inst="glock", rt=1.8, perc={"sleigh": "x...x...x...x..."}),
     # frozen crystal lake: glassy, dreamy but driving (lydian II chord)
     "track_lago_cristal": dict(
         bpm=128, key="E", mode="lydian", form=FORM_RACE, kit="soft", drums="half",
         prog={"intro": ["Imaj7", "II", "vi", "V"], "A": ["Imaj7", "II", "vi", "V"], "B": ["IV", "II", "iii7", "vi"],
               "C": ["I", "II", "vi", "V"], "brk": ["IVmaj7", "II", "Imaj7", "V"]},
-        bass=("bass_sub", "syncop"), pad="pad_glass", arp=("glass", "up"), arp_a=True,
-        lead="bell", lead_rh="lyric", counter="flute", counter_rh="call", hook=[("pwm", 0, 0.85, 0.0), ("glass", 1, 0.5, -0.2)],
-        hook_rh="bouncy", brk_inst="glass", rt=2.8, wet=0.7, levels={"arp": -9.0}),
+        bass=("e_bass", "syncop"), pad=[("strings", 0, 0.8, 0.0), ("pad_glass", 0, 0.5, 0.0)], arp=("harp", "up"), arp_a=True,
+        lead=[("piano", 0, 1.0, 0.0), ("glock", 0, 0.3, 0.2)], lead_rh="lyric", counter="flute", counter_rh="call", hook=[("flute", 0, 0.9, 0.0), ("violins", 0, 0.5, -0.2), ("glass", 1, 0.3, 0.2)],
+        hook_rh="bouncy", brk_inst="glock", rt=2.8, wet=0.7, levels={"arp": -9.0}),
     # volcano peak: aggressive minor rock
     "track_pico_vulcanico": dict(
         bpm=160, key="A", mode="minor", form=FORM_RACE, kit="rock", drums="rock",
         prog={"intro": ["i", "bVI", "bVII", "i"], "A": ["i", "bVI", "bVII", "i"], "B": ["iv", "v", "bVI", "bVII"],
               "C": ["i", "bVII", "bVI", "V"], "brk": ["bVI", "bVII", "i", "V"]},
-        bass=("bass_dist", "gallop"), bass_c="eighths", pad="pad_dark", stab=("stab_power", "power"), stab_oct=-1,
-        arp=("pluck", "broken"), lead="saw_lead", lead_rh="drive", counter="saw_lead", counter_rh="anthem",
-        hook=[("supersaw", 0, 0.9, 0.0), ("saw_lead", -1, 0.45, 0.0)], hook_rh="fast", brk_inst="bell", rt=1.4, wet=0.4),
+        bass=("e_bass_dist", "gallop"), bass_c="eighths", pad="cellos", stab=("gtr_power", "power"), stab_oct=-1,
+        arp=("spic", "broken"), lead="gtr_lead", lead_rh="drive", counter=[("brass", 0, 0.8, 0.0), ("violins", 0, 0.5, 0.0)], counter_rh="anthem",
+        hook=[("gtr_lead", 0, 0.9, 0.0), ("violins", 0, 0.6, 0.2), ("horn", -1, 0.5, -0.2)], hook_rh="fast", brk_inst="piano", rt=1.4, wet=0.4),
     # aurora night festival: disco / funk with brass and an arcade lead (triplet swing)
     "track_festival_boreal": dict(
         bpm=128, key="F", mode="mixo", swing=0.35, form=FORM_RACE, kit="tight", drums="disco",
         prog={"intro": ["I", "bVII", "IV", "I"], "A": ["I", "bVII", "IV", "I"], "B": ["vi", "IV", "bVII", "V"],
               "C": ["I", "bVII", "IV", "V"], "brk": ["IV", "bVII", "I", "V"]},
-        bass=("bass_slap", "octave"), bass_c="funk", pad="pad_warm", stab=("brass", "charleston"),
-        arp=("chip", "broken"), arp_oct=1, arp_rate=2, lead="chip", lead_rh="bouncy", counter="brass", counter_rh="syncop",
-        hook=[("brass", 0, 0.9, 0.0), ("chip", 1, 0.45, 0.25)], hook_rh="call", brk_inst="ep", rt=1.6, duck=1.4),
+        bass=("pick_bass", "octave"), bass_c="funk", pad=[("strings", 0, 0.8, 0.0), ("pad_warm", 0, 0.4, 0.0)], stab=("brass", "charleston"),
+        arp=("gtr_mute", "broken"), arp_oct=0, arp_rate=2, lead=[("clarinet", 0, 0.8, -0.1), ("chip", 0, 0.45, 0.15)], lead_rh="bouncy", counter="brass", counter_rh="syncop",
+        hook=[("brass", 0, 0.95, 0.0), ("chip", 1, 0.3, 0.25)], hook_rh="call", brk_inst="piano", rt=1.6, duck=1.4, perc={"cowbell": "x...x...x...x...", "cabasa": "..o...o...o...o."}),
     # giant forest: woody marimba + flute, laid-back shuffle
     "track_floresta_gigante": dict(
         bpm=122, key="G", mode="dorian", swing=0.4, form=[("intro", 4), ("A", 8), ("B", 8), ("C", 8), ("brk", 4), ("A2", 8)],
         kit="soft", drums="shuffle", perc={"wood": "..x.....x..x....", "shaker": "gogogogogogogogo"},
         prog={"intro": ["i", "IV", "i", "bVII"], "A": ["i", "IV", "i", "bVII"], "B": ["bIII", "IV", "v", "i"],
               "C": ["bVII", "IV", "i", "i"], "brk": ["bVI", "bVII", "i", "IV"]},
-        bass=("bass_pick", "walk"), bass_c="syncop", pad="pad_warm", arp=("marimba", "broken"), arp_a=True,
-        lead="flute", lead_rh="syncop", counter="marimba", counter_rh="bouncy", hook=[("flute", 0, 0.9, 0.0), ("marimba", 1, 0.45, 0.25)],
-        hook_rh="pop", brk_inst="marimba", rt=2.2, levels={"arp": -9.5}),
+        bass=("up_bass", "walk"), bass_c="syncop", pad="strings", arp=("marimba", "broken"), arp_a=True,
+        lead="flute", lead_rh="syncop", counter="clarinet", counter_rh="bouncy", hook=[("flute", 0, 0.9, 0.0), ("marimba", 1, 0.45, 0.25)],
+        hook_rh="pop", brk_inst="harp", rt=2.2, levels={"arp": -9.5}),
     # abandoned station: mysterious breakbeat, acid bass, metallic clanks
     "track_estacao_abandonada": dict(
         bpm=134, key="C", mode="minor", swing=0.15, form=FORM_RACE, kit="tight", drums="break", perc={"clank": "......x.......x."},
         prog={"intro": ["i", "bVI", "bIII", "bVII"], "A": ["i", "bVI", "bIII", "bVII"], "B": ["iv", "i", "bVI", "V"],
               "C": ["i", "bVII", "bVI", "bVII"], "brk": ["bVI", "iv", "i", "V"]},
-        bass=("bass_acid", "syncop"), bass_c="funk", pad="pad_dark", stab=("pluck", "offbeat"),
-        arp=("bell", "broken"), arp_rate=2, lead="pwm", lead_rh="call", counter="ep", counter_rh="lyric",
-        hook=[("saw_lead", 0, 0.9, 0.0), ("pwm", 1, 0.35, 0.2)], hook_rh="syncop", brk_inst="ep", rt=2.6, wet=0.6),
+        bass=("bass_acid", "syncop"), bass_c="funk", pad=[("cellos", 0, 0.9, 0.0), ("pad_dark", 0, 0.5, 0.0)], stab=("pizz", "offbeat"),
+        arp=("glock", "broken"), arp_rate=2, lead=[("clarinet", 0, 0.9, -0.1), ("pwm", 0, 0.35, 0.1)], lead_rh="call", counter="piano", counter_rh="lyric",
+        hook=[("violins", 0, 0.9, 0.0), ("saw_lead", 0, 0.35, 0.0)], hook_rh="syncop", brk_inst="piano", rt=2.6, wet=0.6),
     # polar storm: epic, galloping, wind sweeps
     "track_tempestade_polar": dict(
         bpm=150, key="B", mode="minor", form=FORM_RACE, kit="deep", drums="rock", wind=True,
         prog={"intro": ["i", "bVI", "bIII", "bVII"], "A": ["i", "bVI", "bIII", "bVII"], "B": ["bVI", "bVII", "i", "i", "iv", "bVI", "bVII", "V"],
               "C": ["bVI", "bVII", "i", "V"], "brk": ["iv", "bVI", "i", "V"]},
-        bass=("bass_saw", "gallop"), pad="pad_super", arp=("pluck", "updown"), arp_a=True,
-        lead="saw_lead", lead_rh="anthem", counter="brass", counter_rh="lyric",
-        hook=[("supersaw", 0, 0.9, 0.0), ("brass", -1, 0.5, 0.0)], hook_rh="drive", brk_inst="glass", rt=2.4,
+        bass=("e_bass_dist", "gallop"), pad=[("strings", 0, 0.9, 0.0), ("pad_super", 0, 0.35, 0.0)], arp=("spic", "updown"), arp_a=True,
+        lead="horn", lead_rh="anthem", counter="violins", counter_rh="lyric",
+        hook=[("violins", 0, 0.9, 0.0), ("brass", -1, 0.6, 0.0), ("supersaw", 0, 0.3, 0.0)], hook_rh="drive", brk_inst="harp", rt=2.4,
         levels={"fx": -19.0}),
     # celestial summit: euphoric trance-pop
     "track_cume_celestial": dict(
         bpm=164, key="Eb", mode="major", form=FORM_RACE, kit="punch", drums="four",
         prog={"intro": ["IV", "V", "iii", "vi"], "A": ["IV", "V", "iii", "vi"], "B": ["ii", "IV", "V", "Vsus4 V"],
               "C": ["I", "V", "vi", "IV"], "brk": ["IV", "V", "vi", "V"]},
-        bass=("bass_saw", "offbeat"), pad="pad_super", arp=("bell", "up"), arp_a=True, lead="supersaw", lead_rh="anthem",
-        counter="pwm", counter_rh="call", hook=[("supersaw", 0, 0.95, 0.0), ("bell", 1, 0.4, 0.2)], hook_rh="fast",
-        brk_inst="bell", rt=2.6, duck=1.6, wet=0.6),
+        bass=("bass_saw", "offbeat"), pad=[("strings", 0, 0.8, 0.0), ("pad_super", 0, 0.5, 0.0)], arp=("harp", "up"), arp_a=True, lead=[("violins", 0, 0.8, 0.0), ("supersaw", 0, 0.5, 0.0)], lead_rh="anthem",
+        counter="piano", counter_rh="call", hook=[("supersaw", 0, 0.65, 0.0), ("violins", 0, 0.7, 0.0), ("glock", 1, 0.45, 0.2)], hook_rh="fast",
+        brk_inst="piano", rt=2.6, duck=1.6, wet=0.6),
     # trick park: fast ska-punk with organ skank and brass
     "track_parque_manobras": dict(
         bpm=152, key="A", mode="major", form=FORM_RACE, kit="rock", drums="ska",
         prog={"intro": ["I", "IV", "V", "IV"], "A": ["I", "IV", "V", "IV"], "B": ["vi", "IV", "I", "V"],
               "C": ["I", "iii", "IV", "V"], "brk": ["IV", "V", "vi", "V"]},
-        bass=("bass_pick", "walk"), bass_c="eighths", pad="pad_warm", stab=("organ", "offbeat"), stab_b=True,
-        arp=("chip", "updown"), arp_oct=1, arp_rate=2, lead="brass", lead_rh="ska", counter="chip", counter_rh="pop",
-        hook=[("brass", 0, 0.9, 0.0), ("chip", 1, 0.4, 0.25)], hook_rh="bouncy", brk_inst="organ", rt=1.5, wet=0.4),
+        bass=("pick_bass", "walk"), bass_c="eighths", pad="strings", stab=("gtr_clean", "offbeat"), stab_b=True,
+        arp=("xylo", "updown"), arp_oct=0, arp_rate=2, lead="brass", lead_rh="ska", counter="gtr_lead", counter_rh="pop",
+        hook=[("brass", 0, 0.95, 0.0), ("xylo", 1, 0.35, 0.25)], hook_rh="bouncy", brk_inst="gtr_clean", rt=1.5, wet=0.4),
     "menu": dict(
         bpm=116, key="C", mode="major", form=[("intro", 4), ("A", 8), ("B", 8), ("C", 8), ("A2", 8)], kit="soft", drums="pop",
         prog={"intro": ["Imaj7", "vi7", "IVmaj7", "V"], "A": ["I", "vi", "IV", "V"], "B": ["IV", "V", "iii", "vi"], "C": ["IV", "V", "I", "vi", "ii", "IV", "Vsus4", "V"]},
-        bass=("bass_pick", "syncop"), pad="pad_warm", stab=("ep", "charleston"), arp=("bell", "broken"), arp_rate=2,
-        lead="marimba", lead_rh="bouncy", counter="flute", counter_rh="lyric", hook=[("square", 0, 0.8, 0.0), ("bell", 1, 0.4, 0.2)],
-        hook_rh="pop", rt=2.0),
+        bass=("up_bass", "syncop"), pad="strings", stab=("piano", "charleston"), arp=("harp", "broken"), arp_rate=2,
+        lead=[("marimba", 0, 1.0, 0.0), ("pizz", 0, 0.4, 0.2)], lead_rh="bouncy", counter="flute", counter_rh="lyric", hook=[("violins", 0, 0.8, 0.0), ("glock", 1, 0.45, 0.25)],
+        hook_rh="pop", rt=2.0, perc={"sleigh": "x...x...x...x..."}),
     "results": dict(
         bpm=96, key="F", mode="major", swing=0.3, form=[("intro", 4), ("A", 8), ("B", 8), ("A2", 8)], kit="soft", drums="half",
         prog={"intro": ["IVmaj7", "iii7", "ii7", "Imaj7"], "A": ["Imaj7", "vi7", "ii7", "V7"], "B": ["IVmaj7", "iii7", "vi7", "V7"]},
-        bass=("bass_sub", "sub"), pad="pad_glass", stab=("ep", "charleston"), arp=("marimba", "broken"), arp_rate=2,
-        lead="ep", lead_rh="lyric", counter="flute", counter_rh="lyric", hook=[("flute", 0, 0.9, 0.0)], rt=2.4, wet=0.6),
+        bass=("up_bass", "sub"), pad="strings", stab=("piano", "charleston"), arp=("harp", "broken"), arp_rate=2,
+        lead="piano", lead_rh="lyric", counter="clarinet", counter_rh="lyric", hook=[("flute", 0, 0.9, 0.0)], rt=2.4, wet=0.6),
     "victory": dict(
         bpm=136, key="G", mode="major", form=[("A", 8), ("B", 8), ("C", 8)], kit="punch", drums="pop",
         prog={"A": ["I", "IV", "V", "I", "vi", "IV", "Vsus4", "V"], "B": ["IV", "V", "iii", "vi", "ii", "V", "I", "V"], "C": ["I", "V", "vi", "IV"]},
-        bass=("bass_saw", "eighths"), pad="pad_saw", stab=("brass", "pop"), arp=("bell", "updown"),
-        lead="brass", lead_rh="anthem", counter="square", counter_rh="pop", hook=[("supersaw", 0, 0.9, 0.0), ("brass", -1, 0.5, 0.0)],
+        bass=("e_bass", "eighths"), pad="strings", stab=("brass", "pop"), arp=("glock", "updown"),
+        lead="brass", lead_rh="anthem", counter="violins", counter_rh="pop", hook=[("brass", 0, 0.9, 0.0), ("violins", 0, 0.6, 0.0), ("supersaw", 0, 0.3, 0.0)],
         hook_rh="anthem", rt=1.8),
 }
 
@@ -1225,11 +1540,56 @@ def shards(d, count, fmin, fmax, name, spread=0.3):
     return buf
 
 
+def rec(name, k=0, d=None, lp=None, hp=None, speed=1.0):
+    """Recorded one-shot (mono, peak 1) from the CC0 sample cache; silence when the cache is missing."""
+    if not BANK.ok:
+        return np.zeros(64)
+    x = BANK.hit(name, k).mean(1)
+    if speed != 1.0:
+        x = np.interp(np.arange(int(len(x) / speed)) * speed, np.arange(len(x)), x)
+    if lp:
+        x = filt(x, "lp", lp)
+    if hp:
+        x = filt(x, "hp", hp)
+    if d:
+        x = x[:ns(d)].copy()
+        k_ = max(1, len(x) // 4)
+        x[-k_:] *= np.linspace(1, 0, k_)
+    return norm(x)
+
+
+def snow_grains(n, name, rate, bands, circular=False, q=1.3):
+    """Granular snow: sparse random crystal impacts (Poisson, log-normal strength) ringing in a few broad bands. Far closer to
+    compressed snow under a board than plain filtered noise. bands: [(centre Hz, gain)]."""
+    out = np.zeros(n)
+    for i, (fc, g) in enumerate(bands):
+        r = seeded("grains", name, i)
+        hit_ = r.random(n) < rate / SR
+        x = np.where(hit_, r.normal(0, 1, n) * np.exp(r.normal(0, 0.55, n)), 0.0)
+        y = filt(x, "bp", fc, q, circular=circular)
+        out += y / np.sqrt(np.mean(y ** 2) + 1e-12) * g
+    return filt(out, "lp", 12000, stages=2, circular=circular) / sum(g for _, g in bands)   # keeps inter-sample peaks low
+
+
+def slow_rand(n, name, k):
+    """Smooth periodic random curve 0..1 with about k swells over the buffer (gusts, pressure changes)."""
+    r = seeded("slow", name)
+    X = np.zeros(n // 2 + 1, complex)
+    for h in range(1, k + 1):
+        X[h] = r.normal() + 1j * r.normal()
+    y = np.fft.irfft(X, n)
+    return (y - y.min()) / (y.max() - y.min())
+
+
 # short-term (50 ms) loudness targets in dBFS for one-shots that must cut through the music
 LOUD = {"coin": -6.5, "buy": -7.5, "buy_fail": -8.0, "count": -6.0, "count_go": -6.0, "finish": -6.5, "lap": -7.0,
         "unlock": -7.5, "perfect": -8.0, "gate": -8.0, "ui_ok": -9.5, "ui_back": -10.5, "ui_move": -12.0, "ui_open": -9.5,
         "magnet": -9.0, "repair": -8.0, "penguin": -6.5, "grind": -10.0, "throw": -9.0, "shield": -8.5, "shield_break": -9.0,
-        "ice_burst": -8.5, "mine_drop": -8.5, "fog": -9.0, "boost": -7.0, "jump": -9.0}
+        "ice_burst": -8.5, "mine_drop": -8.5, "fog": -9.0, "boost": -7.0, "jump": -9.0,
+        "land": -9.0, "hit": -6.5, "spring": -7.5}
+
+
+LOOP_RMS = {"wind_loop": -14.3, "carve_loop": -13.8, "snow_loop": -13.8, "ice_loop": -13.8}
 
 
 def short_term_db(x, win=0.05):
@@ -1287,58 +1647,71 @@ def make_sfx():
         out[name] = fade_edges(norm(x, pk) if tgt is None else x)
 
     def LOOP(name, x, pk=CEIL):
-        out[name] = norm(x - x.mean(), pk)
+        x = x - x.mean()
+        y, _gr = limiter(x * 10 ** ((LOOP_RMS[name] - rms_db(x)) / 20), pk * 0.8)      # same level as the game's mix expects
+        out[name] = y
 
     # ---- loops: 2.0 s, generated circularly (periodic noise, LFOs with whole periods over the loop)
-    n = ns(2.0)
+    n = ns(3.5)
     t = tarr(n)
-    w = filt(_noise("wind", n), "bp", 520, 0.45, circular=True)
-    whistle = filt(_noise("wind_w", n), "bp", 820, 22, circular=True) * (0.5 + 0.5 * np.sin(2 * np.pi * 1.0 * t)) \
-        + filt(_noise("wind_w2", n), "bp", 1240, 26, circular=True) * (0.5 + 0.5 * np.sin(2 * np.pi * 0.5 * t + 2))
-    LOOP("wind_loop", w * (0.7 + 0.3 * np.sin(2 * np.pi * 0.5 * t)) + whistle * 0.25)
-    grain = filt(np.abs(_noise("carve_g", n)) ** 3, "lp", 45, circular=True)
-    grain /= peak(grain)
-    c = filt(_noise("carve", n), "bp", 1900, 0.7, circular=True) + 0.5 * filt(_noise("carve_h", n), "hp", 5000, circular=True)
-    LOOP("carve_loop", c * (0.45 + 0.55 * grain) * (0.85 + 0.15 * np.sin(2 * np.pi * 4.0 * t)))
-    g2 = filt(np.abs(_noise("snow_g", n)) ** 4, "lp", 70, circular=True)
-    g2 /= peak(g2)
-    LOOP("snow_loop", filt(_noise("snow", n), "lp", 1300, circular=True) * (0.6 + 0.4 * g2)
-         + filt(_noise("snow_c", n), "bp", 3000, 1.2, circular=True) * g2 * 0.6)
-    g3 = filt(np.abs(_noise("ice_g", n)) ** 2, "lp", 120, circular=True)
-    g3 /= peak(g3)
-    LOOP("ice_loop", (filt(_noise("ice", n), "hp", 3200, circular=True) * 0.6 + filt(_noise("ice_r", n), "bp", 6200, 3, circular=True))
-         * (0.4 + 0.6 * g3) * (0.9 + 0.1 * np.sin(2 * np.pi * 6.0 * t)))
+    g1, g2_, g3_ = (slow_rand(n, "gust%d" % i, 5 + 2 * i) for i in range(3))
+    w = filt(_noise("wind_lo", n), "lp", 260, circular=True) * 1.6 * (0.5 + 0.5 * g1) \
+        + filt(_noise("wind", n), "bp", 520, 0.5, circular=True) * (0.35 + 0.65 * g2_) \
+        + filt(_noise("wind_hi", n), "bp", 1700, 0.5, circular=True) * 0.45 * (0.2 + 0.8 * g2_ * g3_)
+    whistle = filt(_noise("wind_w", n), "bp", 790, 14, circular=True) * g3_ ** 2 + filt(_noise("wind_w2", n), "bp", 1180, 18, circular=True) * g1 ** 3 * 0.7
+    LOOP("wind_loop", np.tanh(1.2 * norm(w + whistle * 0.3)))
+    n = ns(2.6)
+    press = slow_rand(n, "carve_p", 9)
+    c = snow_grains(n, "carve", 5200, [(620, 0.5), (1500, 1.0), (3400, 0.8), (6800, 0.45)], True)
+    c += snow_grains(n, "carve_big", 260, [(420, 0.7), (1100, 0.9)], True, 2.0) * 0.55
+    c += filt(_noise("carve_h", n), "bp", 2600, 0.5, circular=True) / 0.5 * 0.35
+    LOOP("carve_loop", np.tanh(0.4 * c * (0.6 + 0.4 * press)))
+    c = snow_grains(n, "snow", 9000, [(380, 1.0), (950, 0.8), (2400, 0.4)], True) + snow_grains(n, "snow_b", 180, [(300, 1.0), (1300, 0.5)], True, 1.8) * 0.5
+    LOOP("snow_loop", np.tanh(0.4 * c * (0.65 + 0.35 * slow_rand(n, "snow_p", 7))))
+    c = snow_grains(n, "ice", 7000, [(2600, 0.6), (5200, 1.0), (8800, 0.6)], True, 2.2)
+    c += filt(_noise("ice_r", n), "bp", 1250, 9, circular=True) / 0.12 * 0.12 * slow_rand(n, "ice_p", 11)       # board edge chattering
+    LOOP("ice_loop", np.tanh(0.4 * c * (0.6 + 0.4 * slow_rand(n, "ice_p2", 8))))
 
     # ---- movement
-    jump = whoosh(0.34, 500, 3800, "jump", 1.3, 0.3) * 0.9
-    n = ns(0.34)
-    t = tarr(n)
-    place(jump, filt(_noise("jump_p", n), "lp", 1600) * np.exp(-t / 0.03) * 0.9, 0)
-    place(jump, sine(300 * 2 ** (t / 0.34 * 1.3), n) * np.exp(-t / 0.1) * 0.22, 0.005)
+    def powder(d, tau, name, bright=1.0):
+        """Burst of thrown snow: grains whose colour darkens as they settle."""
+        m = ns(d)
+        e = np.exp(-tarr(m) / tau) * np.minimum(tarr(m) / 0.004, 1)
+        return snow_grains(m, name, 9000, [(700, 0.7), (1900, 1.0), (4800, 0.6 * bright)]) * e \
+            + snow_grains(m, name + "2", 1500, [(500, 1.0), (1400, 0.6)]) * np.exp(-tarr(m) / (tau * 2.2)) * 0.5
+
+    jump = np.zeros(ns(0.5))
+    place(jump, rec("slapstick", 1, 0.12, lp=3500), 0, 0.55)                       # tail of the board popping off the snow
+    place(jump, thump(0.2, 210, 90, 0.02, 0.045, "jump_t"), 0, 0.8)
+    place(jump, powder(0.3, 0.05, "jump_s"), 0.0, 0.3)
+    place(jump, whoosh(0.42, 450, 2600, "jump", 1.0, 0.45), 0.03, 0.75)
     S("jump", jump)
-    land = np.zeros(ns(0.35))
-    place(land, thump(0.35, 130, 52, 0.025, 0.07, "land"), 0)
-    place(land, crunch(0.35, 0.06, "land_c"), 0.003, 0.8)
+    land = np.zeros(ns(0.55))
+    place(land, thump(0.35, 125, 50, 0.025, 0.08, "land"), 0, 0.9)
+    place(land, rec("bigdrum", 0, 0.3, lp=300), 0, 0.5)
+    place(land, rec("tom_lo", 0, 0.12, lp=1800), 0, 0.25)
+    place(land, powder(0.5, 0.075, "land_p"), 0.002, 0.55)
     S("land", land)
-    lh = np.zeros(ns(0.6))
-    place(lh, thump(0.6, 150, 40, 0.035, 0.14, "lh"), 0, 1.2)
-    place(lh, crunch(0.6, 0.12, "lh_c", 1800), 0.002, 1.0)
-    n = ns(0.6)
-    t = tarr(n)
-    place(lh, filt(_noise("lh_k", n), "bp", 1400, 4) * np.exp(-t / 0.012) * 0.8, 0.004)
-    place(lh, filt(_noise("lh_s", n), "hp", 3000) * np.sin(np.pi * np.clip(t / 0.4, 0, 1)) * np.exp(-t / 0.15) * 0.35, 0.02)
-    S("land_hard", np.tanh(1.4 * lh))
-    cr = np.zeros(ns(1.15))
-    for i, (t0, g) in enumerate(((0, 1.0), (0.17, 0.75), (0.31, 0.55), (0.43, 0.35))):
-        place(cr, thump(0.4, 140, 45, 0.03, 0.09, "cr%d" % i), t0, g)
-        place(cr, crunch(0.4, 0.08, "crc%d" % i, 1700), t0 + 0.003, g * 0.9)
-    place(cr, whoosh(1.0, 3200, 700, "cr_spray", 0.8, 0.2), 0.02, 0.45)
-    n = ns(0.75)
-    t = tarr(n)
-    wah = tvfilt(saw(480 * (150 / 480) ** (t / 0.75), n), 600 + 2500 * (0.5 + 0.5 * np.sin(2 * np.pi * 5 * t)), 3.0)
-    place(cr, wah * np.exp(-t / 0.4) * 0.22, 0.08)
+    lh = np.zeros(ns(0.9))
+    place(lh, thump(0.6, 150, 40, 0.035, 0.14, "lh"), 0, 1.0)
+    place(lh, rec("bigdrum", 2, 0.6, lp=500), 0, 0.8)
+    place(lh, rec("slapstick", 0, 0.1, lp=2600), 0.004, 0.4)
+    place(lh, powder(0.85, 0.15, "lh_p"), 0.003, 0.75)
+    S("land_hard", np.tanh(1.3 * lh))
+    cr = np.zeros(ns(1.6))
+    for i, (t0, g) in enumerate(((0, 1.0), (0.19, 0.8), (0.40, 0.6), (0.58, 0.42), (0.73, 0.28))):     # tumbling body: heavy thuds that spread out
+        place(cr, rec("bigdrum", i, 0.35, lp=420, speed=1 + 0.1 * i), t0, g * 0.8)
+        place(cr, thump(0.35, 135, 48, 0.03, 0.08, "cr%d" % i), t0, g * 0.8)
+        place(cr, powder(0.5, 0.09, "crp%d" % i), t0 + 0.004, g * 0.6)
+    place(cr, rec("slapstick", 2, 0.15, lp=3000), 0.0, 0.5)
+    place(cr, rec("wood", 0, 0.12, lp=2500, speed=0.6), 0.2, 0.35)                 # board knocking
+    place(cr, rec("wood", 1, 0.12, lp=2500, speed=0.55), 0.43, 0.25)
+    place(cr, powder(1.5, 0.45, "cr_spray", 1.3), 0.03, 0.3)
     S("crash", np.tanh(1.3 * cr))
-    S("throw", whoosh(0.32, 2600, 900, "throw", 1.2, 0.25))
+    th = np.zeros(ns(0.45))
+    place(th, whoosh(0.4, 2400, 700, "throw", 0.9, 0.28), 0)
+    place(th, rec("cabasa", 0, 0.15), 0, 0.3)
+    S("throw", th)
 
     # ---- impacts
     hit = np.zeros(ns(0.42))
@@ -1347,7 +1720,10 @@ def make_sfx():
     t = tarr(n)
     place(hit, filt(_noise("hit_s", n), "bp", 1800, 0.8) * np.exp(-t / 0.028), 0)
     bonk = fm(640 * (330 / 640) ** np.minimum(t / 0.12, 1), 1.5, 2.5 * np.exp(-t / 0.05), n) * np.exp(-t / 0.12)
-    place(hit, bonk * 0.55, 0.004)
+    place(hit, bonk * 0.25, 0.004)
+    place(hit, rec("slapstick", 0, 0.2), 0, 0.7)
+    place(hit, rec("tom_hi", 1, 0.3), 0, 0.6)
+    place(hit, powder(0.4, 0.07, "hit_p"), 0.004, 0.35)
     S("hit", np.tanh(1.2 * hit))
     ib = shards(0.75, 45, 2500, 8500, "ice_burst", 0.35)
     n = ns(0.75)
@@ -1355,6 +1731,9 @@ def make_sfx():
     ib += filt(_noise("ib_c", n), "hp", 2000) * np.exp(-t / 0.018) * 1.2
     ib += thump(0.75, 120, 70, 0.02, 0.07, "ib") * 0.7
     ib += filt(_noise("ib_t", n), "hp", 5000) * np.exp(-t / 0.25) * 0.15
+    ib = norm(ib) + powder(0.75, 0.12, "ib_p", 1.6) * 0.4
+    for i, (t0, sp_) in enumerate(((0, 1.5), (0.03, 1.9), (0.07, 1.25), (0.12, 2.2), (0.2, 1.7))):      # real wood/metal clicks sped up = ice pieces
+        place(ib, rec("claves", i, 0.2, hp=1500, speed=sp_), t0, 0.5 * 0.85 ** i)
     S("ice_burst", ib)
     sb = shards(0.7, 35, 3000, 9500, "shield_break", 0.3)
     n = ns(0.7)
@@ -1362,17 +1741,19 @@ def make_sfx():
     sb += filt(_noise("sb_c", n), "hp", 2500) * np.exp(-t / 0.02)
     for f in (1046.5, 1318.5, 1568.0):
         sb += sine(f * 2 ** (-t / 0.7 * 0.9), n) * np.exp(-t / 0.22) * 0.25
+    sb = norm(sb) * 0.7
+    place(sb, rec("belltree", 0, 0.65, hp=1500, speed=1.3), 0, 0.6)
+    place(sb, rec("slapstick", 1, 0.2, hp=900), 0, 0.5)
     S("shield_break", sb)
 
     # ---- pickups / UI / jingles
-    coin = np.zeros(ns(0.5))
-    place(coin, (pulse(987.77, ns(0.075)) * 0.6 + sine(987.77, ns(0.075)) * 0.4) * np.exp(-tarr(ns(0.075)) / 0.08), 0)
-    n = ns(0.42)
-    t = tarr(n)
-    place(coin, (pulse(1318.5, n) * 0.55 + sine(1318.5, n) * 0.45) * np.exp(-t / 0.16), 0.07)
-    place(coin, fm(2637, 3.5, 1.2 * np.exp(-t / 0.05), n) * np.exp(-t / 0.12) * 0.2, 0.07)
-    S("coin", filt(coin, "lp", 9000))
-    buy = tone_seq([88, 92, 95], "bell", 0.05, 0.05) * 0.7
+    coin = np.zeros(ns(0.7))      # recorded glockenspiel, two quick notes (B5 -> E6), with a small sparkle
+    place(coin, INSTR["glock"](midi_f(83), ns(0.06), seeded("coin", 1)).mean(1), 0, 0.8)
+    place(coin, INSTR["glock"](midi_f(88), ns(0.25), seeded("coin", 2)).mean(1), 0.07, 1.0)
+    place(coin, sine(1318.5, ns(0.3)) * np.exp(-tarr(ns(0.3)) / 0.09), 0.07, 0.12)
+    place(coin, rec("sleigh", 0, 0.25, hp=4000), 0.07, 0.06)
+    S("coin", coin)
+    buy = tone_seq([88, 92, 95], "glock", 0.05, 0.05) * 0.7
     n = ns(0.75)
     t = tarr(n)
     ching = fm(2637, 2.76, 2.0 * np.exp(-t / 0.1) + 0.3, n) * np.exp(-t / 0.3) + filt(_noise("ching", n), "hp", 7000) * np.exp(-t / 0.08) * 0.4
@@ -1387,29 +1768,34 @@ def make_sfx():
         x = filt(pulse(f * (1 - 0.03 * t / d), n, 0.4) + 0.5 * saw(f * 1.01, n), "lp", 1400, 1.2) * adsr(n - ns(0.03), 0.004, 0.1, 0.7, 0.03)[:n]
         place(bf, x, t0)
     S("buy_fail", bf, CEIL * 0.85)
-    S("gate", mixl(tone_seq([88], "bell", 0, 0.08), 0.5 * tone_seq([100], "glass", 0, 0.05)))
-    S("perfect", mixl(tone_seq([84, 88, 91, 96, 100], "bell", 0.055, 0.06, [0.7, 0.75, 0.8, 0.9, 1.0]),
+    S("gate", mixl(tone_seq([88], "glock", 0, 0.1), 0.4 * tone_seq([76], "harp", 0, 0.1)))
+    S("perfect", mixl(tone_seq([84, 88, 91, 96, 100], "glock", 0.055, 0.06, [0.7, 0.75, 0.8, 0.9, 1.0]), 0.6 * tone_seq([72, 76, 79, 84, 88], "harp", 0.055, 0.06),
+                      rec("belltree", 1, 1.0, hp=2000) * 0.08,
                       shards(0.9, 30, 4000, 9000, "perfect", 0.6) * 0.3))
-    S("lap", mixl(tone_seq([79, 83, 86, 91], "pluck", 0.08, 0.07) * 0.8, tone_seq([79, 83, 86, 91], "bell", 0.08, 0.07) * 0.5))
+    S("lap", mixl(tone_seq([67, 71, 74, 79], "brass", 0.09, 0.08) * 0.8, tone_seq([79, 83, 86, 91], "glock", 0.09, 0.08) * 0.5))
     um = np.zeros(ns(0.07))
     n = ns(0.07)
     t = tarr(n)
     um += sine(1500 * (1 - 0.2 * t / 0.07), n) * np.exp(-t / 0.018)
     um += filt(_noise("ui_move", n), "bp", 4000, 2) * np.exp(-t / 0.003) * 0.5
+    um = um * 0.35 + np.pad(rec("wood", 2, 0.06, speed=1.5), (0, len(um)))[:len(um)] * 0.6
     S("ui_move", um, CEIL * 0.8)
-    S("ui_ok", mixl(tone_seq([88, 93], "marimba", 0.065, 0.06), 0.35 * tone_seq([100, 105], "bell", 0.065, 0.05)))
+    S("ui_ok", mixl(tone_seq([88, 93], "marimba", 0.065, 0.06), 0.3 * tone_seq([88, 93], "glock", 0.065, 0.05)))
     S("ui_back", tone_seq([81, 76], "marimba", 0.065, 0.06), CEIL * 0.85)
     uo = np.zeros(ns(0.55))
     place(uo, whoosh(0.18, 700, 3500, "ui_open", 1.5, 0.4), 0, 0.6)
-    place(uo, tone_seq([91], "bell", 0, 0.06), 0.09, 0.8)
+    place(uo, tone_seq([79, 91], "harp", 0.03, 0.06), 0.09, 0.8)
     S("ui_open", uo, CEIL * 0.9)
-    S("count", mixl(tone_seq([69], "square", 0, 0.22) * 0.8, tone_seq([81], "bell", 0, 0.1) * 0.35))
+    S("count", mixl(tone_seq([69], "square", 0, 0.18) * 0.4, tone_seq([69], "piano", 0, 0.2), rec("timpani", 1, 0.5) * 0.35, rec("wood", 0, 0.1) * 0.2))
     n = ns(1.0)
     go = np.zeros(n)
     for m in (81, 85, 88, 93):
-        place(go, INSTR["square"](midi_f(m), ns(0.55), seeded("go", m)).mean(1), 0, 0.5)
+        place(go, INSTR["square"](midi_f(m), ns(0.55), seeded("go", m)).mean(1), 0, 0.22)
         place(go, INSTR["bell"](midi_f(m + 12), ns(0.2), seeded("gob", m)).mean(1), 0, 0.18)
+        place(go, INSTR["brass"](midi_f(m - 12), ns(0.5), seeded("gobr", m)).mean(1), 0, 0.8)
     place(go, whoosh(0.6, 1500, 9000, "go", 1.0, 0.2), 0, 0.25)
+    place(go, rec("crash", 0, 1.0, hp=500), 0, 0.3)
+    place(go, rec("timpani", 1, 0.8), 0, 0.5)
     S("count_go", go)
     fin = np.zeros(ns(1.9))
     for t0, notes, d in ((0.0, (79, 76), 0.09), (0.12, (79, 76), 0.09), (0.24, (79, 76), 0.09), (0.36, (84, 79, 76), 0.85)):
@@ -1417,13 +1803,18 @@ def make_sfx():
             place(fin, INSTR["brass"](midi_f(m), ns(d), seeded("fin", m, t0)).mean(1), t0, 0.45)
             place(fin, INSTR["supersaw"](midi_f(m), ns(d), seeded("fins", m, t0)).mean(1), t0, 0.15)
     kit = make_kit("punch", "sfx")
-    place(fin, kit["crash"].mean(1), 0.36, 0.25)
+    place(fin, rec("crash", 1, 1.5), 0.36, 0.4)
+    place(fin, rec("timpani", 1, 1.2), 0.36, 0.5)
+    for m in (84, 88, 91):
+        place(fin, INSTR["violins"](midi_f(m), ns(0.85), seeded("finv", m)).mean(1), 0.36, 0.3)
+    place(fin, kit["crash"].mean(1), 0.36, 0.06)
     place(fin, kit["tom_lo"], 0.36, 0.35)
     for i, t0 in enumerate((0.0, 0.12, 0.24)):
         place(fin, kit["snare"], t0, 0.18)
     S("finish", fin)
     un = np.zeros(ns(1.5))
-    place(un, tone_seq([84, 88, 91, 96], "bell", 0.075, 0.07), 0)
+    place(un, mixl(tone_seq([84, 88, 91, 96], "glock", 0.075, 0.07), 0.8 * tone_seq([72, 76, 79, 84], "harp", 0.075, 0.07)), 0)
+    place(un, rec("belltree", 0, 1.3, hp=1500), 0.2, 0.12)
     n = ns(1.2)
     t = tarr(n)
     for m in (84, 88, 91, 96):
@@ -1450,12 +1841,14 @@ def make_sfx():
     for t0 in (0.2, 0.33):
         nb = ns(0.06)
         place(md, filt(pulse(1760, nb, 0.5), "lp", 6000) * adsr(nb - ns(0.01), 0.002, 0.05, 0.8, 0.01)[:nb] * 0.35, t0)
+    place(md, rec("anvil", 0, 0.3, lp=5000, speed=0.8), 0, 0.35)
     S("mine_drop", md)
     n = ns(1.3)
     t = tarr(n)
     fog = tvfilt(_noise("fog", n), 300 + 1200 * np.sin(np.pi * np.clip(t / 0.6, 0, 1)) ** 2 + 300 * np.exp(-t), 0.7)
     fog *= (1 - np.exp(-t / 0.08)) * np.exp(-t / 0.45)
     fog += filt(_noise("fog_r", n), "lp", 150) * np.exp(-t / 0.3) * 0.8
+    fog = norm(fog) + np.pad(rec("cabasa", 1, 0.4, speed=0.7), (0, n))[:n] * 0.15
     S("fog", fog)
     n = ns(1.1)
     t = tarr(n)
@@ -1463,6 +1856,8 @@ def make_sfx():
     wv *= np.sin(np.pi * np.clip(t / 1.1, 0, 1) ** 0.5)
     wv += sine(70 * (40 / 70) ** (t / 1.1), n) * np.exp(-t / 0.35) * 0.9
     wv += filt(_noise("wave_s", n), "hp", 3500) * np.exp(-((t - 0.35) / 0.12) ** 2) * 0.5
+    wv = norm(wv) + powder(1.1, 0.4, "wave_p") * 0.35 * np.minimum(t / 0.25, 1)
+    place(wv, rec("bigdrum", 2, 0.8, lp=400), 0, 0.5)
     S("wave", np.tanh(1.2 * wv))
     n = ns(0.85)
     t = tarr(n)
@@ -1470,17 +1865,22 @@ def make_sfx():
     b = (saw(fr * 1.006, n) + saw(fr * 0.994, n) + saw(fr * 2, n) * 0.5) / 2.5
     b = tvfilt(b, 400 + 6000 * np.minimum(t / 0.5, 1), 1.6) * adsr(ns(0.55), 0.01, 0.3, 0.8, 0.3)[:n]
     bo = b + whoosh(0.85, 700, 6000, "boost", 1.0, 0.25) * 0.8 + thump(0.85, 120, 50, 0.03, 0.1, "boost") * 0.6
+    place(bo, rec("bigdrum", 1, 0.5, lp=600), 0, 0.6)
+    place(bo, rec("crash", 2, 0.8, hp=1500), 0, 0.35)
     S("boost", np.tanh(1.3 * bo))
     sh = np.zeros(ns(1.1))
     place(sh, tone_seq([84, 88, 91, 96], "glass", 0.045, 0.06), 0)
     n = ns(1.1)
     t = tarr(n)
     shim = sum(sine(midi_f(m), n) for m in (96, 100, 103)) * (0.6 + 0.4 * np.sin(2 * np.pi * 12 * t)) * np.sin(np.pi * np.clip(t / 1.1, 0, 1)) * 0.15
+    place(sh, tone_seq([72, 76, 79, 84, 88], "harp", 0.04, 0.06), 0, 0.8)
+    place(sh, rec("belltree", 1, 1.0, hp=1800), 0.05, 0.15)
     S("shield", sh + shim)
     n = ns(0.6)
     t = tarr(n)
     fr = 170 * 2 ** (1.4 * t / 0.6) * (1 + 0.28 * np.exp(-t / 0.14) * np.sin(2 * np.pi * 21 * t))
     sp = (sine(fr, n) + 0.35 * tri(fr, n)) * np.exp(-t / 0.28) + thump(0.6, 120, 80, 0.02, 0.06, "spring") * 0.5
+    place(sp, rec("flexatone", 1, 0.6), 0, 0.45)
     S("spring", sp)
     n = ns(0.85)
     t = tarr(n)
@@ -1488,18 +1888,22 @@ def make_sfx():
     mg = tvfilt(saw(fr, n) + 0.5 * saw(fr * 1.5, n), 500 + 1700 * (0.5 + 0.5 * np.sin(2 * np.pi * 9 * t)), 3.5)
     mg *= adsr(ns(0.6), 0.05, 0.3, 0.8, 0.25)[:n]
     mg += shards(0.85, 12, 3000, 6000, "magnet", 0.8) * 0.4
+    place(mg, rec("swell", 1, 0.8, hp=1200, speed=3.0), 0, 0.2)
+    place(mg, rec("vibraslap", 0, 0.7, hp=1200), 0, 0.12)
     S("magnet", mg)
     rp = np.zeros(ns(0.85))
     for i in range(4):
         nn = ns(0.04)
         place(rp, filt(_noise("rp%d" % i, nn), "bp", 3200, 5) * np.exp(-tarr(nn) / 0.006), i * 0.055)
-    place(rp, mixl(tone_seq([84, 88, 91], "marimba", 0.07, 0.06), 0.4 * tone_seq([96, 100, 103], "bell", 0.07, 0.05)), 0.24)
+    place(rp, rec("ratchet", 0, 0.24), 0, 0.5)
+    place(rp, mixl(tone_seq([84, 88, 91], "marimba", 0.07, 0.06), 0.4 * tone_seq([96, 100, 103], "glock", 0.07, 0.05)), 0.24)
     S("repair", rp)
     n = ns(0.65)
     t = tarr(n)
     gr_ = filt(_noise("grind", n), "bp", 2800, 6) + 0.8 * filt(_noise("grind2", n), "bp", 5200, 8)
     jit = filt(np.abs(_noise("grind_j", n)), "lp", 60)
     gr_ = gr_ * (0.5 + 0.5 * jit / peak(jit)) + sine(1900 * (1 + 0.01 * np.sin(2 * np.pi * 7 * t)), n) * 0.08
+    gr_ = norm(gr_) * 0.6 + np.pad(rec("scrape", 0, 0.65), (0, n))[:n] * 0.6 + np.pad(rec("anvil", 1, 0.3, hp=600), (0, n))[:n] * 0.35
     S("grind", gr_ * adsr(ns(0.5), 0.01, 0.2, 0.8, 0.15)[:n])
     n = ns(1.5)
     t = tarr(n)
@@ -1510,6 +1914,8 @@ def make_sfx():
         tt = tarr(nn)
         place(lift, fm(260, 1.41, 5 * np.exp(-tt / 0.04), nn) * np.exp(-tt / 0.08) * 0.6
               + filt(_noise("liftc%.2f" % t0, nn), "bp", 900, 2) * np.exp(-tt / 0.02) * 0.6, t0)
+    for i, t0 in enumerate((0.35, 1.0)):
+        place(lift, rec("clank", i, 0.45, lp=4000, speed=0.8), t0, 0.5)
     S("lift", lift)
     for name, x in out.items():
         write_wav(os.path.join(SFX_DIR, name + ".wav"), x)

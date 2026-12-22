@@ -8,7 +8,7 @@ RIDERS = [
     ("mika", "Mika", (3, 5, 4, 2, 3), "#ff6f5e", "start", "Precisão cirúrgica nas curvas.", "Surgical precision in turns."),
     ("taro", "Taro", (5, 2, 3, 3, 4), "#ff7a1a", "start", "Velocidade bruta, curva aberta.", "Raw speed, wide turns."),
     ("luna", "Luna", (3, 3, 5, 4, 2), "#8a4ae0", "start", "Rainha dos saltos estrelados.", "Queen of starry jumps."),
-    ("boro", "Boro", (4, 2, 2, 4, 5), "#3aa84a", "cup1:silver", "Tanque da montanha, difícil de derrubar.", "Mountain tank, hard to knock down."),
+    ("boro", "Boro", (4, 2, 2, 3, 5), "#3aa84a", "cup1:silver", "Tanque da montanha, difícil de derrubar.", "Mountain tank, hard to knock down."),
     ("yuki", "Yuki", (2, 5, 4, 4, 2), "#3a7aff", "cup1:gold", "Leve como neve fresca.", "Light as fresh powder."),
     ("zed", "Zed", (5, 3, 2, 4, 2), "#ffd800", "cup2:silver", "Vem do futuro, só pensa em velocidade.", "From the future, all about speed."),
     ("pippa", "Pippa", (2, 4, 5, 3, 3), "#ff7ab8", "cup2:gold", "Luvas enormes, manobras enormes.", "Huge gloves, huge tricks."),

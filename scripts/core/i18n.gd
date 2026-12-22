@@ -22,6 +22,7 @@ const S := {
 	"participants": ["Participantes", "Participants"], "human": ["Humano", "Human"], "cpu": ["Computador", "CPU"], "empty": ["Vazio", "Empty"],
 	"device": ["Controle", "Device"], "language": ["Idioma", "Language"], "music": ["Música", "Music"], "sfx": ["Efeitos sonoros", "SFX"],
 	"voice": ["Vozes", "Voice"], "quality": ["Qualidade", "Quality"], "low": ["Baixa", "Low"], "medium": ["Média", "Medium"], "high": ["Alta", "High"],
+	"auto_quality": ["Ajuste automático", "Auto adjust"], "show_fps": ["Mostrar FPS", "Show FPS"],
 	"shake": ["Tremor de câmera", "Camera shake"], "motion": ["Efeitos de movimento", "Motion effects"], "vibration": ["Vibração", "Vibration"],
 	"assist": ["Assistência de IA", "AI catch-up assist"], "controls": ["Controles", "Controls"], "press_key": ["Pressione uma tecla...", "Press a key..."],
 	"fullscreen": ["Tela cheia", "Fullscreen"], "export_save": ["Exportar progresso", "Export save"], "import_save": ["Importar progresso", "Import save"],

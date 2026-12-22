@@ -174,7 +174,7 @@ func _tex(name: String) -> Texture2D:
 ## Photographic CC0 materials (Poly Haven / ambientCG, see tools/fetch_cc0.py): neutral-mean albedo + OpenGL
 ## normal + roughness. The stylised palette stays: each surface is tinted by its authored colour.
 const SNOW_TINT := {"snow_day": Color(0.93, 0.96, 1.0), "snow_soft": Color(0.95, 0.97, 1.0), "snow_night": Color(0.66, 0.73, 0.98),
-	"snow_ash": Color(0.86, 0.82, 0.82), "snow_storm": Color(0.88, 0.92, 0.97), "snow_sky": Color(0.98, 0.92, 1.0)}
+	"snow_ash": Color(0.86, 0.82, 0.82), "snow_storm": Color(0.88, 0.92, 0.97), "snow_sky": Color(0.97, 0.94, 1.0)}
 const PHOTO := {"mountain": "rock_cliff", "divider_rocks": "rock_cliff", "divider_lava_rocks": "rock_dark",
 	"rail_metal": "metal_plate", "metal_dark": "metal_plate", "ramp_metal": "metal_plate", "platform_metal": "metal_plate",
 	"platform_walkway": "wood_planks", "platform_roof": "wood_planks"}
@@ -345,7 +345,7 @@ func _compat_light(e: Environment, theme: String) -> void:
 		"night": amb = Color(0.66, 0.74, 0.98); amb_e = 0.62; sun_e = 0.34; sun_c = Color(0.80, 0.88, 1.0)
 		"volcano": amb = Color(0.60, 0.60, 0.74); amb_e = 0.66; sun_e = 0.56; sun_c = Color(1.0, 0.80, 0.62)
 		"storm": amb = Color(0.66, 0.75, 0.90); amb_e = 0.72; sun_e = 0.42; sun_c = Color(0.95, 0.97, 1.0)
-		"sky": amb = Color(0.72, 0.66, 0.95); amb_e = 0.68; sun_e = 0.62; sun_c = Color(1.0, 0.86, 0.80)
+		"sky": amb = Color(0.72, 0.72, 0.94); amb_e = 0.68; sun_e = 0.70; sun_c = Color(1.0, 0.91, 0.82)
 		"station": amb = Color(0.62, 0.70, 0.86); amb_e = 0.68; sun_e = 0.56; sun_c = Color(1.0, 0.92, 0.80)
 		"forest": amb = Color(0.58, 0.72, 0.88)
 	e.ambient_light_color = amb; e.ambient_light_energy = amb_e

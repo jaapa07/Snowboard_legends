@@ -214,6 +214,13 @@ CLIPS = [
     ("grab", True, [(0, GRAB), (5, pose_set(GRAB, mk(hips=(0, 0, -0.27), spine=(54, -24, 14), head=(-32, -34, 0)))),
                     (12, pose_set(GRAB, mk(hips=(0, 0, -0.26), spine=(52, -14, 4), head=(-30, -22, 6)), arms(55, 20, 30, pR=10, abR=80, elR=5))),
                     (18, pose_set(GRAB, mk(hips=(0, 0, -0.27), spine=(54, -26, 16), head=(-32, -36, -4)))), (24, GRAB)]),
+    # other grabs: the free arm balances, the spine turns towards the hand that holds the board
+    ("grabNose", True, cycle(pose_set(mk(hips=(0, 0.05, -0.27), spine=(56, 24, -8), head=(-34, 6, 0)), arms(62, 12, 15, pR=-45, abR=80, elR=15)),
+                             [(M(ARM_R(8, 10, 8), SP(3, 3, 2)), 1, 0.0)], 24, 3)),
+    ("grabTail", True, cycle(pose_set(mk(hips=(0, -0.05, -0.27), spine=(44, -44, 12), head=(-24, -34, 0)), arms(25, 95, 15, pR=35, abR=12, elR=10)),
+                             [(M(ARM_L(8, 10, 8), SP(3, -3, 2)), 1, 0.0)], 24, 3)),
+    ("grabMethod", True, cycle(pose_set(mk(hips=(0, 0, -0.25), spine=(-14, -26, -26), head=(10, -30, 14)), arms(-35, 8, 35, pR=20, abR=150, elR=10)),
+                               [(M(ARM_R(8, 8, 8), SP(3, 0, 3)), 1, 0.0)], 24, 3)),
     ("spin", True, [(0, SPIN_OPEN), (4, SPIN_WRAP), (10, pose_set(SPIN_WRAP, mk(hips=(0, 0, -0.16), spine=(24, -8, 6)))), (16, SPIN_WRAP), (20, SPIN_OPEN)]),
     ("flip", True, [(0, FLIP), (5, FLIP_TIGHT), (15, FLIP_TIGHT), (20, FLIP)]),
     ("grind", True, cycle(GRIND, [(M(SP(0, 0, 7), HR(0, 0, 4), H(0, 0.02, 0)), 1, 0.0), (M(ARM_L(0, 12, 6), ARM_R(0, -10, -6)), 1, 1.2), (M(HD(0, 8, 4)), 2, 0.5)], 30, 3)),

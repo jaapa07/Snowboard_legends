@@ -1,0 +1,4 @@
+# raw CC0 samples are re-downloaded by tools/audio_samples.py; only the index (sources, commits) is versioned
+*
+!.gitignore
+!index.json

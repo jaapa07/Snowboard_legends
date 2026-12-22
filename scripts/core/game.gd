@@ -85,6 +85,28 @@ func apply_display() -> void:
 	var fs := bool(Save.settings().fullscreen)
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if fs else DisplayServer.WINDOW_MODE_WINDOWED)
 
+var _fps: Label
+var _fps_t := 0.0
+
+func _process(delta: float) -> void:
+	## FPS counter (Options): lives here so it shows over menus and races alike.
+	var on := bool(Save.settings().get("show_fps", false))
+	if _fps == null:
+		if not on:
+			return
+		var cl := CanvasLayer.new(); cl.layer = 100; add_child(cl)
+		_fps = Label.new(); _fps.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP); _fps.position.y = 4
+		_fps.add_theme_font_size_override("font_size", 22); _fps.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+		_fps.add_theme_constant_override("outline_size", 6); _fps.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cl.add_child(_fps)
+	_fps.visible = on
+	_fps_t -= delta
+	if on and _fps_t <= 0.0:
+		_fps_t = 0.5
+		var f := Engine.get_frames_per_second()
+		_fps.text = "%d FPS" % int(f)
+		_fps.add_theme_color_override("font_color", Color(0.5, 1, 0.5) if f >= 50 else (Color(1, 0.9, 0.3) if f >= 30 else Color(1, 0.4, 0.35)))
+
 func quality() -> int:
 	return int(Save.settings().quality)
 
