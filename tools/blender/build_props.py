@@ -5,6 +5,8 @@ import sys, os, math, random
 sys.path.insert(0, os.path.dirname(__file__))
 import bpy
 from lib import *
+from sculpt import bake
+import nature as N
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 P = math.pi
@@ -14,66 +16,23 @@ def C(h, r=0.6, m=0.0, e=None, es=1.0):
     return mat("M_" + h.strip("#"), hexc(h), r, m, hexc(e) if e else None, es)
 
 
-def pine(name, h, r, layers, dark, light, snowy=True, trunk_h=None):
-    parts = []
-    th = trunk_h or h * 0.18
-    parts.append(cyl(name + "_t", r * 0.12, th, (0, 0, th / 2), material=C("#5a3b26", 0.9), verts=8))
-    for i in range(layers):
-        t = i / layers
-        z0 = th + (h - th) * t * 0.85
-        rr = r * (1.0 - t * 0.75)
-        hh = (h - th) / layers * 1.6
-        parts.append(cyl(name + f"_c{i}", rr, hh, (0, 0, z0 + hh / 2), material=C(dark if i % 2 == 0 else light, 0.85), verts=9, r2=0.02))
-        if snowy:
-            parts.append(cyl(name + f"_s{i}", rr * 0.72, hh * 0.35, (0, 0, z0 + hh * 0.62), material=C("#f4f8ff", 0.5), verts=9, r2=rr * 0.25))
-    o = join(parts, name)
-    return o
-
-
-def round_tree(name, h, r, leaf, trunk="#6b4a2e"):
-    parts = [cyl(name + "_t", r * 0.14, h * 0.55, (0, 0, h * 0.275), material=C(trunk, 0.9), verts=8)]
-    for i, (dx, dy, dz, s) in enumerate([(0, 0, h * 0.7, 1.0), (r * 0.5, 0.2, h * 0.6, 0.7), (-r * 0.45, -0.3, h * 0.62, 0.7), (0, 0, h * 0.92, 0.6)]):
-        parts.append(sphere(name + f"_l{i}", r * s, (dx, dy, dz), material=C(leaf, 0.8), seg=10, rings=7))
-    parts.append(sphere(name + "_snow", r * 0.75, (0, 0, h * 1.0), scale=(1, 1, 0.35), material=C("#f4f8ff", 0.5), seg=10, rings=6))
-    return join(parts, name)
-
-
-def giant_tree(name):
-    parts = [cyl(name + "_t", 2.2, 26, (0, 0, 13), material=C("#4e3424", 0.95), verts=12, r2=1.4)]
-    for k in range(5):
-        a = k * 2 * P / 5
-        parts.append(cyl(name + f"_root{k}", 0.7, 6, (math.cos(a) * 2.4, math.sin(a) * 2.4, 0.5), rot=(math.sin(a) * 1.2, -math.cos(a) * 1.2, 0), material=C("#4e3424", 0.95), verts=8, r2=0.2))
-    for i in range(4):
-        parts.append(cyl(name + f"_c{i}", 9 - i * 1.8, 7, (0, 0, 22 + i * 5), material=C("#1f5a3a" if i % 2 else "#2a6e46", 0.85), verts=11, r2=0.5))
-        parts.append(cyl(name + f"_s{i}", (9 - i * 1.8) * 0.7, 2.2, (0, 0, 24.5 + i * 5), material=C("#f2f6ff", 0.5), verts=11, r2=2))
-    return join(parts, name)
-
-
 def build_props():
     objs = []
     # --- vegetation (6 trees, 4 bushes, 3 rocks, 4 snowbanks)
-    objs.append(pine("tree_pine_a", 9, 2.6, 4, "#1e5b3c", "#25704a"))
-    objs.append(pine("tree_pine_b", 14, 3.2, 5, "#174a33", "#1f5f40"))
-    objs.append(pine("tree_pine_night", 10, 2.8, 4, "#15364a", "#1c4660"))
-    objs.append(pine("tree_dead", 8, 1.6, 3, "#4a3a30", "#5a4636", snowy=True))
-    objs.append(round_tree("tree_birch", 8, 2.2, "#cfa34a", trunk="#e8e2d6"))
-    objs.append(giant_tree("tree_giant"))
-    for i, (col, s) in enumerate([("#2b6a45", 1.0), ("#3b7a3a", 1.3), ("#1d4f39", 0.8), ("#6a8a9a", 1.1)]):
-        parts = [sphere(f"b{i}_{k}", 0.9 * s, (dx * s, dy * s, 0.5 * s), material=C(col, 0.85), seg=9, rings=6)
-                 for k, (dx, dy) in enumerate([(0, 0), (0.7, 0.3), (-0.6, 0.2), (0.1, -0.6)])]
-        parts.append(sphere(f"b{i}_snow", 0.9 * s, (0, 0, 1.0 * s), scale=(1.3, 1.2, 0.35), material=C("#f4f8ff", 0.5), seg=9, rings=5))
-        objs.append(join(parts, f"bush_{i}"))
-    rock_specs = [("rock_grey", "#7a7f8c", (2.0, 1.6, 1.3)), ("rock_dark", "#3a302e", (2.6, 2.0, 1.8)), ("rock_ice", "#8fd0ee", (1.6, 1.4, 2.2))]
-    for n, col, sc in rock_specs:
-        r = sphere(n, 1.0, (0, 0, sc[2] * 0.4), scale=sc, material=C(col, 0.9), seg=7, rings=5)
-        random.seed(hash(n) & 0xffff)
-        for v in r.data.vertices:
-            v.co *= 0.82 + random.random() * 0.36
-        cap = sphere(n + "_cap", 1.0, (0, 0, sc[2] * 0.95), scale=(sc[0] * 0.7, sc[1] * 0.7, 0.3), material=C("#f4f8ff", 0.5), seg=7, rings=4)
-        objs.append(join([r, cap], n))
+    done = []   # already baked
+    done.append(N.pine("tree_pine_a", 9, 2.5, 6, "#1c5238", "#3f8f5e", 1))
+    done.append(N.pine("tree_pine_b", 14, 3.1, 8, "#17452f", "#33805a", 2))
+    done.append(N.pine("tree_pine_night", 10, 2.7, 6, "#12344a", "#2f7088", 3))
+    done.append(N.branching("tree_dead", 7.5, 0.34, "#5b473c", 4, 0.5, 9, None, 0.6))
+    done.append(N.branching("tree_birch", 8.5, 0.24, "#e6e0d6", 6, 0.75, 9, ["#d8963a", "#e6b04e", "#c67a30"], 0.5, 0.62))
+    done.append(N.giant_tree("tree_giant"))
+    for i, (col, sz) in enumerate([("#2f7048", 1.0), ("#3f8244", 1.3), ("#24604a", 0.8), ("#6a8a9a", 1.1)]):
+        done.append(N.bush(f"bush_{i}", col, sz, i + 1))
+    done.append(N.rock("rock_grey", "#7f8698", (2.0, 1.6, 1.5), 3))
+    done.append(N.rock("rock_dark", "#4a3e3d", (2.6, 2.0, 1.9), 8, 0.35))
+    done.append(N.rock("rock_ice", "#8fd6f2", (1.5, 1.3, 2.3), 5, 0.3))
     for i in range(4):
-        sb = sphere(f"snowbank_{i}", 1.0, (0, 0, 0), scale=(3 + i, 1.6 + i * 0.3, 1.0 + i * 0.25), material=C("#eef4ff", 0.55), seg=12, rings=6)
-        objs.append(sb)
+        done.append(N.snowbank(f"snowbank_{i}", i))
     # --- fences (5)
     for i, (col, h) in enumerate([("#b06a3a", 1.1), ("#d23b3b", 0.9), ("#3a7ad2", 0.9), ("#8a8f99", 1.2), ("#e8b030", 1.0)]):
         parts = []
@@ -144,24 +103,10 @@ def build_props():
         t = torus(f"tunnel_{i}", R, 1.2, (0, 0, 0), rot=(P / 2, 0, 0), material=C(col, 0.85), seg=20, cseg=6)
         t.scale = (1, 1, 1)
         objs.append(t)
-    def house(n, w, d, h, wall, roof, chimney=True):
-        parts = [box(n + "_w", (w, d, h), (0, 0, h / 2), material=C(wall, 0.8), bevel=0.05)]
-        rv = [(-w / 2 - 0.4, -d / 2 - 0.4, h), (w / 2 + 0.4, -d / 2 - 0.4, h), (w / 2 + 0.4, d / 2 + 0.4, h), (-w / 2 - 0.4, d / 2 + 0.4, h), (0, -d / 2 - 0.4, h + w * 0.45), (0, d / 2 + 0.4, h + w * 0.45)]
-        parts.append(mesh_from(n + "_r", rv, [(0, 1, 4), (2, 3, 5), (1, 2, 5, 4), (3, 0, 4, 5)], material=C(roof, 0.7)))
-        sn = mesh_from(n + "_sn", [(a[0] * 1.02, a[1] * 1.02, a[2] + 0.15) for a in rv], [(1, 2, 5, 4), (3, 0, 4, 5)], material=C("#f4f8ff", 0.5))
-        parts.append(sn)
-        for k, x in enumerate((-w / 4, w / 4)):
-            parts.append(box(n + f"_win{k}", (w * 0.18, 0.1, h * 0.25), (x, -d / 2 - 0.02, h * 0.6), material=C("#ffd98a", 0.3, 0, "#ffc860", 1.5)))
-        parts.append(box(n + "_door", (w * 0.2, 0.1, h * 0.45), (0, -d / 2 - 0.02, h * 0.22), material=C("#4a2e1e")))
-        if chimney:
-            parts.append(box(n + "_ch", (0.6, 0.6, 1.6), (w * 0.25, 0, h + w * 0.3), material=C("#8a4a3a")))
-        return join(parts, n)
-    objs.append(house("building_chalet", 6, 5, 3.5, "#c08850", "#a0302a"))
-    objs.append(house("building_cabin", 4.5, 4, 3, "#8a5a32", "#3a5a8a"))
-    objs.append(house("building_shop", 7, 5, 4, "#e0d4c0", "#2a8a5a"))
-    objs.append(house("building_station", 9, 6, 4.5, "#9aa3b0", "#d23a3a", chimney=False))
-    objs.append(house("building_lodge", 10, 7, 5, "#6a4a32", "#2a3a5a"))
-    objs.append(house("building_hut_metal", 5, 4, 3, "#7a8088", "#5a3a2a", chimney=False))
+    for args, kw in ((("building_chalet", 6, 5, 3.5, "#b87a45", "#a83a30"), dict(balcony=True)), (("building_cabin", 4.5, 4, 3, "#8f5f38", "#3f628f"), {}),
+                     (("building_shop", 7, 5, 4, "#d9b98a", "#2f8a60"), dict(balcony=True)), (("building_station", 9, 6, 4.5, "#8f9bb0", "#c8403a"), dict(chimney=False, metal=True)),
+                     (("building_lodge", 10, 7, 5, "#7a5236", "#33466e"), dict(balcony=True)), (("building_hut_metal", 5, 4, 3, "#7f8894", "#6a4634"), dict(chimney=False, metal=True))):
+        done.append(N.house(*args, **kw))
     # --- lift parts (tower, cabin variants x4, stations)
     tw = [cyl("tw_pole", 0.35, 18, (0, 0, 9), material=C("#9aa3b0", 0.4, 0.8), verts=10, r2=0.25),
           box("tw_arm", (6, 0.4, 0.4), (0, 0, 18), material=C("#9aa3b0", 0.4, 0.8)),
@@ -204,9 +149,10 @@ def build_props():
         for x in (-1.0, 1.0):
             wg.append(cyl(f"wg_w{x}{y}", 0.45, 0.2, (x, y, 0.45), rot=(0, P / 2, 0), material=C("#2a2a30", 0.5, 0.8), verts=12))
     objs.append(join(wg, "wagon"))
-    for o in objs:
+    for o in objs:   # man-made props: material colours + contact shading into vertex colours (1-3 draw calls each)
         smooth(o, 35)
-    return objs
+        bake(o, ao=0.45, ao_dist=0.6, rays=8)
+    return done + objs
 
 
 def build_items():

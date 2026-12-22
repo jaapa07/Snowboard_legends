@@ -1,5 +1,5 @@
 """Builds the 8 original riders of Snowboard Legends 3D.
-Each rider: unique mesh parts (hair/headwear, outfit, accessories, proportions, face) on a shared humanoid
+Each rider: unique sculpted body (rider_mesh.py: outfit cut, hair/headwear, accessories, face) on a shared humanoid
 armature with IK-locked feet, plus the full clip set required by the spec. Output: assets/models/riders/<id>.glb
 Usage: python build_riders.py [rider_id ...]"""
 import sys, os, math
@@ -8,6 +8,7 @@ import bpy
 from mathutils import Vector, Quaternion, Matrix
 from lib import *
 import mixamo_retarget as mixr
+from rider_mesh import build_mesh
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 P = math.pi
@@ -29,329 +30,6 @@ RIDERS = {
     "kaito": dict(name="Kaito", skin="#f0c09a", jacket="#c8283c", accent="#2a2d36", pants="#3a3f4c", boots="#2a2d36", glove="#2a2d36", hair="#1c1a24", head="ninja", goggles="none", scale=1.0, bw=1.02, hr=0.30, eye="#c87a10", victory="point", backpack=True, scarf="#ffb020", fur=True, pouch=True, wraps="#e8dcc0", hair_tip="#c8283c"),
     "pippa": dict(name="Pippa", skin="#f6d0b8", jacket="#ff7ab8", accent="#ffffff", pants="#d23a8a", boots="#ffffff", glove="#ffb0d8", hair="#ffcf5a", head="bunny", goggles="small", scale=0.9, bw=0.95, hr=0.32, eye="#3a1a2a", victory="jump", big_gloves=True),
 }
-
-
-def C(h, r=0.6, m=0.0, e=None, es=1.0):
-    return mat("R_" + h.strip("#") + f"_{int(r*10)}{int(m*10)}", hexc(h), r, m, hexc(e) if e else None, es)
-
-
-def seg_cyl(name, a, b, r, material, r2=None, verts=12):
-    a, b = Vector(a), Vector(b)
-    d = b - a
-    o = cyl(name, r, d.length, material=material, verts=verts, r2=r2)
-    o.rotation_mode = "QUATERNION"
-    o.rotation_quaternion = Vector((0, 0, 1)).rotation_difference(d.normalized())
-    o.location = (a + b) / 2
-    return o
-
-
-def oriented(o, fwd=F):
-    """Rotate an object built facing -Y so it faces the character's forward."""
-    o.rotation_mode = "QUATERNION"
-    o.rotation_quaternion = Vector((0, -1, 0)).rotation_difference(fwd) @ o.rotation_quaternion if o.rotation_mode == "QUATERNION" else o.rotation_quaternion
-    return o
-
-
-def vg(o, bone):
-    g = o.vertex_groups.new(name=bone)
-    apply_transform(o)
-    g.add([v.index for v in o.data.vertices], 1.0, "REPLACE")
-    return o
-
-
-def build_mesh(rid, s):
-    k = s["scale"]; bw = s["bw"]; hr = s["hr"] * k * 1.12   # caricature: bigger head
-    parts = []
-    hip_z = 0.60 * k
-    H = Vector((0, 0, hip_z))
-    chest = H + U * 0.26 * k
-    neck = H + U * (0.44 * k)
-    head_c = neck + U * (hr * 0.95)
-    skin, jacket, accent, pants = C(s["skin"], 0.7), C(s["jacket"], 0.75), C(s["accent"], 0.6), C(s["pants"], 0.8)
-    # torso / jacket
-    t = sphere("torso", 1.0, chest, scale=(0.275 * bw * k, 0.265 * bw * k, 0.31 * k), material=jacket, seg=18, rings=12)
-    t.rotation_euler = (0, 0, YAW); subsurf(t); parts.append(vg(t, "spine"))
-    quilt = C(s["jacket"], 0.85)
-    for qi, (dz, rr) in enumerate(((-0.13, 0.245), (0.0, 0.27), (0.13, 0.245))):   # puffer-jacket quilting
-        qb = torus(f"quilt{qi}", rr * bw * k, 0.032 * k, chest + U * dz * k, material=quilt, seg=22, cseg=6)
-        qb.scale = (1.0, 0.97, 1.0)
-        parts.append(vg(qb, "spine"))
-    hem = torus("hem", 0.215 * bw * k, 0.045 * k, H + U * 0.07 * k, material=accent, seg=18, cseg=6)
-    hem.scale = (1, 1, 1); parts.append(vg(hem, "hips"))
-    col = torus("collar", 0.11 * k, 0.05 * k, neck - U * 0.03 * k, material=accent, seg=14, cseg=6)
-    parts.append(vg(col, "spine"))
-    zp = box("zip", (0.035 * k, 0.02, 0.34 * k), chest + F * 0.235 * bw * k, material=accent)
-    zp.rotation_euler = (0, 0, YAW); parts.append(vg(zp, "spine"))
-    for side in (-1, 1):  # jacket side stripes / pockets
-        pk = box(f"pocket{side}", (0.09 * k, 0.03, 0.07 * k), chest + F * 0.21 * bw * k + R * side * 0.11 * bw * k - U * 0.08 * k, material=accent, bevel=0.01)
-        pk.rotation_euler = (0, 0, YAW + side * 0.3); parts.append(vg(pk, "spine"))
-    pel = sphere("pelvis", 1.0, H, scale=(0.235 * bw * k, 0.2 * bw * k, 0.15 * k), material=pants, seg=16, rings=10)
-    pel.rotation_euler = (0, 0, YAW); parts.append(vg(pel, "hips"))
-    if s.get("pads"):
-        for side in (-1, 1):
-            pd = box(f"pad{side}", (0.16 * k, 0.2 * k, 0.07 * k), chest + R * side * 0.24 * bw * k + U * 0.13 * k, material=accent, bevel=0.03)
-            pd.rotation_euler = (side * 0.35, 0, YAW); parts.append(vg(pd, "spine"))
-            ln = box(f"padl{side}", (0.17 * k, 0.03, 0.02), chest + R * side * 0.24 * bw * k + U * 0.17 * k + F * 0.08, material=C("#00e0ff", 0.3, 0, "#00e0ff", 3))
-            ln.rotation_euler = (0, 0, YAW); parts.append(vg(ln, "spine"))
-    if s.get("backpack"):
-        bp = box("backpack", (0.3 * k, 0.18 * k, 0.34 * k), chest - F * 0.27 * bw * k, material=C("#d28a2a", 0.8), bevel=0.05, segs=3)
-        bp.rotation_euler = (0, 0, YAW); parts.append(vg(bp, "spine"))
-        bpp = box("bp_pocket", (0.2 * k, 0.06, 0.12 * k), chest - F * 0.37 * bw * k - U * 0.06 * k, material=C("#a8641a", 0.8), bevel=0.02)
-        bpp.rotation_euler = (0, 0, YAW); parts.append(vg(bpp, "spine"))
-        roll = cyl("bp_roll", 0.06 * k, 0.32 * k, chest - F * 0.27 * bw * k + U * 0.21 * k, rot=(0, P / 2, YAW), material=C("#5a8a3a", 0.8), verts=10)
-        parts.append(vg(roll, "spine"))
-    if s.get("fur"):
-        fr = torus("furcollar", 0.15 * k * bw, 0.065 * k, neck - U * 0.05 * k, material=C("#f2eee6", 0.95), seg=18, cseg=7)
-        for v in fr.data.vertices:  # tufted, irregular fur
-            v.co = Vector(v.co) * (0.94 + 0.12 * ((hash((round(v.co.x, 3), round(v.co.y, 3))) % 100) / 100.0))
-        parts.append(vg(fr, "spine"))
-    if s.get("scarf"):
-        sc = C(s["scarf"], 0.85)
-        parts.append(vg(torus("scarf", 0.165 * k, 0.05 * k, neck + U * 0.035 * k, material=sc, seg=18, cseg=6), "spine"))
-        knot = neck + U * 0.03 * k - F * 0.1 * k + L * 0.13 * k
-        parts.append(vg(sphere("scarf_knot", 0.05 * k, knot, material=sc, seg=8, rings=6), "spine"))
-        for j, (dr, dz) in enumerate(((-0.07, 0.03), (-0.11, -0.03))):
-            p0 = knot
-            for seg_i in range(4):  # tails flowing back and slightly up, tapering
-                p1 = p0 - F * 0.13 * k + R * dr * k + U * (dz + 0.025 * seg_i) * k
-                parts.append(vg(seg_cyl(f"stail{j}{seg_i}", p0, p1, 0.04 * k * (1 - seg_i * 0.18), sc, r2=0.035 * k * (1 - seg_i * 0.2), verts=6), "spine"))
-                p0 = p1
-    # neck + head
-    parts.append(vg(cyl("neck", 0.07 * k, 0.1 * k, neck, material=skin, verts=10), "head"))
-    hd = sphere("head", hr, head_c, scale=(1.0, 0.95, 0.93), material=skin, seg=20, rings=14)
-    subsurf(hd); parts.append(vg(hd, "head"))
-    for side in (-1, 1):   # ears: rounded, with an inner fold
-        ec = head_c + R * side * hr * 0.97 - U * hr * 0.05 - F * hr * 0.05
-        ear = sphere(f"ear{side}", hr * 0.2, ec, scale=(0.45, 0.8, 1.0), material=skin, seg=10, rings=7)
-        ear.rotation_euler = (0, 0, YAW); parts.append(vg(ear, "head"))
-        ein = sphere(f"earin{side}", hr * 0.11, ec + R * side * hr * 0.06, scale=(0.3, 0.6, 0.8), material=C("#e0907a", 0.7), seg=8, rings=5)
-        ein.rotation_euler = (0, 0, YAW); parts.append(vg(ein, "head"))
-    # face (eyes, pupils, highlights, brows, nose, mouth, cheeks)
-    eye_w = C("#ffffff", 0.3)
-    for side in (-1, 1):
-        ep = head_c + F * hr * 0.86 + R * side * hr * 0.36 + U * hr * 0.05
-        e = sphere(f"eye{side}", hr * 0.27, ep, scale=(0.75, 0.45, 1.05), material=eye_w, seg=14, rings=10)
-        e.rotation_euler = (0, 0, YAW); parts.append(vg(e, "head"))
-        ir = sphere(f"iris{side}", hr * 0.16, ep + F * hr * 0.095 - U * hr * 0.02, scale=(0.85, 0.4, 1.1), material=C(s["eye"], 0.25), seg=12, rings=8)
-        ir.rotation_euler = (0, 0, YAW); parts.append(vg(ir, "head"))
-        pu = sphere(f"pupil{side}", hr * 0.085, ep + F * hr * 0.125 - U * hr * 0.02, scale=(0.85, 0.35, 1.1), material=C("#0c0c12", 0.2), seg=10, rings=6)
-        pu.rotation_euler = (0, 0, YAW); parts.append(vg(pu, "head"))
-        hl = sphere(f"hl{side}", hr * 0.05, ep + F * hr * 0.16 + U * hr * 0.07 + R * side * hr * 0.035, material=C("#ffffff", 0.1, 0, "#ffffff", 0.6), seg=6, rings=4)
-        parts.append(vg(hl, "head"))
-        hl2 = sphere(f"hlb{side}", hr * 0.025, ep + F * hr * 0.16 - U * hr * 0.06 - R * side * hr * 0.03, material=C("#ffffff", 0.1, 0, "#ffffff", 0.6), seg=6, rings=4)
-        parts.append(vg(hl2, "head"))
-        lid = sphere(f"lid{side}", hr * 0.285, ep + U * hr * 0.035, scale=(0.78, 0.48, 1.05), material=skin, seg=14, rings=10)
-        lid.rotation_euler = (0, 0, YAW)
-        apply_transform(lid)
-        for v in lid.data.vertices:   # keep only the top cap: an upper eyelid that gives the eyes expression
-            if (Vector(v.co) - ep).dot(U) < hr * 0.12:
-                v.co = Vector(v.co) - U * ((Vector(v.co) - ep).dot(U) - hr * 0.12)
-        parts.append(vg(lid, "head"))
-        br = box(f"brow{side}", (hr * 0.34, 0.03, hr * 0.085), ep + U * hr * 0.36 + F * hr * 0.04, material=C(s["hair"], 0.8), bevel=hr * 0.03)
-        br.rotation_euler = (0, -side * 0.15, YAW); parts.append(vg(br, "head"))
-        ck = sphere(f"cheek{side}", hr * 0.13, head_c + F * hr * 0.78 + R * side * hr * 0.55 - U * hr * 0.25, scale=(1, 0.35, 0.7), material=C("#ff9a9a", 0.7), seg=8, rings=5)
-        ck.rotation_euler = (0, 0, YAW + side * 0.5); parts.append(vg(ck, "head"))
-    no = sphere("nose", hr * 0.14, head_c + F * hr * 0.97 - U * hr * 0.12, scale=(1.0, 0.9, 0.85), material=C(s["skin"], 0.55), seg=10, rings=7)
-    parts.append(vg(no, "head"))
-    mo = torus("mouth", hr * 0.12, hr * 0.03, head_c + F * hr * 0.9 - U * hr * 0.36, material=C("#8a2a2a", 0.5), seg=12, cseg=4)
-    mo.rotation_mode = "QUATERNION"
-    mo.rotation_quaternion = Vector((0, 0, 1)).rotation_difference(F)
-    apply_transform(mo)
-    for v in mo.data.vertices:  # keep lower half = smile
-        if (Vector(v.co) - (head_c + F * hr * 0.9 - U * hr * 0.36)).dot(U) > 0:
-            v.co = Vector(v.co) - U * ((Vector(v.co) - (head_c + F * hr * 0.9 - U * hr * 0.36)).dot(U))
-    parts.append(vg(mo, "head"))
-    # ears
-    for side in (-1, 1):
-        ea = sphere(f"ear{side}", hr * 0.16, head_c + R * side * hr * 0.97, scale=(0.5, 0.8, 1.0), material=skin, seg=8, rings=6)
-        ea.rotation_euler = (0, 0, YAW); parts.append(vg(ea, "head"))
-    hair = C(s["hair"], 0.8)
-    top = head_c + U * hr * 0.6
-    style = s["head"]
-    if style == "spiky":
-        cap = sphere("hcap", hr * 1.04, head_c + U * hr * 0.12 - F * hr * 0.05, scale=(1, 1, 0.85), material=hair, seg=16, rings=10)
-        for v in cap.data.vertices:
-            if v.co.z < -hr * 0.1: v.co.z = -hr * 0.1
-        parts.append(vg(cap, "head"))
-        for i, (a, b, l) in enumerate([(0, 0.9, 1.0), (0.9, 0.7, 0.9), (-0.9, 0.7, 0.9), (2.2, 0.6, 0.8), (-2.2, 0.6, 0.8), (3.14, 0.5, 0.85), (0.45, 0.4, 0.75), (-0.45, 0.4, 0.75)]):
-            dirv = (F * math.cos(a) * math.sin(b) + R * math.sin(a) * math.sin(b) + U * math.cos(b)).normalized()
-            base = head_c + dirv * hr * 0.85
-            parts.append(vg(seg_cyl(f"spike{i}", base, base + (dirv + U * 0.6 - F * 0.3).normalized() * hr * 0.75 * l, hr * 0.2, hair, r2=0.005, verts=6), "head"))
-    elif style == "ninja":
-        cap = sphere("hcap", hr * 1.05, head_c + U * hr * 0.14 - F * hr * 0.08, scale=(1, 1.02, 0.86), material=hair, seg=16, rings=10)
-        for v in cap.data.vertices:
-            if v.co.z < -hr * 0.15: v.co.z = -hr * 0.15
-        parts.append(vg(cap, "head"))
-        tip = C(s.get("hair_tip", s["hair"]), 0.7)
-        # long swept-back spikes (pointing up and backwards), two-tone tips
-        for i, (a, b, l) in enumerate([(0.0, 0.55, 1.25), (0.55, 0.65, 1.1), (-0.55, 0.65, 1.1), (1.2, 0.8, 0.95), (-1.2, 0.8, 0.95),
-                                        (2.0, 0.75, 1.0), (-2.0, 0.75, 1.0), (2.7, 0.7, 1.15), (-2.7, 0.7, 1.15), (3.14, 0.9, 1.2), (0.3, 0.3, 0.8), (-0.3, 0.3, 0.8)]):
-            dirv = (F * math.cos(a) * math.sin(b) + R * math.sin(a) * math.sin(b) + U * math.cos(b)).normalized()
-            base = head_c + dirv * hr * 0.82
-            tipdir = (dirv + U * 0.35 - F * 0.9).normalized()
-            mid = base + tipdir * hr * 0.55 * l
-            parts.append(vg(seg_cyl(f"nspk{i}", base, mid, hr * 0.22, hair, r2=hr * 0.11, verts=6), "head"))
-            parts.append(vg(seg_cyl(f"nspt{i}", mid, mid + tipdir * hr * 0.45 * l, hr * 0.11, tip, r2=0.004, verts=6), "head"))
-        # side bangs framing the face
-        for side in (-1, 1):
-            b0 = head_c + F * hr * 0.45 + R * side * hr * 0.86 + U * hr * 0.3
-            parts.append(vg(seg_cyl(f"nbang{side}", b0, b0 - U * hr * 0.5 + F * hr * 0.1 + R * side * hr * 0.12, hr * 0.12, hair, r2=0.004, verts=6), "head"))
-    elif style == "beanie_braids":
-        bn = sphere("beanie", hr * 1.07, head_c + U * hr * 0.18, scale=(1, 1, 0.9), material=C(s["accent"], 0.9), seg=16, rings=10)
-        for v in bn.data.vertices:
-            if v.co.z < 0: v.co.z = 0
-        parts.append(vg(bn, "head"))
-        parts.append(vg(torus("beanie_rim", hr * 1.0, hr * 0.12, head_c + U * hr * 0.2, material=C("#ffffff", 0.9), seg=20, cseg=6), "head"))
-        parts.append(vg(sphere("pompom", hr * 0.3, head_c + U * hr * 1.18, material=C("#ffffff", 0.95), seg=10, rings=7), "head"))
-        for side in (-1, 1):
-            b0 = head_c + R * side * hr * 0.8 - F * hr * 0.2 - U * hr * 0.1
-            for j in range(4):
-                parts.append(vg(sphere(f"braid{side}{j}", hr * (0.17 - j * 0.02), b0 - U * hr * 0.28 * j + R * side * hr * 0.05 * j, material=hair, seg=8, rings=6), "head"))
-            parts.append(vg(sphere(f"tie{side}", hr * 0.08, b0 - U * hr * 1.0, material=C(s["accent"]), seg=8, rings=5), "head"))
-        fr = sphere("fringe", hr * 0.98, head_c + U * hr * 0.05 + F * hr * 0.12, scale=(1, 0.9, 0.5), material=hair, seg=14, rings=8)
-        for v in fr.data.vertices:
-            if v.co.z < -0.0: v.co.z = 0
-        parts.append(vg(fr, "head"))
-    elif style == "helmet":
-        hm = sphere("helmet", hr * 1.12, head_c + U * hr * 0.15, scale=(1, 1.05, 0.92), material=C(s["jacket"], 0.3, 0.1), seg=18, rings=12)
-        for v in hm.data.vertices:
-            if v.co.z < -hr * 0.05: v.co.z = -hr * 0.05
-        parts.append(vg(hm, "head"))
-        st = box("hstripe", (hr * 0.3, hr * 2.2, hr * 0.12), head_c + U * hr * 1.13, material=C("#ffffff", 0.3), bevel=0.01)
-        st.rotation_euler = (0, 0, YAW); parts.append(vg(st, "head"))
-        for side in (-1, 1):
-            parts.append(vg(sphere(f"hvent{side}", hr * 0.12, head_c + U * hr * 0.9 + R * side * hr * 0.45, scale=(1, 1, 0.4), material=C("#2a2a30", 0.4), seg=8, rings=5), "head"))
-    elif style == "ponytail_stars":
-        cap = sphere("hcap", hr * 1.05, head_c + U * hr * 0.1, scale=(1, 1, 0.9), material=hair, seg=16, rings=10)
-        for v in cap.data.vertices:
-            if v.co.z < -hr * 0.2 and (Vector(v.co)).dot(F) > 0: v.co.z = -hr * 0.2
-        parts.append(vg(cap, "head"))
-        p0 = head_c - F * hr * 0.9 + U * hr * 0.5
-        for j in range(5):
-            parts.append(vg(sphere(f"pony{j}", hr * (0.34 - j * 0.05), p0 - F * hr * 0.25 * j - U * hr * 0.3 * j, material=hair, seg=10, rings=7), "head"))
-        star = C("#ffd23a", 0.3, 0.3, "#ffd23a", 0.6)
-        for i, off in enumerate([R * 0.5 + U * 0.7, -R * 0.6 + U * 0.6]):
-            parts.append(vg(cyl(f"star{i}", hr * 0.2, hr * 0.08, head_c + off * hr + F * hr * 0.3, rot=(P / 2, 0, YAW), material=star, verts=5), "head"))
-        for i in range(3):
-            st = cyl(f"jstar{i}", 0.04 * k, 0.02, chest + F * 0.22 * bw * k + R * (i - 1) * 0.08 * k + U * (0.05 * (i % 2)) * k, rot=(P / 2, 0, YAW), material=star, verts=5)
-            parts.append(vg(st, "spine"))
-    elif style == "earflap":
-        hat = sphere("hat", hr * 1.08, head_c + U * hr * 0.15, scale=(1, 1, 0.9), material=C("#a8641a", 0.9), seg=16, rings=10)
-        for v in hat.data.vertices:
-            if v.co.z < 0: v.co.z = 0
-        parts.append(vg(hat, "head"))
-        for side in (-1, 1):
-            fl = sphere(f"flap{side}", hr * 0.35, head_c + R * side * hr * 0.95 - U * hr * 0.25, scale=(0.35, 0.8, 1.0), material=C("#f2e0a0", 0.95), seg=10, rings=6)
-            fl.rotation_euler = (0, 0, YAW); parts.append(vg(fl, "head"))
-        parts.append(vg(torus("hat_rim", hr * 1.02, hr * 0.13, head_c + U * hr * 0.15, material=C("#f2e0a0", 0.95), seg=20, cseg=6), "head"))
-    elif style == "hood":
-        hd2 = sphere("hood", hr * 1.22, head_c + U * hr * 0.05 - F * hr * 0.12, scale=(1, 1.05, 1.0), material=C(s["jacket"], 0.85), seg=18, rings=12)
-        for v in hd2.data.vertices:  # open the face
-            if Vector(v.co).dot(F) > hr * 0.55: v.co = Vector(v.co) - F * (Vector(v.co).dot(F) - hr * 0.55)
-        parts.append(vg(hd2, "head"))
-        fur = torus("fur", hr * 0.95, hr * 0.17, head_c + F * hr * 0.62 + U * hr * 0.03, material=C("#e8eef8", 0.95), seg=20, cseg=6)
-        fur.rotation_mode = "QUATERNION"; fur.rotation_quaternion = Vector((0, 0, 1)).rotation_difference(F)
-        parts.append(vg(fur, "head"))
-        bang = sphere("bang", hr * 0.6, head_c + F * hr * 0.55 + U * hr * 0.55, scale=(1.3, 0.5, 0.45), material=hair, seg=10, rings=6)
-        bang.rotation_euler = (0, 0, YAW); parts.append(vg(bang, "head"))
-    elif style == "visor_helmet":
-        hm = sphere("helmet", hr * 1.14, head_c + U * hr * 0.1, scale=(1.05, 1.1, 0.95), material=C(s["jacket"], 0.25, 0.3), seg=18, rings=12)
-        parts.append(vg(hm, "head"))
-        vs = sphere("visor", hr * 0.95, head_c + F * hr * 0.66 + U * hr * 0.1, scale=(1.05, 0.72, 0.48), material=C("#00c8ff", 0.05, 0.6, "#0090ff", 0.6), seg=16, rings=8)
-        vs.rotation_euler = (0, 0, YAW); parts.append(vg(vs, "head"))
-        parts.append(vg(seg_cyl("antenna", head_c + U * hr * 0.9 - F * hr * 0.4 + R * hr * 0.3, head_c + U * hr * 1.6 - F * hr * 0.8 + R * hr * 0.5, 0.012, C("#1a1a22", 0.4, 0.8), verts=6), "head"))
-        parts.append(vg(sphere("ant_tip", hr * 0.08, head_c + U * hr * 1.62 - F * hr * 0.8 + R * hr * 0.5, material=C("#00e0ff", 0.2, 0, "#00e0ff", 4), seg=8, rings=5), "head"))
-        for side in (-1, 1):
-            parts.append(vg(cyl(f"earpc{side}", hr * 0.28, hr * 0.12, head_c + R * side * hr * 1.08, rot=(0, P / 2, YAW), material=C("#1a1a22", 0.4, 0.6), verts=12), "head"))
-    elif style == "bunny":
-        cap = sphere("hcap", hr * 1.04, head_c + U * hr * 0.1, scale=(1, 1, 0.88), material=hair, seg=16, rings=10)
-        for v in cap.data.vertices:
-            if v.co.z < -hr * 0.3: v.co.z = -hr * 0.3
-        parts.append(vg(cap, "head"))
-        hat = sphere("bhat", hr * 1.1, head_c + U * hr * 0.25, scale=(1, 1, 0.8), material=C(s["jacket"], 0.95), seg=16, rings=10)
-        for v in hat.data.vertices:
-            if v.co.z < 0.0: v.co.z = 0.0
-        parts.append(vg(hat, "head"))
-        for side in (-1, 1):
-            base = head_c + U * hr * 0.95 + R * side * hr * 0.42
-            ear = seg_cyl(f"bear{side}", base, base + (U * 1.0 + R * side * 0.35).normalized() * hr * 1.2, hr * 0.18, C(s["jacket"], 0.95), r2=hr * 0.12, verts=10)
-            parts.append(vg(ear, "head"))
-            inn = seg_cyl(f"bein{side}", base + F * hr * 0.1, base + F * hr * 0.1 + (U * 1.0 + R * side * 0.35).normalized() * hr * 1.0, hr * 0.08, C("#ffffff", 0.9), r2=hr * 0.05, verts=8)
-            parts.append(vg(inn, "head"))
-        for side in (-1, 1):
-            parts.append(vg(sphere(f"curl{side}", hr * 0.22, head_c + R * side * hr * 0.85 - U * hr * 0.5, material=hair, seg=10, rings=6), "head"))
-    # goggles
-    g = s["goggles"]
-    if g != "none":
-        big = g == "big"
-        band_h = head_c + U * hr * (0.55 if g != "visor_strap" else 0.4)
-        band = torus("gband", hr * 1.03, hr * 0.07, band_h, material=C("#1a1a22" if g != "star" else "#8a4ae0", 0.6), seg=24, cseg=5)
-        parts.append(vg(band, "head"))
-        lens_col = {"big": "#ff8a3a", "small": "#5ad2ff", "visor_strap": "#ffd23a", "star": "#ff7ad2"}[g]
-        if g == "visor_strap":
-            lv = sphere("glens", hr * 0.55, band_h + F * hr * 0.95, scale=(1.4, 0.35, 0.45), material=C(lens_col, 0.05, 0.7, lens_col, 0.3), seg=14, rings=7)
-            lv.rotation_euler = (0, 0, YAW); parts.append(vg(lv, "head"))
-        else:
-            for side in (-1, 1):
-                rr = hr * (0.34 if big else 0.24)
-                fr = torus(f"gframe{side}", rr, hr * 0.06, band_h + F * hr * 0.95 + R * side * rr * 0.95, material=C("#ffffff" if big else "#2a2a30", 0.4), seg=16, cseg=5)
-                fr.rotation_mode = "QUATERNION"; fr.rotation_quaternion = Vector((0, 0, 1)).rotation_difference(F)
-                parts.append(vg(fr, "head"))
-                le = sphere(f"glens{side}", rr, band_h + F * hr * 0.97 + R * side * rr * 0.95, scale=(1, 0.3, 1), material=C(lens_col, 0.05, 0.8, lens_col, 0.25), seg=12, rings=6)
-                le.rotation_euler = (0, 0, YAW); parts.append(vg(le, "head"))
-    # arms
-    for side, sn in ((1, "R"), (-1, "L")):
-        sh = chest + R * side * 0.24 * bw * k + U * 0.1 * k
-        el = sh + R * side * 0.08 * k - U * 0.2 * k + F * 0.03 * k
-        wr = el + R * side * 0.03 * k - U * 0.18 * k + F * 0.06 * k
-        sho = sphere(f"shoulder{sn}", 0.115 * k * bw, sh, material=jacket, seg=12, rings=8); subsurf(sho)
-        parts.append(vg(sho, f"upperarm.{sn}"))
-        parts.append(vg(seg_cyl(f"uarm{sn}", sh, el, 0.1 * k, jacket, r2=0.09 * k, verts=14), f"upperarm.{sn}"))
-        parts.append(vg(torus(f"uq{sn}", 0.098 * k, 0.022 * k, (sh + el) / 2, material=quilt, seg=14, cseg=5), f"upperarm.{sn}"))
-        elb = sphere(f"elbow{sn}", 0.092 * k, el, material=jacket, seg=12, rings=8); subsurf(elb)
-        parts.append(vg(elb, f"forearm.{sn}"))
-        parts.append(vg(seg_cyl(f"farm{sn}", el, wr, 0.09 * k, jacket, r2=0.08 * k, verts=14), f"forearm.{sn}"))
-        if s.get("wraps"):
-            for wi in range(3):
-                wp = wr + (el - wr).normalized() * (0.03 + wi * 0.035)
-                parts.append(vg(torus(f"wrap{sn}{wi}", 0.064 * k, 0.014 * k, wp, material=C(s["wraps"], 0.9), seg=10, cseg=4), f"forearm.{sn}"))
-        parts.append(vg(torus(f"cuff{sn}", 0.082 * k, 0.03 * k, wr + (el - wr).normalized() * 0.02, material=accent, seg=14, cseg=6), f"forearm.{sn}"))
-        gs = (1.55 if s.get("big_gloves") else 1.25)   # chunky cartoon mittens
-        gl = sphere(f"glove{sn}", 0.08 * k * gs, wr + (wr - el).normalized() * 0.065 * gs, scale=(1, 0.8, 1.15), material=C(s["glove"], 0.8), seg=14, rings=10)
-        subsurf(gl); parts.append(vg(gl, f"hand.{sn}"))
-        th = sphere(f"thumb{sn}", 0.036 * k * gs, wr + (wr - el).normalized() * 0.05 * gs + F * 0.065 * gs, scale=(1, 1, 1.3), material=C(s["glove"], 0.8), seg=10, rings=6)
-        parts.append(vg(th, f"hand.{sn}"))
-    # legs: feet placed along the board (front = -Y)
-    foot = {"R": Vector((0, -0.24, 0.11)), "L": Vector((0, 0.24, 0.11))}
-    hipj = {"R": H + R * 0.1 * bw * k, "L": H + L * 0.1 * bw * k}
-    knees = {}
-    boots = C(s["boots"], 0.5)
-    for sn in ("R", "L"):
-        a, b = hipj[sn], foot[sn]
-        mid = (a + b) / 2 + F * 0.12 * k
-        knees[sn] = mid
-        parts.append(vg(seg_cyl(f"thigh{sn}", a, mid, 0.122 * k * bw, pants, r2=0.108 * k, verts=14), f"thigh.{sn}"))
-        if s.get("pouch") and sn == "R":
-            pp = (a + mid) / 2 + R * 0.1 * k
-            pz = box("legpouch", (0.07 * k, 0.12 * k, 0.11 * k), pp, material=C("#5a4632", 0.85), bevel=0.015)
-            pz.rotation_euler = (0, 0, YAW); parts.append(vg(pz, f"thigh.{sn}"))
-            st2 = torus("legstrap", 0.095 * k * bw, 0.012 * k, pp - R * 0.1 * k, material=C("#2a2a30", 0.6), seg=12, cseg=4)
-            parts.append(vg(st2, f"thigh.{sn}"))
-        if s.get("pouch"):
-            parts.append(vg(sphere(f"kneepad{sn}", 0.085 * k, mid + F * 0.035 * k, scale=(1, 0.6, 1.1), material=C("#2a2d36", 0.5), seg=10, rings=6), f"shin.{sn}"))
-        kn_ = sphere(f"knee{sn}", 0.11 * k, mid, material=pants, seg=14, rings=9)
-        parts.append(vg(kn_, f"shin.{sn}"))
-        parts.append(vg(seg_cyl(f"shin{sn}", mid, b + U * 0.1, 0.105 * k, pants, r2=0.125 * k, verts=14), f"shin.{sn}"))   # flared snow pants
-        parts.append(vg(torus(f"pantcuff{sn}", 0.12 * k, 0.026 * k, b + U * 0.12, material=C(s["pants"], 0.9), seg=14, cseg=5), f"shin.{sn}"))
-        bt = box(f"boot{sn}", (0.34 * k, 0.19 * k, 0.2 * k), b + U * 0.03 + Vector((0.02, 0, 0)), material=boots, bevel=0.07, segs=3)
-        parts.append(vg(bt, f"ik.{sn}"))
-        st = box(f"bootstrap{sn}", (0.36 * k, 0.05, 0.055 * k), b + U * 0.08 + Vector((0.02, 0, 0)), material=accent, bevel=0.015)
-        parts.append(vg(st, f"ik.{sn}"))
-        sole = box(f"sole{sn}", (0.35 * k, 0.2 * k, 0.045), b - U * 0.06 + Vector((0.02, 0, 0)), material=C("#2a2a30", 0.6), bevel=0.015)
-        parts.append(vg(sole, f"ik.{sn}"))
-    body = join(parts, rid + "_body")
-    smooth(body, 50)
-    return body, dict(H=H, chest=chest, neck=neck, head_c=head_c, hr=hr, hipj=hipj, knees=knees, foot=foot, k=k, bw=bw)
 
 
 def build_armature(rid, j):
@@ -720,6 +398,21 @@ def make_actions(rig, victory_kind, rid=""):
     return actions
 
 
+def preview(rid, outdir):
+    """Look-dev: body + rig in the idle pose only, exported outside the project (seconds instead of a full build)."""
+    global CLIPS
+    reset()
+    s = RIDERS[rid]
+    body, j = build_mesh(rid, s)
+    rig = build_armature(rid, j); body.parent = rig
+    body.modifiers.new("Armature", "ARMATURE").object = rig
+    rig.animation_data_create()
+    act = bpy.data.actions.new("idle"); rig.animation_data.action = act
+    apply_pose(rig, IDLE); key_all(rig, 0); key_all(rig, 2)
+    export_glb(os.path.join(outdir, f"{rid}.glb"), animations=True)
+    print(f"PREVIEW {rid} tris={tri_count([body])} mats={len(body.data.materials)}")
+
+
 def build(rid):
     reset()
     s = RIDERS[rid]
@@ -737,7 +430,12 @@ def build(rid):
 
 
 if __name__ == "__main__":
-    ids = sys.argv[1:] or list(RIDERS.keys())
+    ids = [a for a in sys.argv[1:] if not a.startswith("--")] or list(RIDERS.keys())
+    if "--preview" in sys.argv:   # build_riders.py --preview <outdir> <ids...>
+        out = sys.argv[sys.argv.index("--preview") + 1]
+        for r in [i for i in ids if i in RIDERS]:
+            preview(r, out)
+        sys.exit(0)
     load_mocap()
     load_abs(ids)
     for r in ids:

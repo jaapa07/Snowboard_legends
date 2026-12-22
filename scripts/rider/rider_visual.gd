@@ -21,6 +21,7 @@ var sparkle: GPUParticles3D
 var shield_mesh: MeshInstance3D
 var aura: GlowHalo        ## power state around the rider: gold = magnet, cyan = turbo, red flash = hit
 var trail: CarveTrail
+var blob: MeshInstance3D       ## contact shadow: shows height above the snow on every quality level
 var _oneshot: String = ""
 var _oneshot_t: float = 0.0
 var _cur: String = ""
@@ -60,6 +61,11 @@ func setup(r: RiderController) -> void:
 	add_child(trail)
 	if not r.is_human or Game.human_count() > 1:
 		pass
+	blob = MeshInstance3D.new()
+	var bp := PlaneMesh.new(); bp.size = Vector2(1.5, 2.3); bp.material = TrackRuntime.blob_material(0.55 if Game.quality() == 0 else 0.3)
+	blob.mesh = bp; blob.top_level = true
+	blob.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(blob)
 	_wind_player = _loop_player("wind_loop", -14.0)
 	_carve_player = _loop_player("carve_loop", -10.0)
 	play("idle")
@@ -116,10 +122,10 @@ func _particles(tex_name: String, amount: int, life: float, size: float, additiv
 
 func _build_fx() -> void:
 	# pulverised snow: soft puffs (the snowflake sprite read as giant icons behind the board)
-	spray = _particles("puff", 48, 0.6, 0.42)
+	spray = _particles("puff", 48, 0.55, 0.30)
 	var pm := spray.process_material as ParticleProcessMaterial
 	pm.direction = Vector3(0, 1, 1); pm.spread = 35.0; pm.initial_velocity_min = 2.0; pm.initial_velocity_max = 5.0
-	pm.color = Color(0.92, 0.96, 1.0, 0.75)
+	pm.color = snow_tint(0.34)
 	spray.position = Vector3(0, 0.1, 0.6)
 	spray.emitting = false
 	boost_fx = _particles("sparkle", 80, 0.5, 0.7, true)
@@ -165,6 +171,12 @@ func _build_fx() -> void:
 	aura.position = Vector3(0, 0.9, 0)
 	aura.visible = false
 	add_child(aura)
+
+func snow_tint(alpha: float) -> Color:
+	## Snow dust is unshaded: match it to the light of the course (white puffs glowed at night).
+	var th := String(rider.track.data.get("theme", "day")) if rider.track else "day"
+	var c: Color = {"night": Color(0.62, 0.70, 0.95), "volcano": Color(0.86, 0.80, 0.80), "storm": Color(0.88, 0.93, 1.0)}.get(th, Color(0.96, 0.98, 1.0))
+	return Color(c.r, c.g, c.b, alpha)
 
 func play(name_: String, blend: float = 0.24) -> void:
 	if anim == null or name_ == _cur or not anim.has_animation(name_):
@@ -214,6 +226,7 @@ func tick(delta: float) -> void:
 	if r.spinout_t > 0.0:
 		spin = Time.get_ticks_msec() * 0.012
 	trick_pivot.basis = Basis(Vector3.UP, spin) * Basis(Vector3.RIGHT, -flip)
+	_update_blob(b)
 	# animation choice
 	if _oneshot_t > 0.0:
 		_oneshot_t -= delta
@@ -250,6 +263,20 @@ func tick(delta: float) -> void:
 		var carving := grounded and sp > 4.0
 		_carve_player.volume_db = (lerpf(-28.0, -8.0, clampf(absf(cmd.steer) + sp / 60.0, 0, 1)) if carving else -60.0)
 		_carve_player.pitch_scale = 1.3 if r.surface == "ice" else (0.8 if r.surface == "slush" else 1.0)
+
+func _update_blob(b: Basis) -> void:
+	var r := rider
+	var p := r.global_position
+	var gy := p.y; var n := r.ground_n
+	if r.state == RiderController.State.AIR and r.track:
+		var i := r.track.idx_at(r.s)
+		gy = minf(p.y, r.track.point_at(r.s, r.lat).y); n = r.track.nrm[i]
+	var h := clampf(p.y - gy, 0.0, 12.0)
+	blob.visible = r.state != RiderController.State.LIFT
+	var f := (b.z - n * b.z.dot(n)).normalized()
+	var k := 1.0 + h * 0.10
+	blob.global_transform = Transform3D(Basis(n.cross(f).normalized() * k, n, f * k), Vector3(p.x, gy, p.z) + n * 0.07)
+	blob.transparency = clampf(h * 0.06, 0.0, 0.7)
 
 func _pick(cmd: InputCommand) -> String:
 	var r := rider

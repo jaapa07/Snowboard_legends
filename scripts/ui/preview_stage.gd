@@ -33,32 +33,37 @@ func _init() -> void:
 	e.ambient_light_color = Color(0.75, 0.85, 1.0)
 	e.ambient_light_energy = 0.55
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	var compat := TrackRuntime.is_compat()   # the web renderer adds light in display space: lower sum, no burnt whites
+	if compat:
+		e.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+		e.ambient_light_color = Color(0.70, 0.78, 0.98); e.ambient_light_energy = 0.58
 	env.environment = e
 	vp.add_child(env)
 	var key := DirectionalLight3D.new()
 	key.rotation_degrees = Vector3(-38, 35, 0)
-	key.light_energy = 1.3
+	key.light_energy = 0.52 if compat else 1.0
+	key.light_color = Color(1.0, 0.95, 0.86)
 	key.shadow_enabled = true
 	vp.add_child(key)
 	var rim := DirectionalLight3D.new()
 	rim.rotation_degrees = Vector3(-20, 200, 0)
-	rim.light_energy = 0.6
+	rim.light_energy = 0.35 if compat else 0.6
 	rim.light_color = Color(0.6, 0.8, 1.0)
 	vp.add_child(rim)
 	# snow pedestal (menu stage dressing)
 	ped = MeshInstance3D.new()
 	var cyl := CylinderMesh.new()
-	cyl.top_radius = 1.25; cyl.bottom_radius = 1.4; cyl.height = 0.3; cyl.radial_segments = 48
+	cyl.top_radius = 1.0; cyl.bottom_radius = 1.12; cyl.height = 0.22; cyl.radial_segments = 48
 	ped.mesh = cyl
 	var pm := StandardMaterial3D.new()
-	pm.albedo_color = Color(0.62, 0.72, 0.9)
+	pm.albedo_color = Color(0.80, 0.87, 0.98)
 	pm.roughness = 0.55
 	pm.albedo_texture = load("res://assets/textures/cc0/snow_powder_albedo.jpg")
 	pm.normal_enabled = true
 	pm.normal_texture = load("res://assets/textures/cc0/snow_powder_normal.jpg")
 	pm.uv1_scale = Vector3(2, 2, 2)
 	ped.material_override = pm
-	ped.position = Vector3(0, -0.15, 0)
+	ped.position = Vector3(0, -0.11, 0)
 	vp.add_child(ped)
 	turntable = Node3D.new()
 	vp.add_child(turntable)
@@ -69,7 +74,7 @@ func _init() -> void:
 
 func frame_rider() -> void:
 	# full body + board, filling ~70 % of the stage height
-	cam.look_at_from_position(Vector3(0, 1.15, 4.3), Vector3(0, 0.78, 0), Vector3.UP)
+	cam.look_at_from_position(Vector3(0, 1.12, 3.95), Vector3(0, 0.82, 0), Vector3.UP)
 	_rider_mode = true
 	if ped:
 		ped.visible = true

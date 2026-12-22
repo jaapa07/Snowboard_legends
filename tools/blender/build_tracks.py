@@ -2,7 +2,7 @@
 ramps, dividers, platforms, rails, tunnels, zone visuals and 3 unique landmarks per course.
 Outputs: assets/models/tracks/<id>.glb, assets/data/tracks/<id>.json, source_art/blend/track_<id>.blend
 Usage: python build_tracks.py [track_id ...]"""
-import sys, os, math, json, random
+import sys, os, math, json, random, zlib
 HERE = os.path.dirname(__file__)
 sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, ".."))
 import bpy
@@ -11,9 +11,16 @@ from mathutils import Vector
 from lib import *
 from track_defs import TRACKS, ORDER
 from track_geom import *
+from sculpt import bake
+import nature as N
 
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 P = math.pi
+
+
+def _h(t):
+    """Stable string hash (Python's own is randomised per run, which made the build non-deterministic)."""
+    return zlib.crc32(str(t).encode())
 
 
 def g2b(p):
@@ -36,7 +43,7 @@ class Course:
         self.n = len(self.cl["s"])
         self.objs = []
         self.data = {"id": tid, "features": [], "vegetation": [], "props": []}
-        self.rng = random.Random(hash(tid) & 0xffffffff)
+        self.rng = random.Random(_h(tid) & 0xffffffff)
 
     # ---------- helpers
     def idx(self, s):
@@ -173,30 +180,59 @@ def build_terrain(co):
     col = ob.data.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
     rock = hexc(co.tr.get("rock_col", "#7a7f8c"))
     for k in range(nx * nz):
-        t = min(1.0, max(0.0, (steep[k] - 0.55) * 2.0))
+        t = min(1.0, max(0.0, (steep[k] - 0.80) * 2.0))
         c = (1 - t) * 1.0 + t * rock[0], (1 - t) * 1.0 + t * rock[1], (1 - t) * 1.0 + t * rock[2]
-        col.data[k].color = (*c, 1.0)
+        col.data[k].color = (*(q ** (1 / 2.2) for q in c), 1.0)   # sRGB-encoded, see sculpt.bake
     smooth(ob, 80)
-    co.objs.append(ob)
+    co.objs += split_terrain(ob)
     # backdrop mountains (ring)
     ctr = (P2.min(0) + P2.max(0)) / 2
     rad = np.linalg.norm(P2.max(0) - P2.min(0)) / 2 + 520
     base_y = cl["pos"][:, 1].min() - 40
     rng = random.Random(seed)
-    mtn_mat = named("mountain", "#8a9ab8", 0.9); cap_mat = named("mountain_cap", "#f4f8ff", 0.6)
-    for k in range(16):
-        a = 2 * P * k / 16 + rng.random() * 0.2
+    peaks = []
+    for k in range(18):
+        a = 2 * P * k / 18 + rng.random() * 0.2
         r = rad + rng.random() * 200
-        hgt = 260 + rng.random() * 260
-        rb = 260 + rng.random() * 160
-        c = (ctr[0] + math.cos(a) * r, base_y, ctr[1] + math.sin(a) * r)
-        m = cyl(f"mtn{k}", rb, hgt, material=mtn_mat, verts=9, r2=8)
-        m.location = g2b((c[0], c[1] + hgt / 2, c[2]))
-        for v in m.data.vertices:
-            v.co.x *= 0.8 + rng.random() * 0.4; v.co.y *= 0.8 + rng.random() * 0.4
-        cap = cyl(f"mtncap{k}", rb * 0.36, hgt * 0.34, material=cap_mat, verts=9, r2=6)
-        cap.location = g2b((c[0], c[1] + hgt * 0.84, c[2]))
-        co.objs += [m, cap]
+        hgt = 250 + rng.random() * 290
+        rb = 300 + rng.random() * 190
+        x, y, z = g2b((ctr[0] + math.cos(a) * r, base_y, ctr[1] + math.sin(a) * r))
+        peaks.append((x, y, z, rb, hgt))
+    co.objs.append(N.mountain_ring("mtn_ring", peaks, seed % 97))
+
+
+def split_terrain(ob, cells=4, ratio=0.42):
+    """Quadric simplification (the smooth hills need far fewer triangles) + tiles so off-screen terrain is culled."""
+    m = ob.modifiers.new("D", "DECIMATE"); m.ratio = ratio
+    apply_all(ob)
+    me = ob.data; col = me.color_attributes["Col"]; uvl = me.uv_layers[0]
+    vs = np.array([v.co[:] for v in me.vertices]); lo = vs.min(0); hi = vs.max(0)
+    nrm = [v.normal.copy() for v in me.vertices]
+    groups = {}
+    for p in me.polygons:
+        c = p.center; key = tuple(min(cells - 1, int((c[a] - lo[a]) / (hi[a] - lo[a]) * cells)) for a in (0, 1))
+        groups.setdefault(key, []).append(p.index)
+    out = []
+    for key, polys in sorted(groups.items()):
+        idx = {}; order = []; faces = []
+        uv = {}
+        for pi in polys:
+            f = []
+            for li in me.polygons[pi].loop_indices:
+                vi = me.loops[li].vertex_index
+                if vi not in idx:
+                    idx[vi] = len(order); order.append(vi); uv[vi] = tuple(uvl.data[li].uv)
+                f.append(idx[vi])
+            faces.append(tuple(f))
+        t = mesh_from(f"terrain_{key[0]}{key[1]}", [vs[v] for v in order], faces, material=me.materials[0], uvs=[uv[v] for v in order])
+        c2 = t.data.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
+        for k, v in enumerate(order):
+            c2.data[k].color = col.data[v].color
+        smooth(t, 180)
+        t.data.normals_split_custom_set_from_vertices([nrm[v] for v in order])   # seamless shading across tiles
+        out.append(t)
+    bpy.data.objects.remove(ob)
+    return out
 
 
 def terrain_h(co, x, z):
@@ -314,12 +350,8 @@ def LM(co, f):
         o.location = (x, y, z); parts.append(o); return o
     rng = random.Random(kind)
     if kind == "village":
-        for k, (x, y, w, d, hgt, wall, roof) in enumerate([(0, 0, 7, 6, 4, "#c08850", "#a0302a"), (11, 3, 5, 5, 3.5, "#e0d4c0", "#2a6a8a"), (-10, 4, 6, 5, 3.8, "#8a5a32", "#3a8a5a"), (4, 12, 5, 4, 3.2, "#d8c0a0", "#8a2a5a")]):
-            at(box(f"vh{k}", (w, d, hgt), material=W(wall), bevel=0.06), x, y, hgt / 2)
-            r = mesh_from(f"vr{k}", [(-w / 2 - .5, -d / 2 - .5, 0), (w / 2 + .5, -d / 2 - .5, 0), (w / 2 + .5, d / 2 + .5, 0), (-w / 2 - .5, d / 2 + .5, 0), (0, -d / 2 - .5, w * .45), (0, d / 2 + .5, w * .45)],
-                          [(0, 1, 4), (2, 3, 5), (1, 2, 5, 4), (3, 0, 4, 5)], material=W(roof))
-            at(r, x, y, hgt)
-            at(box(f"vw{k}", (w * 0.25, 0.1, hgt * 0.3), material=W("#ffd98a", 0.3, 0, "#ffc860", 1.2)), x, y - d / 2 - 0.05, hgt * 0.6)
+        for k, (x, y, w, d, hgt, wall, roof) in enumerate([(0, 0, 7, 6, 4, "#b87a45", "#a83a30"), (11, 3, 5, 5, 3.5, "#d9b98a", "#2f7a98"), (-10, 4, 6, 5, 3.8, "#8f5f38", "#2f8a60"), (4, 13, 5, 4, 3.2, "#c79a66", "#8a3a62")]):
+            at(N.house(f"vh{k}", w, d, hgt, wall, roof, balcony=k % 2 == 0, do_bake=False), x, y, 0)
         at(cyl("well", 1.2, 1.0, material=W("#8a8f99"), verts=12), 2, -8, 0.5)
         at(cyl("well_roof", 2.0, 1.2, material=W("#a0302a"), verts=4, r2=0.1), 2, -8, 3.0)
     elif kind == "covered_bridge":
@@ -630,6 +662,10 @@ def vegetation(co):
         if dmin > BERM_W + 1.0:
             out.append(dict(kind=rng.choice(["bush_0", "bush_1", "bush_2", "rock_grey", "snowbank_0", "snowbank_2"]), pos=[float(p[0]), terrain_h(co, p[0], p[2]) - 0.1, float(p[2])], yaw=rng.random() * 6.283, scale=0.7 + rng.random() * 0.6))
         s += 23.0
+    for o in out:   # slope under each plant: contact shadows lie on the snow
+        x, _y, z = o["pos"]; e = 2.5
+        nx = terrain_h(co, x - e, z) - terrain_h(co, x + e, z); nz = terrain_h(co, x, z - e) - terrain_h(co, x, z + e)
+        ln = math.sqrt(nx * nx + 4 * e * e + nz * nz); o["n"] = [round(nx / ln, 3), round(2 * e / ln, 3), round(nz / ln, 3)]
     co.data["vegetation"] = out
 
 
@@ -722,6 +758,15 @@ def build(tid):
     course_dressing(co)
     vegetation(co)
     export_data(co)
+    legs = [o for o in co.objs if "_leg" in o.name]
+    if len(legs) > 1:
+        co.objs = [o for o in co.objs if o not in legs]
+        for o in legs:
+            apply_transform(o)
+        co.objs.append(join(legs, "rail_legs"))
+    for o in co.objs:   # landmarks: colours, contact shading and settled snow in vertex colours (few draw calls)
+        if o.data.materials and all(m.name.startswith(("T_", "N_")) for m in o.data.materials):
+            bake(o, ao=0.55, ao_dist=1.4, rays=8, recolor=N.snowy(0.22, 0.2, 0.8))
     save_blend(os.path.join(ROOT, "source_art", "blend", f"track_{tid}.blend"))
     export_glb(os.path.join(ROOT, "assets", "models", "tracks", f"{tid}.glb"))
     print(f"TRACK {tid} len={cl['total']} tris={tri_count()} props={len(co.data['props'])} veg={len(co.data['vegetation'])}")

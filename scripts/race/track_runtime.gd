@@ -196,8 +196,10 @@ func material(key: String, original: Material = null) -> StandardMaterial3D:
 	var tint: Color = SNOW_TINT.get(snow, Color(0.93, 0.96, 1.0))
 	match key:
 		"track_groomed":
-			_photo(m, "snow_groomed", 0.9); m.uv1_scale = Vector3(1.6, 1.6, 1.6)
-			m.albedo_color = tint * 0.9   # highlight headroom so slope shading stays visible
+			m.albedo_texture = _tex("snow_piste_albedo")
+			m.normal_enabled = true; m.normal_texture = _tex("snow_piste_normal"); m.normal_scale = 0.8
+			m.roughness = 0.78; m.uv1_scale = Vector3(1.5, 1.5, 1.5)
+			m.albedo_color = tint * 0.97   # highlight headroom so slope shading stays visible
 		"track_berm":
 			_photo(m, "snow_powder", 1.0); m.uv1_scale = Vector3(1.2, 1.2, 1.2); m.albedo_color = tint * 0.95
 		"track_ice":
@@ -211,6 +213,7 @@ func material(key: String, original: Material = null) -> StandardMaterial3D:
 			_photo(m, "snow_powder", 1.0)
 			m.uv1_triplanar = true; m.uv1_scale = Vector3(0.12, 0.12, 0.12) if key != "ramp_snow" else Vector3(0.5, 0.5, 0.5)
 			m.vertex_color_use_as_albedo = key == "terrain_snow"
+			m.vertex_color_is_srgb = true
 			m.albedo_color = tint * (0.92 if key == "terrain_snow" else 1.0)
 		_:
 			if not PHOTO.has(key) or not (original is StandardMaterial3D):
@@ -319,10 +322,37 @@ func _build_environment() -> void:
 			sun.light_energy = 0.8; e.fog_density = 0.0045
 		"sky":
 			sun.light_color = Color(1.0, 0.9, 0.95)
+	if is_compat():
+		_compat_light(e, theme)
 	env.environment = e
 	add_child(env)
 	add_child(sun)
 	_build_clouds(theme)
+
+static func is_compat() -> bool:
+	return RenderingServer.get_current_rendering_method() == "gl_compatibility"
+
+func _compat_light(e: Environment, theme: String) -> void:
+	## The web renderer (Compatibility) adds light in display space, so the desktop light sum burnt the snow to flat
+	## white. Here sunlit snow lands just under white and slopes turned away from the sun fall to a cool blue.
+	e.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	e.tonemap_exposure = 1.0
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	e.ambient_light_sky_contribution = 0.0
+	var amb := Color(0.66, 0.76, 0.96); var amb_e := 0.66
+	var sun_e := 0.78; var sun_c := Color(1.0, 0.94, 0.82)
+	match theme:
+		"night": amb = Color(0.66, 0.74, 0.98); amb_e = 0.62; sun_e = 0.34; sun_c = Color(0.80, 0.88, 1.0)
+		"volcano": amb = Color(0.60, 0.60, 0.74); amb_e = 0.66; sun_e = 0.56; sun_c = Color(1.0, 0.80, 0.62)
+		"storm": amb = Color(0.66, 0.75, 0.90); amb_e = 0.72; sun_e = 0.42; sun_c = Color(0.95, 0.97, 1.0)
+		"sky": amb = Color(0.72, 0.66, 0.95); amb_e = 0.68; sun_e = 0.62; sun_c = Color(1.0, 0.86, 0.80)
+		"station": amb = Color(0.62, 0.70, 0.86); amb_e = 0.68; sun_e = 0.56; sun_c = Color(1.0, 0.92, 0.80)
+		"forest": amb = Color(0.58, 0.72, 0.88)
+	e.ambient_light_color = amb; e.ambient_light_energy = amb_e
+	sun.light_energy = sun_e; sun.light_color = sun_c
+	e.adjustment_saturation = 1.08; e.adjustment_contrast = 1.05
+	e.glow_enabled = false
+	e.fog_aerial_perspective = 0.35
 
 var _clouds: MultiMeshInstance3D
 var _cloud_base: Array[Transform3D] = []
@@ -491,6 +521,9 @@ func _build_props() -> void:
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if (quality >= 1 and is_tree) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mmi.visibility_range_end = 420.0 if quality >= 1 else (170.0 if light else 260.0)
 		add_child(mmi)
+	if quality == 0:
+		_build_contact_shadows(veg_scale)
+	_build_poles()
 	if String(data.theme) == "night" or String(data.theme) == "station":
 		var n := 0
 		for pr in data.props:
@@ -500,6 +533,93 @@ func _build_props() -> void:
 				l.position = _v(pr.pos) + Vector3(0, 2.8, 0)
 				add_child(l)
 				n += 1
+
+static func blob_material(alpha: float = 0.5) -> StandardMaterial3D:
+	## Soft round contact shadow (cheap stand-in for real shadows on phones).
+	var g := Gradient.new()
+	g.set_color(0, Color(0.10, 0.17, 0.36, alpha)); g.set_color(1, Color(0.10, 0.17, 0.36, 0.0))
+	g.add_point(0.45, Color(0.10, 0.17, 0.36, alpha * 0.72))
+	var t := GradientTexture2D.new()
+	t.gradient = g; t.width = 64; t.height = 64; t.fill = GradientTexture2D.FILL_RADIAL
+	t.fill_from = Vector2(0.5, 0.5); t.fill_to = Vector2(1.0, 0.5)
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = t
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.render_priority = -1
+	return m
+
+func _build_contact_shadows(veg_scale: float) -> void:
+	## One draw call for every tree/bush/building: a soft blob on the slope, stretched away from the sun.
+	var sd := Basis.from_euler(Vector3(deg_to_rad(float(data.sun[0])), deg_to_rad(float(data.sun[1])), 0)) * Vector3.FORWARD
+	var flat := Vector3(sd.x, 0, sd.z).normalized()
+	var xs: Array[Transform3D] = []
+	var seen: Dictionary = {}; var totals: Dictionary = {}
+	for pr in data.get("vegetation", []):
+		totals[pr.kind] = int(totals.get(pr.kind, 0)) + 1
+	for arr_name in ["vegetation", "props"]:
+		for pr in data.get(arr_name, []):
+			var k := String(pr.kind)
+			var r := 0.0
+			if k.begins_with("tree"): r = 9.0 if k == "tree_giant" else (2.2 if k in ["tree_dead", "tree_birch"] else 3.4)
+			elif k.begins_with("bush") or k.begins_with("rock"): r = 1.9
+			elif k.begins_with("building"): r = 7.0
+			elif k.begins_with("sign"): r = 1.5
+			if r == 0.0:
+				continue
+			if arr_name == "vegetation":   # same subset as the MultiMesh (trees and bushes are thinned out)
+				seen[k] = int(seen.get(k, 0)) + 1
+				if (k.begins_with("tree") or k.begins_with("bush")) and seen[k] > int(ceil(totals[k] * veg_scale)):
+					continue
+			var p := _v(pr.pos); var n := Vector3.UP
+			if pr.has("n"): n = _v(pr.n).normalized()
+			r *= float(pr.scale)
+			var along := (flat - n * flat.dot(n)).normalized()
+			var side := n.cross(along).normalized()
+			xs.append(Transform3D(Basis(side * r * 1.7, n, along * r * 2.3), p + n * 0.32 + along * r * 0.45))
+	if xs.is_empty():
+		return
+	var pm := PlaneMesh.new(); pm.size = Vector2(1, 1); pm.material = blob_material(0.42)
+	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.mesh = pm; mm.instance_count = xs.size()
+	for i in xs.size():
+		mm.set_instance_transform(i, xs[i])
+	var mi := MultiMeshInstance3D.new(); mi.name = "ContactShadows"; mi.multimesh = mm
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+
+func _build_poles() -> void:
+	## Piste poles down both edges: they show where the course goes and rushing past them sells the speed.
+	const STEP := 14.0
+	var xs: Array[Transform3D] = []; var cs: Array[Color] = []
+	var s := 40.0
+	while s < lift_s - 10.0:
+		for side in [-1.0, 1.0]:
+			var p := point_at(s, side * (half_width(s) + 0.5), 0.0)
+			xs.append(Transform3D(Basis.IDENTITY, p + Vector3.UP * 0.75))
+			cs.append(Color("#ff5a1f") if side < 0 else Color("#1f7dff"))
+		s += STEP
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rings := [[-1.0, 0.055], [0.72, 0.055], [0.80, 0.0]]
+	for i in rings.size() - 1:
+		for k in 6:
+			var a0 := TAU * k / 6.0; var a1 := TAU * (k + 1) / 6.0
+			var q: Array[Vector3] = []
+			for e in [[a0, i], [a1, i], [a1, i + 1], [a0, i + 1]]:
+				var rg: Array = rings[e[1]]
+				q.append(Vector3(cos(e[0]) * float(rg[1]), float(rg[0]), sin(e[0]) * float(rg[1])))
+			for v in [0, 2, 1, 0, 3, 2]:
+				st.set_normal(Vector3(q[v].x, 0.2, q[v].z).normalized())
+				st.add_vertex(q[v])
+	var m := StandardMaterial3D.new(); m.vertex_color_use_as_albedo = true; m.vertex_color_is_srgb = true; m.roughness = 0.6
+	st.set_material(m)
+	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true
+	mm.mesh = st.commit(); mm.instance_count = xs.size()
+	for i in xs.size():
+		mm.set_instance_transform(i, xs[i]); mm.set_instance_color(i, cs[i])
+	var mi := MultiMeshInstance3D.new(); mi.name = "Poles"; mi.multimesh = mm
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visibility_range_end = 260.0
+	add_child(mi)
 
 # ---------------------------------------------------------------- lift
 var cabins: Array[Node3D] = []

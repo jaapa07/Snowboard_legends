@@ -7,6 +7,8 @@ extends Node
 
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
+	if "--quality" in args:   # captures / measurements of a given preset; not saved
+		Save.settings().quality = _int(args, "--quality", 1)
 	if "--lang" in args:
 		Save.settings().lang = _str(args, "--lang", "pt")
 		Save.settings().lang_chosen = true

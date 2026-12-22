@@ -1,12 +1,12 @@
 class_name ChaseCamera
 extends Camera3D
-## Chase camera: behind/above (5-8 m), FOV 65-85 by speed, exponential smoothing, lookahead,
+## Chase camera: behind/above (4.3-5.7 m), FOV 62-80 by speed, exponential smoothing, lookahead,
 ## collision ray against scenery, partial (not full) inheritance of board rotation, optional shake.
 
 var target: RiderController
-var distance_min := 5.0
-var distance_max := 7.5
-var height := 2.4
+var distance_min := 4.3
+var distance_max := 5.7
+var height := 2.15
 var shake_enabled := true
 var motion_enabled := true
 var _yaw := 0.0
@@ -99,7 +99,7 @@ func _physics_process(delta: float) -> void:
 	global_position = _pos + shake_off
 	look_at(_look, Vector3.UP)
 	var spd := clampf(target.speed / 32.0, 0.0, 1.0)
-	var fov_target := lerpf(65.0, 85.0, spd) if motion_enabled else 70.0
+	var fov_target := lerpf(62.0, 80.0, spd * spd) if motion_enabled else 68.0
 	if target.boost_t > 0.0 and motion_enabled:
-		fov_target += 4.0
+		fov_target += 9.0
 	fov = lerpf(fov, fov_target, clampf(delta * 3.0, 0, 1))
