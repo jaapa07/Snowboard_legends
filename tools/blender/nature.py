@@ -95,7 +95,7 @@ def branching(name, h, r0, bark, seed, tilt=0.55, n_main=9, leaves=None, snow=0.
             parts.append(tube(f"{name}_c{k}{j}", [p1, q], [w * 0.5, w * 0.12], C(bark, 0.85), 4)); tips.append((q, L * 0.7))
     if leaves:
         for i, (p, L) in enumerate(tips):
-            s = sphere(f"{name}_l{i}", leaf_r * (0.7 + 0.5 * rng.random()), p, scale=(1.15, 1.15, 0.72), material=C(leaves[i % len(leaves)], 0.85), seg=7, rings=5)
+            s = sphere(f"{name}_l{i}", leaf_r * (0.7 + 0.5 * rng.random()), p, scale=(1.15, 1.15, 0.72), material=C(leaves[i % len(leaves)], 0.85), seg=6, rings=4)
             for v in s.data.vertices:
                 v.co *= 1 + 0.45 * noise.noise(v.co * 3.1 + Vector((i, 0, 0)))
             parts.append(s)

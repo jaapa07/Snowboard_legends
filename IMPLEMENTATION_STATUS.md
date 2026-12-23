@@ -73,8 +73,17 @@ Capturas reais: `docs/screenshots/`.
 - ✅ Escolha de idioma na tela inicial (PT-BR / English): no primeiro uso o título mostra só os dois botões e escolher já entra no jogo no idioma; depois fica um seletor compacto (também em Opções). Colocações em inglês (1st/2nd/3rd), mensagens de save traduzidas — e2e `first launch shows the language picker`; capturas web em EN (título, menu, piloto, corrida).
 
 ## Web / celular
-- ✅ Export Web (GitHub Pages, branch `gh-pages`, PWA), texturas ETC2, PCK ~67 MB; modo `perf_low` (escala de viewport, vegetação reduzida).
+- ✅ Export Web (GitHub Pages, branch `gh-pages`, PWA), texturas ETC2, PCK ~50 MB; modo `perf_low` (escala de viewport, vegetação reduzida).
 - ✅ Controles de toque em PT-BR com legendas, fundo escuro, anel dourado + nome do poder pronto, dicas nas 3 primeiras corridas — verificado em emulação iPhone 13 paisagem (Playwright). 🟡 Sem teste em aparelho físico.
+
+## Desempenho no celular (iPhone 13) — medido com `tools/perf_web.js` (Chromium com perfil de iPhone 13, GPU por software; não é FPS de aparelho)
+- ✅ Efeitos compilados durante a corrida: ~38 → 0 (Vale dos Pinheiros e Festival Boreal); tudo é preparado atrás da tela de carregamento (`scripts/race/warm_up.gd`).
+- ✅ Desenhos por quadro (médias de 5 s): 230–590 → 130–260; triângulos 140–330 mil → 87–152 mil (sem pré-passada de profundidade, cenário fundido por célula, cabo do teleférico em uma malha, botões e minimapa em uma textura).
+- ✅ CPU por quadro (mediana): 12–13 ms → ~7,5 ms; pior quadro no meio da corrida: 118 ms → 47 ms.
+- ✅ Resolução da tela limitada a 2× (era 3×) e escala 3D de 0,6 → 0,8; se baixar a resolução não ajuda (Modo Pouca Energia limita a 30 FPS), a nitidez é devolvida — unit `automatic quality`.
+- 🟡 FPS em iPhone real não medido (Opções → Mostrar FPS).
+- ✅ Corrigido: modelos perdiam o deslocamento de origem (pórtico 9 m para o lado e 3 m enterrado; placas, bandeiras, lanternas, cercas, casas e torres enterradas; moedas deitadas; tronco em pé) — `bake_origins()` em `build_props.py`; captura `docs/screenshots/v2/origens_corrigidas.jpg`.
+- ✅ Noite do Festival menos azul, clarão no impacto dos poderes, tela de carregamento com dicas (PT/EN).
 
 ## Entrega
 - ✅ `tests/run_all.tscn` (unit/integration/e2e/ai), sai com código 1 em falha.

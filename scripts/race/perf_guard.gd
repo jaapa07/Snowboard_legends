@@ -18,6 +18,9 @@ var cut := 0                 ## 0 = full, 1 = no weather/glow/SSAO, 2 = no shado
 var _t := -3.0               ## ignore the first seconds (loading, shader compilation)
 var _n := 0
 var _good := 0
+var _start_fps := 0.0         ## frame rate when the current series of cuts began
+var _drops := 0
+var locked := false          ## lowering resolution does not help here (e.g. Low Power Mode caps the browser at 30)
 
 static func wanted() -> bool:
 	if DisplayServer.get_name() == "headless" or not bool(Save.settings().get("auto_quality", true)):
@@ -45,14 +48,24 @@ func _process(delta: float) -> void:
 
 func step(fps: float) -> void:
 	var lo := minf(MIN_SCALE, base_scale)
+	if locked:
+		return
 	if fps < LOW_FPS:
 		_good = 0
+		if _drops == 0:
+			_start_fps = fps
+		_drops += 1
+		if _drops > 3 and fps < _start_fps * 1.12:
+			# three cuts and no gain: the screen is not the bottleneck, so give the sharpness back
+			locked = true; scale = base_scale; cut = 1
+			_apply()
+			return
 		if scale > lo + 0.001:
 			scale = maxf(lo, scale - (STEP * 2.0 if fps < 30.0 else STEP))
 		elif cut < 2:
 			cut += 1
 	elif fps >= HIGH_FPS:
-		_good += 1
+		_good += 1; _drops = 0
 		if _good >= 5 and scale < base_scale:   # climb back slowly so it never oscillates
 			scale = minf(base_scale, scale + STEP * 0.5); _good = 0
 	else:

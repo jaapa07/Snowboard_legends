@@ -25,8 +25,21 @@ func _map(p: Vector3) -> Vector2:
 	var off := Vector2(size.x * 0.07, size.y * 0.07)
 	return off + (Vector2(p.x, p.z) - _lo) / _span * s
 
-func _process(_d: float) -> void:
-	queue_redraw()
+var _t := 0.0
+var _dots: Control
+
+func _ready() -> void:
+	# the outline never changes: only the dots layer is redrawn (15 Hz)
+	_dots = Control.new(); _dots.set_anchors_preset(Control.PRESET_FULL_RECT); _dots.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_dots)
+	_dots.draw.connect(_draw_dots)
+	resized.connect(queue_redraw)
+
+func _process(d: float) -> void:
+	_t -= d
+	if _t <= 0.0:
+		_t = 1.0 / 15.0
+		_dots.queue_redraw()
 
 func _draw() -> void:
 	var bg := StyleBoxFlat.new()
@@ -38,12 +51,14 @@ func _draw() -> void:
 	var pl := PackedVector2Array()
 	for p in _pts:
 		pl.append(_map(Vector3(p.x, 0, p.y)))
-	draw_polyline(pl, Color(1, 1, 1, 0.85), 5.0, true)
-	draw_polyline(pl, Color(0.55, 0.75, 1.0, 0.9), 2.5, true)
+	draw_polyline(pl, Color(1, 1, 1, 0.85), 5.0)
+	draw_polyline(pl, Color(0.55, 0.75, 1.0, 0.9), 2.5)
+
+func _draw_dots() -> void:
 	for st in race.track.stations:
-		draw_circle(_map(st.p), 3.0, Color(1, 0.35, 0.35) if st.slot == "offense" else Color(0.35, 0.6, 1))
+		UiShapes.disc(_dots, _map(st.p), 3.5, Color(1, 0.35, 0.35) if st.slot == "offense" else Color(0.35, 0.6, 1))
 	for r in race.riders:
-		var c: Color = r.def.color
-		var rad := 6.0 if r == rider else 4.5
-		draw_circle(_map(r.global_position), rad + 1.5, Color.WHITE if r == rider else Color(0, 0, 0, 0.7))
-		draw_circle(_map(r.global_position), rad, c)
+		var rad := 6.5 if r == rider else 5.0
+		var at := _map(r.global_position)
+		UiShapes.disc(_dots, at, rad + 1.5, Color.WHITE if r == rider else Color(0, 0, 0, 0.7))
+		UiShapes.disc(_dots, at, rad, r.def.color)

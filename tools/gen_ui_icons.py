@@ -37,8 +37,23 @@ def lock(open_: bool) -> Image.Image:
     d.polygon([(59 * S, 90 * S), (69 * S, 90 * S), (72 * S, 108 * S), (56 * S, 108 * S)], fill=o)
     return im.resize((128, 128), Image.LANCZOS)
 
+def shapes() -> Image.Image:
+    """Disc (left) + ring (right), 256 px each: shared by the touch buttons and the minimap (scripts/ui/ui_shapes.gd)."""
+    n, p = 256 * S, 4 * S
+    a = Image.new("L", (2 * n, n), 0)
+    d = ImageDraw.Draw(a)
+    d.ellipse((p, p, n - p, n - p), fill=255)
+    w = int(0.05 * (n - 2 * p))
+    d.ellipse((n + p, p, 2 * n - p, n - p), fill=255)
+    d.ellipse((n + p + w, p + w, 2 * n - p - w, n - p - w), fill=0)
+    a = a.resize((512, 256), Image.LANCZOS)
+    im = Image.new("RGBA", a.size, (255, 255, 255, 0))
+    im.putalpha(a)
+    return im
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     lock(False).save(os.path.join(OUT, "lock.png"))
     lock(True).save(os.path.join(OUT, "unlock.png"))
-    print("wrote lock.png, unlock.png")
+    shapes().save(os.path.join(OUT, "shapes.png"), optimize=True)
+    print("wrote lock.png, unlock.png, shapes.png")

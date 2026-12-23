@@ -157,8 +157,8 @@ def build_props():
 
 def build_items():
     objs = []
-    coin = [cyl("coin_body", 0.45, 0.12, (0, 0, 0), rot=(P / 2, 0, 0), material=C("#ffc21a", 0.25, 1.0, "#ff9a00", 0.4), verts=20),
-            cyl("coin_star", 0.25, 0.14, (0, 0, 0), rot=(P / 2, 0, 0), material=C("#fff0a0", 0.2, 1.0), verts=5)]
+    coin = [cyl("coin_body", 0.45, 0.12, (0, 0, 0), rot=(P / 2, 0, 0), material=C("#ffc21a", 0.25, 0.15, "#ff9a00", 0.4), verts=20),
+            cyl("coin_star", 0.25, 0.14, (0, 0, 0), rot=(P / 2, 0, 0), material=C("#fff0a0", 0.2, 0.15), verts=5)]
     objs.append(join(coin, "coin"))
     # item station types: offensive (red), utility (blue)
     for n, col in (("station_offense", "#ff3a3a"), ("station_utility", "#3a9aff")):
@@ -260,9 +260,9 @@ def build_items():
         mb.append(sphere(f"mb_qd{k}", 0.045, (x * 1.0, y * 1.0, 0.33), material=C("#ffffff", 0.3, 0, "#ffffff", 1.2), seg=8, rings=5))
     objs.append(join(mb, "special_box"))
     # giant coin: large rimmed coin with a raised snowflake-star emblem
-    gc = [cyl("gc_body", 0.75, 0.16, rot=(P / 2, 0, 0), material=C("#ffbf1a", 0.25, 1.0, "#ff9a00", 0.5), verts=28),
-          torus("gc_rim", 0.72, 0.06, rot=(P / 2, 0, 0), material=C("#ffe070", 0.2, 1.0), seg=28, cseg=6),
-          cyl("gc_star", 0.42, 0.2, rot=(P / 2, 0, 0), material=C("#fff0a0", 0.2, 1.0, "#ffe060", 0.6), verts=5)]
+    gc = [cyl("gc_body", 0.75, 0.16, rot=(P / 2, 0, 0), material=C("#ffbf1a", 0.25, 0.15, "#ff9a00", 0.5), verts=28),
+          torus("gc_rim", 0.72, 0.06, rot=(P / 2, 0, 0), material=C("#ffe070", 0.2, 0.15), seg=28, cseg=6),
+          cyl("gc_star", 0.42, 0.2, rot=(P / 2, 0, 0), material=C("#fff0a0", 0.2, 0.15, "#ffe060", 0.6), verts=5)]
     objs.append(join(gc, "special_bigcoin"))
     # snowman target for the power minigame: three stacked snowballs, coal eyes/buttons, carrot nose, scarf, hat, twig arms
     sm = [sphere("sm_b0", 0.62, (0, 0, 0.55), scale=(1, 1, 0.92), material=C("#f4f8ff", 0.7), seg=16, rings=10),
@@ -287,16 +287,26 @@ def build_items():
     return objs
 
 
+def bake_origins():
+    """The game places every model by its authored origin and drops node transforms: joined parts kept the first
+    part's own offset/rotation, which buried signs and flags, shifted the gate 9 m and laid the coins flat."""
+    for o in bpy.data.objects:
+        if o.type == "MESH" and o.parent is None:
+            apply_transform(o)
+
+
 if __name__ == "__main__":
     only_items = len(sys.argv) > 1 and sys.argv[-1] == "items"
     if not only_items:
         reset()
         po = build_props()
+        bake_origins()
         print("props tris", tri_count(po))
         save_blend(os.path.join(ROOT, "source_art", "blend", "props.blend"))
         export_glb(os.path.join(ROOT, "assets", "models", "props", "props.glb"))
     reset()
     io = build_items()
+    bake_origins()
     print("items tris", tri_count(io))
     save_blend(os.path.join(ROOT, "source_art", "blend", "items.blend"))
     export_glb(os.path.join(ROOT, "assets", "models", "items", "items.glb"))

@@ -24,7 +24,7 @@ func _init() -> void:
 	vp = SubViewport.new()
 	vp.own_world_3d = true
 	vp.transparent_bg = true
-	vp.msaa_3d = Viewport.MSAA_4X
+	vp.msaa_3d = Viewport.MSAA_2X if Game.perf_low() else Viewport.MSAA_4X
 	add_child(vp)
 	var env := WorldEnvironment.new()
 	var e := Environment.new()

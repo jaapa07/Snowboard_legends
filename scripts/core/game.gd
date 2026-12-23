@@ -59,7 +59,7 @@ func is_mobile() -> bool:
 
 func perf_low() -> bool:
 	## Phones, tablets and the web build share a lighter profile.
-	return is_mobile() or OS.has_feature("web")
+	return is_mobile() or OS.has_feature("web") or "--phone" in OS.get_cmdline_user_args()   # --phone: test the phone profile on a PC
 
 func _apply_mobile_profile() -> void:
 	if perf_low():
@@ -84,6 +84,43 @@ func apply_display() -> void:
 		return
 	var fs := bool(Save.settings().fullscreen)
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if fs else DisplayServer.WINDOW_MODE_WINDOWED)
+
+var _cover: CanvasLayer
+const COVER_TIPS_PT := ["Segure PULAR para carregar o salto e solte na ponta da rampa.", "Agarrar a prancha no ar vale pontos, e pontos viram créditos.",
+	"Passe por uma caixa com 20 moedas para ganhar um poder.", "Agachar deixa você mais rápido nas retas.", "Os cristais no meio da pista dão um impulso de velocidade."]
+const COVER_TIPS_EN := ["Hold JUMP to charge it and let go at the lip of the ramp.", "Grabbing the board in the air earns points, and points become credits.",
+	"Ride through a box with 20 coins to get a power.", "Tuck to go faster on the straights.", "Crystals on the racing line give you a burst of speed."]
+
+func show_cover() -> void:
+	## Loading screen: shown before a scene change so the wait never looks like a frozen game.
+	if DisplayServer.get_name() == "headless":
+		return
+	if _cover == null:
+		_cover = CanvasLayer.new(); _cover.layer = 90; add_child(_cover)
+		var bg := ColorRect.new(); bg.color = Color(0.06, 0.14, 0.4); bg.set_anchors_preset(Control.PRESET_FULL_RECT); _cover.add_child(bg)
+		var l := Label.new(); l.name = "Text"; l.set_anchors_preset(Control.PRESET_FULL_RECT)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		l.add_theme_font_size_override("font_size", 44); _cover.add_child(l)
+		var tip := Label.new(); tip.name = "Tip"; tip.set_anchors_preset(Control.PRESET_FULL_RECT); tip.anchor_top = 0.58; tip.anchor_left = 0.1; tip.anchor_right = 0.9
+		tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		tip.add_theme_font_size_override("font_size", 26); tip.add_theme_color_override("font_color", Color(0.75, 0.87, 1.0)); _cover.add_child(tip)
+	var tips: Array = COVER_TIPS_EN if lang() == "en" else COVER_TIPS_PT
+	(_cover.get_node("Text") as Label).text = "Preparando a neve..." if lang() != "en" else "Grooming the snow..."
+	(_cover.get_node("Tip") as Label).text = tips[randi() % tips.size()]
+	_cover.visible = true
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+func hide_cover() -> void:
+	if _cover:
+		_cover.visible = false
+
+func _hide_cover_soon() -> void:
+	if _cover == null:
+		return
+	for i in 4:
+		await get_tree().process_frame
+	hide_cover()
 
 var _fps: Label
 var _fps_t := 0.0
@@ -169,20 +206,25 @@ func goto_race() -> void:
 	if _test_intercept("race"):
 		return
 	get_tree().paused = false
-	get_tree().change_scene_to_file("res://scenes/race/race.tscn")
+	await show_cover()
+	get_tree().change_scene_to_file("res://scenes/race/race.tscn")   # RaceManager removes the cover when the course is ready
 
 func goto_menu(screen: String = "main") -> void:
 	if _test_intercept("menu:" + screen):
 		return
 	get_tree().paused = false
 	set_meta("menu_screen", screen)
+	await show_cover()
 	get_tree().change_scene_to_file("res://scenes/menus/main_menu.tscn")
+	_hide_cover_soon()
 
 func goto_results() -> void:
 	if _test_intercept("results"):
 		return
 	get_tree().paused = false
+	await show_cover()
 	get_tree().change_scene_to_file("res://scenes/menus/results.tscn")
+	_hide_cover_soon()
 
 func next_cup_race() -> void:
 	cup_race += 1

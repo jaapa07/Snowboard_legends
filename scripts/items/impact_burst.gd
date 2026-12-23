@@ -2,6 +2,9 @@ class_name ImpactBurst
 extends GPUParticles3D
 ## One-shot ice explosion: shards + stylised stars, self-freeing.
 
+var silent := false
+var tint := Color(0.55, 0.85, 1.0, 0.9)
+
 func _ready() -> void:
 	one_shot = true
 	explosiveness = 1.0
@@ -29,6 +32,17 @@ func _ready() -> void:
 	var ct := CurveTexture.new(); ct.curve = c
 	pm.alpha_curve = ct
 	process_material = pm
+	pm.scale_min = 0.5; pm.scale_max = 1.4
+	pm.angle_min = -180.0; pm.angle_max = 180.0
 	emitting = true
+	# short flash: tells at a glance where a power landed
+	var h := GlowHalo.make(tint, 4.5, 0.0)
+	h.set_process(false)
+	add_child(h)
+	h.scale = Vector3.ONE * 0.3
+	var tw := create_tween().set_parallel()
+	tw.tween_property(h, "scale", Vector3.ONE, 0.22).set_ease(Tween.EASE_OUT)
+	tw.tween_property(h.material_override, "albedo_color:a", 0.0, 0.3)
 	finished.connect(queue_free)
-	Audio.play_3d("ice_burst", self, -2.0)
+	if not silent:
+		Audio.play_3d("ice_burst", self, -2.0)

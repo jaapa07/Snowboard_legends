@@ -1,43 +1,6 @@
 {
 	"ai": [
 		{
-			"best": 35.6333333333326,
-			"completed": 2,
-			"cp_skips": 0,
-			"fails": [],
-			"laps": 1,
-			"max_stall": 0.383333333333333,
-			"median": 37.1833333333325,
-			"nan": 0,
-			"races": 2,
-			"resets": 0,
-			"riders_finished": 8,
-			"riders_total": 8,
-			"track": "vale_pinheiros",
-			"wins": {
-				"yuki": 2
-			}
-		},
-		{
-			"best": 40.899999999999,
-			"completed": 2,
-			"cp_skips": 0,
-			"fails": [],
-			"laps": 1,
-			"max_stall": 0.533333333333333,
-			"median": 45.6666666666654,
-			"nan": 0,
-			"races": 2,
-			"resets": 0,
-			"riders_finished": 8,
-			"riders_total": 8,
-			"track": "lago_cristal",
-			"wins": {
-				"boro": 1,
-				"niko": 1
-			}
-		},
-		{
 			"best": 55.3166666666648,
 			"completed": 2,
 			"cp_skips": 0,
@@ -55,6 +18,44 @@
 				"taro": 1,
 				"yuki": 1
 			}
+		},
+		{
+			"best": 42.2666666666656,
+			"completed": 2,
+			"cp_skips": 0,
+			"fails": [],
+			"laps": 1,
+			"max_stall": 0.383333333333333,
+			"median": 44.3833333333321,
+			"nan": 0,
+			"races": 2,
+			"resets": 0,
+			"riders_finished": 8,
+			"riders_total": 8,
+			"track": "estacao_abandonada",
+			"wins": {
+				"boro": 1,
+				"niko": 1
+			}
+		},
+		{
+			"best": 39.2499999999991,
+			"completed": 2,
+			"cp_skips": 0,
+			"fails": [],
+			"laps": 1,
+			"max_stall": 0.383333333333333,
+			"median": 40.3833333333323,
+			"nan": 0,
+			"races": 2,
+			"resets": 0,
+			"riders_finished": 8,
+			"riders_total": 8,
+			"track": "festival_boreal",
+			"wins": {
+				"yuki": 1,
+				"zed": 1
+			}
 		}
 	],
 	"args": [
@@ -65,15 +66,15 @@
 		"--ai-laps",
 		"1",
 		"--tracks",
-		"vale_pinheiros,lago_cristal,cume_celestial",
+		"cume_celestial,estacao_abandonada,festival_boreal",
 		"--report",
-		"/tmp/claude-0/-home-user/ce98d5cb-6994-5694-a972-3002af04836a/scratchpad/ai1.json"
+		"res://docs/test_reports/ai_v2_1.json"
 	],
 	"engine": "4.4.1-stable (official)",
 	"failed": 0,
 	"failures": [],
 	"passed": 12,
-	"seconds": 44.0,
+	"seconds": 33.3,
 	"sections": {
 		"ai: automated races": {
 			"fail": 0,

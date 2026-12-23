@@ -35,7 +35,7 @@ func add_weather(theme: String, q: int) -> void:
 	pm.spread = 12.0
 	pm.initial_velocity_min = 1.2; pm.initial_velocity_max = 2.4
 	pm.gravity = Vector3(6.0, -1.5, 0) if theme == "storm" else Vector3(0.4, -1.2, 0)
-	pm.turbulence_enabled = true; pm.turbulence_noise_strength = 0.4; pm.turbulence_noise_scale = 3.0
+	pm.turbulence_enabled = not Game.perf_low(); pm.turbulence_noise_strength = 0.4; pm.turbulence_noise_scale = 3.0
 	pm.scale_min = 0.6; pm.scale_max = 1.3
 	var col: Color = {"night": Color(0.78, 0.85, 1.0, 0.85), "volcano": Color(0.42, 0.4, 0.4, 0.8), "storm": Color(0.95, 0.97, 1.0, 0.9)}.get(theme, Color(1, 1, 1, 0.85))
 	pm.color = col

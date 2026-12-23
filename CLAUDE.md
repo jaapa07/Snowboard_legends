@@ -66,6 +66,9 @@ xvfb-run ... godot --path . -- --menu rider|garage|options|... --screenshot out.
 ## Visual e desempenho
 - A versão web/celular usa o renderer **Compatibility**, que soma luz em espaço sRGB: toda cena nova precisa de luz própria quando `TrackRuntime.is_compat()` (ver `_compat_light`, `preview_stage.gd`, `results_screen.gd`), senão a neve estoura.
 - Modelos usam cor por vértice em sRGB (`Col`) + 3 a 5 materiais (`tools/blender/{sculpt,rider_mesh,nature}.py`); `scripts/core/vc_import.gd` liga as flags na importação.
+- Celular/web: `scripts/race/warm_up.gd` desenha uma vez tudo o que a corrida pode mostrar, atrás da tela de carregamento (efeito novo criado no meio da corrida? incluir ali, senão trava ao compilar). Cenário fundido por célula de 70 m (`_build_props_merged`). `rendering/driver/depth_prepass/enable.web=false` corta metade dos desenhos.
+- Perfil de celular no PC: argumento `--phone`. Contagem de desenhos por grupo: `res://tests/draws.tscn -- --phone --race <id> --at <m>`. Medição na web: `node tools/perf_web.js <pagina> <segundos> <throttle> <porta>` (Playwright, servidor local).
+- `Registry.prop_mesh`/`mesh_of` ignoram a transformação do nó: `build_props.py` precisa terminar com `bake_origins()`.
 - `scripts/race/perf_guard.gd`: qualidade automática (desligada com `--screenshot`/`--benchmark`).
 - Equilíbrio dos pilotos: `res://tests/balance.tscn -- --tracks a,b --rounds N --report x.json` (mudou atributo ou física? rodar de novo).
 

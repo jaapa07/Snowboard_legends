@@ -85,13 +85,19 @@ func _test_perf_guard() -> void:
 	g.setup(vps, [], null)
 	g.step(40.0)
 	check(vp.scaling_3d_scale < 0.75, "slow frames lower the 3D resolution", str(vp.scaling_3d_scale))
-	for i in 20: g.step(20.0)
+	g._drops = 0
+	for i in 12: g.step(20.0 + i * 2.0)   # each cut helps a little
 	check(is_equal_approx(vp.scaling_3d_scale, PerfGuard.MIN_SCALE) and g.cut == 2, "never below the minimum; then effects are cut")
 	for i in 100: g.step(60.0)
 	check(is_equal_approx(vp.scaling_3d_scale, 0.75), "smooth play restores the chosen quality", str(vp.scaling_3d_scale))
 	g.step(52.0)
 	check(is_equal_approx(vp.scaling_3d_scale, 0.75), "no oscillation between the two thresholds")
-	g.free(); vp.free()
+	g.free()
+	Save.settings()["auto_scale"] = 1.0
+	var g2 := PerfGuard.new(); g2.setup(vps, [], null)
+	for i in 8: g2.step(30.0)
+	check(is_equal_approx(vp.scaling_3d_scale, 0.75) and g2.locked, "a 30 fps cap (Low Power Mode) does not blur the picture for nothing")
+	g2.free(); vp.free()
 
 # ---------------------------------------------------------------- assertions
 func begin(name: String) -> void:

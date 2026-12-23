@@ -10,7 +10,7 @@
 	"failed": 0,
 	"failures": [],
 	"passed": 122,
-	"seconds": 67.3,
+	"seconds": 55.0,
 	"sections": {
 		"integration: 5-run race, 4 riders, lift": {
 			"fail": 0,

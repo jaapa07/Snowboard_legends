@@ -2,18 +2,19 @@ class_name CarveTrail
 extends MeshInstance3D
 ## Double carving trail (two board edges) laid on the snow, fading with age. Pooled ring buffer of points.
 
-const MAX_POINTS := 70
-const SPACING := 0.6
+const MAX_POINTS := 60
+const SPACING := 0.9
 const LIFETIME := 3.5
 const HALF_GAP := 0.10
 const WIDTH := 0.085
 
 var rider: RiderController
 var _pts: Array[Dictionary] = []   ## {p: Vector3, r: Vector3, n: Vector3, t: float, on: bool}
-var _im: ImmediateMesh
+var _im: ArrayMesh
+var _wait := 0.0
 
 func _ready() -> void:
-	_im = ImmediateMesh.new()
+	_im = ArrayMesh.new()
 	mesh = _im
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var m := StandardMaterial3D.new()
@@ -51,21 +52,43 @@ func _process(delta: float) -> void:
 		_pts.append({"p": here, "r": r, "n": rider.ground_n, "t": 0.0, "on": on})
 		if _pts.size() > MAX_POINTS:
 			_pts.pop_front()
+	# geometry is refreshed 30x/s for the player and 12x/s for rivals (every frame cost several ms on phones)
+	_wait -= delta
+	if _wait <= 0.0:
+		_wait = 1.0 / 30.0 if rider.is_human else 1.0 / 12.0
+		_rebuild()
+
+func warm(on: bool) -> void:
+	## Loading screen: draws a stub trail once so its material is ready before the first real carve.
+	set_process(not on)
+	_pts.clear()
+	if on:
+		for i in 2:
+			_pts.append({"p": rider.global_position + Vector3(0, 0.05, i), "r": Vector3.RIGHT, "n": Vector3.UP, "t": 0.0, "on": true})
 	_rebuild()
 
 func _rebuild() -> void:
 	_im.clear_surfaces()
-	if _pts.size() < 2:
+	var n := _pts.size()
+	if n < 2:
 		return
-	var tint := Color(0.95, 0.97, 1.0) if rider.surface != "ice" else Color(0.9, 0.97, 1.0)
-	for side in [-1.0, 1.0]:
-		_im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
-		for p in _pts:
-			var a := 0.0 if not p.on else clampf(1.0 - p.t / LIFETIME, 0.0, 1.0) * 0.5
-			var c := Color(tint.r, tint.g, tint.b, a)
-			var center: Vector3 = p.p + p.r * HALF_GAP * side
-			_im.surface_set_color(c); _im.surface_set_normal(p.n); _im.surface_set_uv(Vector2(0, 0))
-			_im.surface_add_vertex(center - p.r * WIDTH)
-			_im.surface_set_color(c); _im.surface_set_normal(p.n); _im.surface_set_uv(Vector2(1, 0))
-			_im.surface_add_vertex(center + p.r * WIDTH)
-		_im.surface_end()
+	var v := PackedVector3Array(); var nr := PackedVector3Array(); var uv := PackedVector2Array(); var col := PackedColorArray()
+	v.resize(n * 4); nr.resize(n * 4); uv.resize(n * 4); col.resize(n * 4)
+	var idx := PackedInt32Array(); idx.resize((n - 1) * 12)
+	var w := 0
+	for i in n:
+		var p: Dictionary = _pts[i]
+		var c := Color(0.95, 0.97, 1.0, (1.0 - float(p.t) / LIFETIME) * 0.5 if p.on else 0.0)
+		var o := i * 4
+		for k in 4:
+			var side := -HALF_GAP if k < 2 else HALF_GAP
+			var e := -WIDTH if k % 2 == 0 else WIDTH
+			v[o + k] = p.p + p.r * (side + e)
+			nr[o + k] = p.n; col[o + k] = c; uv[o + k] = Vector2(k % 2, 0)
+		if i < n - 1:
+			for q in [o, o + 2]:
+				idx[w] = q; idx[w + 1] = q + 1; idx[w + 2] = q + 4; idx[w + 3] = q + 1; idx[w + 4] = q + 5; idx[w + 5] = q + 4
+				w += 6
+	var arr := []; arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v; arr[Mesh.ARRAY_NORMAL] = nr; arr[Mesh.ARRAY_TEX_UV] = uv; arr[Mesh.ARRAY_COLOR] = col; arr[Mesh.ARRAY_INDEX] = idx
+	_im.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)

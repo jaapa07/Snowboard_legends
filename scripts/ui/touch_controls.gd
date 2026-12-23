@@ -190,76 +190,85 @@ func _draw_tips() -> void:
 	draw_rect(Rect2(c - Vector2(w * 0.5, 34 * u), Vector2(w, 60 * u)), Color(0.04, 0.07, 0.2, 0.8 * a))
 	draw_string(_font, c + Vector2(-w * 0.5, 10 * u), txt, HORIZONTAL_ALIGNMENT_CENTER, w, fs, Color(1, 0.95, 0.6, a))
 
+var _redraw_t := 0.0
+
 func _process(_delta: float) -> void:
 	_tips_tick(_delta)
 	if tilt_steering:
 		var a := Input.get_accelerometer()   # landscape: lateral tilt reads on Y
 		var x := clampf(a.y / 4.0, -1.0, 1.0)
 		state.steer = 0.0 if absf(x) < 0.1 else x
-	queue_redraw()
+	# touches redraw at once (_input); the rest (rings, tips, item names) is fine at 12 Hz
+	_redraw_t -= _delta
+	if _redraw_t <= 0.0 or (rider and rider.jump_charge > 0.0):
+		_redraw_t = 1.0 / 12.0
+		queue_redraw()
+
+func _held(b: Dictionary) -> StringName:
+	if rider and String(b.id) == "off":
+		return rider.offense_item
+	if rider and String(b.id) == "util":
+		return rider.utility_item
+	return &""
+
+func _text(at: Vector2, txt: String, w: float, fs: int, outline: int, col: Color) -> void:
+	draw_string_outline(_font, at, txt, HORIZONTAL_ALIGNMENT_CENTER, w, fs, outline, Color(0.05, 0.08, 0.2, 0.8 * col.a))
+	draw_string(_font, at, txt, HORIZONTAL_ALIGNMENT_CENTER, w, fs, col)
 
 func _draw() -> void:
-	_draw_tips()
 	var u := clampf(get_viewport_rect().size.y / 900.0, 0.6, 1.6)
-	# thumb-stick
-	if _stick_touch >= 0:
-		draw_circle(_stick_origin, STICK_R, Color(1, 1, 1, 0.12))
-		draw_arc(_stick_origin, STICK_R, 0, TAU, 48, Color(1, 1, 1, 0.5), 3.0)
-		var k := (_stick_pos - _stick_origin).limit_length(STICK_R)
-		draw_circle(_stick_origin + k, 46 * u, Color(1, 1, 1, 0.45))
-	else:
-		var hint := Vector2(_safe.position.x + 200 * u, _safe.end.y - 180 * u)
-		draw_circle(hint, STICK_R, Color(0.04, 0.07, 0.18, 0.12))
-		draw_arc(hint, STICK_R, 0, TAU, 48, Color(1, 1, 1, 0.45), 3.0)
-		draw_string(_font, hint + Vector2(-70, 8) * u, "◀  ▶" if not tilt_steering else "▲ / ▼", HORIZONTAL_ALIGNMENT_CENTER, 140 * u, int(28 * u), Color(1, 1, 1, 0.35))
-		var cap := ("DIREÇÃO" if not tilt_steering else "↑ AGACHAR  ↓ FREAR") if Game.lang() != "en" else ("STEER" if not tilt_steering else "↑ TUCK  ↓ BRAKE")
-		draw_string_outline(_font, hint + Vector2(-140, STICK_R + 34) * u, cap, HORIZONTAL_ALIGNMENT_CENTER, 280 * u, int(22 * u), 6, Color(0.05, 0.08, 0.2, 0.7))
-		draw_string(_font, hint + Vector2(-140, STICK_R + 34) * u, cap, HORIZONTAL_ALIGNMENT_CENTER, 280 * u, int(22 * u), Color(1, 1, 1, 0.85))
-	var t_ms := Time.get_ticks_msec() * 0.001
 	var pt := Game.lang() != "en"
+	var hint := Vector2(_safe.position.x + 200 * u, _safe.end.y - 180 * u)
+	var pulse := sin(Time.get_ticks_msec() * 0.006) * 4.0
+	# 1) every disc and ring (shared texture: one batch)
+	if _stick_touch >= 0:
+		UiShapes.disc(self, _stick_origin, STICK_R, Color(1, 1, 1, 0.12))
+		UiShapes.ring(self, _stick_origin, STICK_R, Color(1, 1, 1, 0.5))
+		UiShapes.disc(self, _stick_origin + (_stick_pos - _stick_origin).limit_length(STICK_R), 46 * u, Color(1, 1, 1, 0.45))
+	else:
+		UiShapes.disc(self, hint, STICK_R, Color(0.04, 0.07, 0.18, 0.12))
+		UiShapes.ring(self, hint, STICK_R, Color(1, 1, 1, 0.45))
 	for b in _buttons:
 		var pressed := int(b.touch) >= 0
 		var col: Color = b.col
-		var tex: Texture2D = null
-		var held_id: StringName = &""
-		if rider and String(b.id) == "off":
-			held_id = rider.offense_item
-		elif rider and String(b.id) == "util":
-			held_id = rider.utility_item
-		if held_id != &"":
-			tex = Registry.item_texture(held_id)
 		var is_item := String(b.id) == "off" or String(b.id) == "util"
-		var empty := is_item and held_id == &""
+		var empty := is_item and _held(b) == &""
+		var r := float(b.r) * (1.08 if pressed else 1.0)
 		# dark backing so the buttons read on bright snow; empty power slots are dimmed
-		draw_circle(b.c, b.r, Color(0.04, 0.07, 0.18, 0.25 if empty else 0.45))
-		draw_circle(b.c, b.r, Color(col.r, col.g, col.b, 0.7 if pressed else (0.15 if empty else 0.42)))
-		draw_arc(b.c, b.r, 0, TAU, 40, Color(1, 1, 1, 0.9 if pressed else (0.3 if empty else 0.75)), 4.0)
-		if is_item and not empty:
-			# a power is ready: pulsing gold ring + its name under the button
-			var pr := float(b.r) + 6.0 + sin(t_ms * 6.0) * 4.0
-			draw_arc(b.c, pr, 0, TAU, 48, Color(1, 0.85, 0.25, 0.95), 5.0)
-			var d := Registry.item(held_id)
-			if d:
-				var nm := (d.display_name if pt else d.display_name_en).to_upper()
-				var fsn := int(float(b.r) * 0.3)
-				draw_string_outline(_font, b.c + Vector2(-b.r * 1.6, float(b.r) + fsn * 1.6), nm, HORIZONTAL_ALIGNMENT_CENTER, b.r * 3.2, fsn, 6, Color(0.05, 0.08, 0.2, 0.9))
-				draw_string(_font, b.c + Vector2(-b.r * 1.6, float(b.r) + fsn * 1.6), nm, HORIZONTAL_ALIGNMENT_CENTER, b.r * 3.2, fsn, Color(1, 0.92, 0.5))
-		elif String(b.get("sub", "")) != "":
-			var fss := int(float(b.r) * 0.27)
-			var sub := String(b.sub)
-			draw_string_outline(_font, b.c + Vector2(-b.r * 1.5, float(b.r) + fss * 1.5), sub, HORIZONTAL_ALIGNMENT_CENTER, b.r * 3.0, fss, 5, Color(0.05, 0.08, 0.2, 0.8))
-			draw_string(_font, b.c + Vector2(-b.r * 1.5, float(b.r) + fss * 1.5), sub, HORIZONTAL_ALIGNMENT_CENTER, b.r * 3.0, fss, Color(1, 1, 1, 0.85))
-		if tex:
+		UiShapes.disc(self, b.c, r, Color(0.04, 0.07, 0.18, 0.25 if empty else 0.45))
+		UiShapes.disc(self, b.c, r, Color(col.r, col.g, col.b, 0.75 if pressed else (0.15 if empty else 0.42)))
+		UiShapes.ring(self, b.c, r, Color(1, 1, 1, 0.95 if pressed else (0.3 if empty else 0.75)))
+		if is_item and not empty:   # a power is ready: pulsing gold ring
+			UiShapes.ring(self, b.c, r + 8.0 + pulse, Color(1, 0.85, 0.25, 0.95))
+	# 2) item icons
+	for b in _buttons:
+		var id := _held(b)
+		if id != &"":
 			var s := float(b.r) * 1.3
-			draw_texture_rect(tex, Rect2(b.c - Vector2(s, s) * 0.5, Vector2(s, s)), false)
-		elif String(b.label) != "":
-			var ln := String(b.label).length()
-			var fs := int(float(b.r) * (0.8 if ln <= 2 else 0.42 if ln <= 5 else 0.3))
-			var lab := String(b.label)
-			var la := 0.95
-			if (String(b.id) == "off" or String(b.id) == "util"):
-				la = 0.45   # empty power slot
-			draw_string_outline(_font, b.c + Vector2(-b.r, fs * 0.36), lab, HORIZONTAL_ALIGNMENT_CENTER, b.r * 2.0, fs, 6, Color(0.05, 0.08, 0.2, 0.7 * la))
-			draw_string(_font, b.c + Vector2(-b.r, fs * 0.36), lab, HORIZONTAL_ALIGNMENT_CENTER, b.r * 2.0, fs, Color(1, 1, 1, la))
+			var tex := Registry.item_texture(id)
+			if tex:
+				draw_texture_rect(tex, Rect2(b.c - Vector2(s, s) * 0.5, Vector2(s, s)), false)
+	# 3) text
+	if _stick_touch < 0:
+		draw_string(_font, hint + Vector2(-70, 8) * u, "◀  ▶" if not tilt_steering else "▲ / ▼", HORIZONTAL_ALIGNMENT_CENTER, 140 * u, int(28 * u), Color(1, 1, 1, 0.35))
+		var cap := ("DIREÇÃO" if not tilt_steering else "↑ AGACHAR  ↓ FREAR") if pt else ("STEER" if not tilt_steering else "↑ TUCK  ↓ BRAKE")
+		_text(hint + Vector2(-140, STICK_R + 34) * u, cap, 280 * u, int(22 * u), 6, Color(1, 1, 1, 0.85))
+	for b in _buttons:
+		var id := _held(b)
+		var r := float(b.r)
+		if id != &"":
+			var d := Registry.item(id)
+			if d:
+				var fsn := int(r * 0.3)
+				_text(b.c + Vector2(-r * 1.6, r + fsn * 1.6), (d.display_name if pt else d.display_name_en).to_upper(), r * 3.2, fsn, 6, Color(1, 0.92, 0.5))
+			continue
+		if String(b.get("sub", "")) != "":
+			var fss := int(r * 0.27)
+			_text(b.c + Vector2(-r * 1.5, r + fss * 1.5), String(b.sub), r * 3.0, fss, 5, Color(1, 1, 1, 0.85))
+		var lab := String(b.label)
+		if lab != "":
+			var fs := int(r * (0.8 if lab.length() <= 2 else 0.42 if lab.length() <= 5 else 0.3))
+			_text(b.c + Vector2(-r, fs * 0.36), lab, r * 2.0, fs, 6, Color(1, 1, 1, 0.45 if String(b.id) in ["off", "util"] else 0.95))
 		if String(b.id) == "jump" and rider and rider.jump_charge > 0.0:
-			draw_arc(b.c, float(b.r) + 8, -PI / 2, -PI / 2 + TAU * clampf(rider.jump_charge / rider.tuning.jump_charge_max, 0, 1), 40, Color(1, 0.9, 0.3), 7.0)
+			draw_arc(b.c, r + 8, -PI / 2, -PI / 2 + TAU * clampf(rider.jump_charge / rider.tuning.jump_charge_max, 0, 1), 32, Color(1, 0.9, 0.3), 7.0)
+	_draw_tips()

@@ -349,7 +349,8 @@ func incoming_for(r: RiderController) -> bool:
 			return true
 	return false
 
-func _burst(p: Vector3) -> void:
+func _burst(p: Vector3, silent: bool = false) -> void:
 	var fx := ImpactBurst.new()
+	fx.silent = silent
 	fx.position = p
 	add_child(fx)

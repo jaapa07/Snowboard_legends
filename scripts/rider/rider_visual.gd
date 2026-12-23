@@ -70,8 +70,9 @@ func setup(r: RiderController) -> void:
 	blob.mesh = bp; blob.top_level = true
 	blob.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(blob)
-	_wind_player = _loop_player("wind_loop", -14.0)
-	_carve_player = _loop_player("carve_loop", -10.0)
+	if r.is_human or not Game.perf_low():   # phones: only the player's own wind and board are heard as loops
+		_wind_player = _loop_player("wind_loop", -14.0)
+		_carve_player = _loop_player("carve_loop", -10.0)
 	play("idle")
 
 func _loop_player(sfx: String, db: float) -> AudioStreamPlayer3D:
@@ -194,7 +195,11 @@ func oneshot(name_: String, dur: float) -> void:
 	_cur = ""
 	play(name_, 0.08)
 
+var hold := false   ## loading screen: effects are being warmed up, leave them alone
+
 func tick(delta: float) -> void:
+	if hold:
+		return
 	var r := rider
 	var cmd := r.last_cmd
 	# orientation: yaw, ground alignment, carving lean

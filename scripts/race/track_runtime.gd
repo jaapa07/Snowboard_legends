@@ -133,6 +133,19 @@ func project(p: Vector3, hint: int = -1) -> Dictionary:
 		hi = mini(pos.size() - 1, hint + 30)
 	var step := 1 if hint >= 0 else 4
 	var i := lo
+	if hint >= 0:   # normal tick: walk downhill from the last sample; the wide window is only for jumps/respawns
+		best = clampi(hint, lo, hi)
+		best_d = Vector2(p.x - pos[best].x, p.z - pos[best].z).length_squared()
+		for dir in [1, -1]:
+			var j: int = best + dir
+			while j >= lo and j <= hi:
+				var dj := Vector2(p.x - pos[j].x, p.z - pos[j].z).length_squared()
+				if dj >= best_d:
+					break
+				best_d = dj; best = j
+				j += dir
+		if best_d < 900.0 and best > lo and best < hi:
+			i = hi + 1   # found: skip the full scan
 	while i <= hi:
 		var d := Vector2(p.x - pos[i].x, p.z - pos[i].z).length_squared()
 		if d < best_d:
@@ -229,6 +242,10 @@ func material(key: String, original: Material = null) -> StandardMaterial3D:
 			m.albedo_color = Color(o.albedo_color.r * 1.35, o.albedo_color.g * 1.35, o.albedo_color.b * 1.35, o.albedo_color.a)
 			if o.metallic > 0.3:
 				m.metallic = o.metallic
+	if quality == 0 and Game.perf_low():
+		m.roughness_texture = null; m.roughness = 0.85
+		if m.uv1_triplanar:   # three samples per map: keep only the colour
+			m.normal_enabled = false; m.normal_texture = null
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	m.resource_name = key
 	_mats[key] = m
@@ -342,7 +359,7 @@ func _compat_light(e: Environment, theme: String) -> void:
 	var amb := Color(0.66, 0.76, 0.96); var amb_e := 0.66
 	var sun_e := 0.78; var sun_c := Color(1.0, 0.94, 0.82)
 	match theme:
-		"night": amb = Color(0.66, 0.74, 0.98); amb_e = 0.62; sun_e = 0.34; sun_c = Color(0.80, 0.88, 1.0)
+		"night": amb = Color(0.76, 0.80, 0.94); amb_e = 0.56; sun_e = 0.40; sun_c = Color(0.92, 0.94, 1.0)
 		"volcano": amb = Color(0.60, 0.60, 0.74); amb_e = 0.66; sun_e = 0.56; sun_c = Color(1.0, 0.80, 0.62)
 		"storm": amb = Color(0.66, 0.75, 0.90); amb_e = 0.72; sun_e = 0.42; sun_c = Color(0.95, 0.97, 1.0)
 		"sky": amb = Color(0.72, 0.72, 0.94); amb_e = 0.68; sun_e = 0.70; sun_c = Color(1.0, 0.91, 0.82)
@@ -350,7 +367,7 @@ func _compat_light(e: Environment, theme: String) -> void:
 		"forest": amb = Color(0.58, 0.72, 0.88)
 	e.ambient_light_color = amb; e.ambient_light_energy = amb_e
 	sun.light_energy = sun_e; sun.light_color = sun_c
-	e.adjustment_saturation = 1.08; e.adjustment_contrast = 1.05
+	e.adjustment_saturation = 1.08 if theme != "night" else 0.92; e.adjustment_contrast = 1.05
 	e.glow_enabled = false
 	e.fog_aerial_perspective = 0.35
 
@@ -409,11 +426,7 @@ func _drift_clouds(delta: float) -> void:
 	if _clouds == null:
 		return
 	_cloud_t += delta
-	var mm := _clouds.multimesh
-	var drift := Vector3(1.6, 0, 0.6) * _cloud_t   # slow wind drift
-	for i in _cloud_base.size():
-		var t := _cloud_base[i]
-		mm.set_instance_transform(i, Transform3D(t.basis, t.origin + drift))
+	_clouds.position = Vector3(1.6, 0, 0.6) * _cloud_t   # slow wind drift
 
 var _cloud_t := 0.0
 
@@ -500,6 +513,9 @@ func _build_props() -> void:
 	var light: bool = Game.perf_low() and quality == 0
 	if light:
 		veg_scale = 0.4
+	if light:
+		_build_props_merged(groups, veg_scale)
+		groups = {}
 	for k in groups:
 		var mesh := Registry.mesh_of(PROPS_GLB, k)
 		if mesh == null:
@@ -524,7 +540,7 @@ func _build_props() -> void:
 	if quality == 0:
 		_build_contact_shadows(veg_scale)
 	_build_poles()
-	if String(data.theme) == "night" or String(data.theme) == "station":
+	if (String(data.theme) == "night" or String(data.theme) == "station") and not light:
 		var n := 0
 		for pr in data.props:
 			if String(pr.kind).begins_with("lantern") and n < (14 if quality >= 1 else (3 if light else 6)):
@@ -651,28 +667,72 @@ func _build_lift() -> void:
 	# the cable runs over the tower heads (a single straight span cut through terrain and the course)
 	for side in [-2.6, 2.6]:
 		var off: Vector3 = (lift_top - lift_bottom).cross(Vector3.UP).normalized() * side
-		for k in _cable_pts.size() - 1:
-			_cable(_cable_pts[k] + off, _cable_pts[k + 1] + off)
+		_cable(off)
 	for i in 10:
 		var c := Registry.prop_mesh(PROPS_GLB, "lift_cabin_%d" % (i % 4))
 		add_child(c)
 		cabins.append(c)
 
-func _cable(a: Vector3, b: Vector3) -> void:
-	var mi := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = 0.05; cm.bottom_radius = 0.05; cm.height = a.distance_to(b); cm.radial_segments = 6
-	var m := StandardMaterial3D.new(); m.albedo_color = Color(0.15, 0.16, 0.18); m.metallic = 0.6; m.roughness = 0.4
-	cm.material = m
-	mi.mesh = cm
+func _cable(off: Vector3) -> void:
+	## One tube mesh for the whole rope (one mesh per 12 m span used to cost over 100 GPU calls per frame).
+	const R := 0.05; const K := 4
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in _cable_pts.size():
+		var d := (_cable_pts[mini(i + 1, _cable_pts.size() - 1)] - _cable_pts[maxi(i - 1, 0)]).normalized()
+		var x := d.cross(Vector3.UP).normalized(); var y := x.cross(d).normalized()
+		for k in K:
+			var n := x * cos(TAU * k / K) + y * sin(TAU * k / K)
+			st.set_normal(n); st.add_vertex(_cable_pts[i] + off + n * R)
+	for i in _cable_pts.size() - 1:
+		for k in K:
+			var p := i * K + k; var q := i * K + (k + 1) % K
+			for v in [p, q, p + K, q, q + K, p + K]:
+				st.add_index(v)
+	var m := StandardMaterial3D.new(); m.albedo_color = Color(0.15, 0.16, 0.18); m.roughness = 0.5
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	st.set_material(m)
+	var mi := MeshInstance3D.new(); mi.name = "Cable"; mi.mesh = st.commit()
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
-	mi.global_position = (a + b) * 0.5
-	var y := (b - a).normalized()
-	var x := y.cross(Vector3.FORWARD).normalized()
-	if x.length() < 0.1:
-		x = Vector3.RIGHT
-	var z := x.cross(y).normalized()
-	mi.global_basis = Basis(x, y, z)
+
+func _build_props_merged(groups: Dictionary, veg_scale: float) -> void:
+	## Phones: all scenery of a 70 m cell becomes one mesh per material, so a view costs a handful of GPU calls and
+	## whatever is behind the camera or far away is skipped entirely.
+	const CELL := 70.0
+	var cells: Dictionary = {}   # Vector2i -> {material: SurfaceTool}
+	var plain: Material = null   # colours live in the vertices: matte/gloss/metal can share one material here
+	for k in groups:
+		var mesh := Registry.mesh_of(PROPS_GLB, k)
+		if mesh == null:
+			continue
+		var list: Array = groups[k]
+		var is_tree := String(k).begins_with("tree") or String(k).begins_with("bush")
+		for i in (list.size() if not is_tree else int(ceil(list.size() * veg_scale))):
+			var pr: Dictionary = list[i]
+			var p := _v(pr.pos)
+			var t := Transform3D(Basis(Vector3.UP, float(pr.yaw)).scaled(Vector3.ONE * float(pr.scale)), p)
+			var c := Vector2i(floori(p.x / CELL), floori(p.z / CELL))
+			if not cells.has(c):
+				cells[c] = {}
+			for si in mesh.get_surface_count():
+				var m := mesh.surface_get_material(si)
+				if m and (m.resource_name.ends_with("_matte") or m.resource_name.ends_with("_gloss") or m.resource_name.ends_with("_metal")):
+					if plain == null and m.resource_name.ends_with("_matte"):
+						plain = m
+					if plain:
+						m = plain
+				if not cells[c].has(m):
+					var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); st.set_material(m)
+					cells[c][m] = st
+				(cells[c][m] as SurfaceTool).append_from(mesh, si, t)
+	for c in cells:
+		var out := ArrayMesh.new()
+		for m in cells[c]:
+			(cells[c][m] as SurfaceTool).commit(out)
+		var mi := MeshInstance3D.new(); mi.name = "Scenery_%d_%d" % [c.x, c.y]; mi.mesh = out
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.visibility_range_end = 280.0
+		add_child(mi)
 
 const CABLE_CLEARANCE := 9.0   ## metres of air between the cable and any part of the course below it
 
@@ -717,11 +777,9 @@ func cable_point(t: float, up_side: bool) -> Vector3:
 		_build_cable_path()
 	var off := (lift_top - lift_bottom).cross(Vector3.UP).normalized() * (2.6 if up_side else -2.6)
 	var u := clampf(t if up_side else 1.0 - t, 0.0, 1.0) * _cable_len[_cable_len.size() - 1]
-	for k in range(1, _cable_pts.size()):
-		if u <= _cable_len[k] or k == _cable_pts.size() - 1:
-			var seg := maxf(0.001, _cable_len[k] - _cable_len[k - 1])
-			return _cable_pts[k - 1].lerp(_cable_pts[k], clampf((u - _cable_len[k - 1]) / seg, 0.0, 1.0)) + off
-	return lift_top + off
+	var k := clampi(_cable_len.bsearch(u), 1, _cable_pts.size() - 1)
+	var seg := maxf(0.001, _cable_len[k] - _cable_len[k - 1])
+	return _cable_pts[k - 1].lerp(_cable_pts[k], clampf((u - _cable_len[k - 1]) / seg, 0.0, 1.0)) + off
 
 func _build_gates() -> void:
 	for s in [30.0, finish_s]:
@@ -743,9 +801,7 @@ func _process(delta: float) -> void:
 		var t := fmod(_cabin_t + float(i) / cabins.size(), 1.0)
 		var up := t < 0.5
 		var tt := t * 2.0 if up else (t - 0.5) * 2.0
-		cabins[i].global_position = cable_point(tt, up)
-		if not up:
-			cabins[i].global_position = cable_point(tt, false)
+		cabins[i].position = cable_point(tt, up)
 	_update_coins(delta)
 	for st in stations:
 		if st.cooldown > 0.0:
@@ -785,8 +841,14 @@ func _update_coins(delta: float) -> void:
 	var mm := coin_mm.multimesh
 	for i in coins.size():
 		var c: Dictionary = coins[i]
+		if focus_s >= 0.0 and _coins_ready and (c.s < focus_s - 25.0 or c.s > focus_s + 130.0):
+			continue   # far from the only camera: leave it as it is
 		var sc := 0.0 if c.t > 0.0 else 1.2
 		mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, _coin_spin + i * 0.4).scaled(Vector3.ONE * maxf(sc, 0.001)), c.p + Vector3(0, sin(_coin_spin + i) * 0.12, 0)))
+	_coins_ready = true
+
+var focus_s := -1.0          ## descent position of the only camera (-1 = several views, animate everything)
+var _coins_ready := false
 
 func take_coins_near(p: Vector3, radius: float) -> int:
 	var n := 0

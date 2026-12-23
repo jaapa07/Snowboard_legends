@@ -103,6 +103,11 @@ func _load() -> void:
 	Audio.play_music(music)
 	phase = Phase.COUNTDOWN
 	_count_t = 3.6
+	if DisplayServer.get_name() != "headless":
+		_warming = true
+		await WarmUp.run(self, world)
+		_warming = false
+	Game.hide_cover()
 	phase_changed.emit(phase)
 
 func _spawn() -> void:
@@ -149,7 +154,7 @@ func _build_screens() -> void:
 		vp.anisotropic_filtering_level = Viewport.ANISOTROPY_4X
 		vp.scaling_3d_scale = [0.75, 0.9, 1.0][clampi(Game.quality(), 0, 2)] if n == 1 else [0.7, 0.8, 0.9][clampi(Game.quality(), 0, 2)]
 		if Game.perf_low() and Game.quality() == 0:
-			vp.scaling_3d_scale = 0.6 if n == 1 else 0.5   # phones / web: fewer pixels, steadier frame rate
+			vp.scaling_3d_scale = 0.8 if n == 1 else 0.6   # phones / web: fewer pixels, steadier frame rate
 			vp.use_debanding = false
 			vp.anisotropic_filtering_level = Viewport.ANISOTROPY_DISABLED
 		vp.audio_listener_enable_3d = i == 0
@@ -207,7 +212,11 @@ func _relayout() -> void:
 		_layout(cs[i], i, cs.size())
 
 # ---------------------------------------------------------------- main loop
+var _warming := false     ## loading cover is up: the countdown has not started
+
 func _physics_process(delta: float) -> void:
+	if _warming:
+		return
 	match phase:
 		Phase.COUNTDOWN:
 			_count_t -= delta
@@ -265,6 +274,7 @@ func _race_tick(delta: float) -> void:
 	_rank_t += delta
 	if _rank_t >= 0.1:
 		_rank_t = 0.0
+		track.focus_s = cameras[0].target.s if cameras.size() == 1 else -1.0
 		_rank()
 	if mode == Game.Mode.TIME_TRIAL:
 		_ghost_tick(delta)

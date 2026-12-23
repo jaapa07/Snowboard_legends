@@ -39,22 +39,21 @@
 			}
 		},
 		{
-			"best": 42.2666666666656,
+			"best": 35.6333333333326,
 			"completed": 2,
 			"cp_skips": 0,
 			"fails": [],
 			"laps": 1,
 			"max_stall": 0.383333333333333,
-			"median": 44.3833333333321,
+			"median": 37.1833333333325,
 			"nan": 0,
 			"races": 2,
 			"resets": 0,
 			"riders_finished": 8,
 			"riders_total": 8,
-			"track": "estacao_abandonada",
+			"track": "vale_pinheiros",
 			"wins": {
-				"boro": 1,
-				"niko": 1
+				"yuki": 2
 			}
 		}
 	],
@@ -66,15 +65,15 @@
 		"--ai-laps",
 		"1",
 		"--tracks",
-		"pico_vulcanico,tempestade_polar,estacao_abandonada",
+		"pico_vulcanico,tempestade_polar,vale_pinheiros",
 		"--report",
-		"/tmp/claude-0/-home-user/ce98d5cb-6994-5694-a972-3002af04836a/scratchpad/ai3.json"
+		"res://docs/test_reports/ai_v2_3.json"
 	],
 	"engine": "4.4.1-stable (official)",
 	"failed": 0,
 	"failures": [],
 	"passed": 12,
-	"seconds": 44.5,
+	"seconds": 31.9,
 	"sections": {
 		"ai: automated races": {
 			"fail": 0,
