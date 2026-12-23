@@ -4,7 +4,7 @@
 // Incrementing CACHE_VERSION will kick off the install event and force
 // previously cached resources to be updated from the network.
 /** @type {string} */
-const CACHE_VERSION = '1797976682|6562163';
+const CACHE_VERSION = '1797987569|6846412';
 /** @type {string} */
 const CACHE_PREFIX = 'Snowboard Legend-sw-cache-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
