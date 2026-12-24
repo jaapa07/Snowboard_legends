@@ -1,11 +1,11 @@
-"""Prepare one generated shape: clean, stand on z=0, scale to the game's height, landmarks, clay views to be painted.
-usage: views.py <rid> <shape.npz> <concept.png> <height m>  ->  work/<rid>/{hi.npz,marks.json,clay_*.png,concept.png}"""
-import sys, os, json; from marks import *; from PIL import Image
+"""Prepare one generated shape: clean, stand on z=0, scale by the height of the neck (hats and ears vary), landmarks, clay views to be painted.
+usage: views.py <rid> <shape.npz> <concept.png> <size, 1 = Niko>  ->  work/<rid>/{hi.npz,marks.json,clay_*.png,concept.png}"""
+import sys, os, json; from marks import *; import fix_shape; from PIL import Image
 rid, src, con, tall = sys.argv[1], sys.argv[2], sys.argv[3], float(sys.argv[4]); D = "work/%s/" % rid; os.makedirs(D, exist_ok=True)
 v, f = load(src); v = np.stack([v[:, 0], -v[:, 2], v[:, 1]], 1); v, f, parts = biggest(v, f)
 v[:, 2] -= v[:, 2].min(); M0, _, _ = marks(v, f); hd = [M0["sole.L"], M0["sole.R"]]
-v[:, 0] -= (M0["armpit"]["L"][0] + M0["armpit"]["R"][0]) / 2; v[:, 1] -= M0["hip"][1]; v *= tall / M0["head_top"]
-M, _, _ = marks(v, f); np.savez_compressed(D + "hi.npz", v=v.astype(np.float32), f=f.astype(np.int32)); h = v[:, 2].max()
+v[:, 0] -= (M0["armpit"]["L"][0] + M0["armpit"]["R"][0]) / 2; v[:, 1] -= M0["hip"][1]; v *= tall * 1.1215 / M0["neck_z"]
+v, f = fix_shape.fix(rid, v, f); M, _, _ = marks(v, f); np.savez_compressed(D + "hi.npz", v=v.astype(np.float32), f=f.astype(np.int32)); h = v[:, 2].max()
 W, H = 640, 864; ppm = min(H / (1.05 * h), W / (1.04 * 2 * np.abs(v[:, 0]).max())); cam = dict(w=W, h=H, ppm=ppm, c=[0, 0, h / 2])
 vn = vnormals(v, f)
 im, _ = clay(v, f, Shot("front", W, H, ppm, cam["c"]), vn); Image.fromarray(im).save(D + "clay_front.png")

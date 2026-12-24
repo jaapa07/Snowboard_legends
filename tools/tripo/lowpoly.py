@@ -18,10 +18,17 @@ def ring_cut(v, f, src, dst):
 def segment(v, f, M):
     h = M["h"]; seg = np.zeros(len(v), np.int8); x, y, z = v.T; arm = 0.9 * min(abs(M["armpit"]["L"][0]), abs(M["armpit"]["R"][0])); core = np.abs(x) < arm * 1.02
     hz = M["neck_z"]; seg[ring_cut(v, f, z > hz + 0.13 * h, (z < M["shoulder.L"][2] + 0.0 * h))] = 1
-    for sd, n, a, b in ((1, "L", 2, 4), (-1, "R", 3, 5)):
+    for sd, n, a in ((1, "L", 2), (-1, "R", 3)):
         sh, el, wr, tip = (np.array(M[k + n]) for k in ("shoulder.", "elbow.", "wrist.", "tip.")); d = tip - sh; L = np.linalg.norm(d); d /= L; t = (v - sh) @ d / L; near = (x * sd > arm * 1.15) & (np.linalg.norm(v - sh - np.outer(t * L, d), axis=1) < 0.115 * h) & (seg != 1); tw = (wr - sh) @ d / L
-        k = ring_cut(v, f, near & (t > tw + 0.16), ~(near & (t > tw - 0.10))); seg[k & near] = a
-        lz = M["ankle." + n][2]; kz = M["knee." + n][2]; foot = (x * sd > 0) & (z < kz - 0.02 * h); k = ring_cut(v, f, foot & (z < lz + 0.02 * h), ~foot); seg[k & foot] = b
+        k = ring_cut(v, f, near & (t > tw + 0.07), ~(near & (t > tw - 0.10))); seg[k & near] = a
+    boot = {}; roof = {n: M["knee." + n][2] - 0.02 * h for n in "LR"}
+    for turn in (0, 1):                                             # both boots end at about the same height: the higher one is cut again below the other's top
+        for sd, n in ((1, "L"), (-1, "R")):
+            foot = (x * sd > 0) & (z < roof[n]); boot[n] = ring_cut(v, f, foot & (z < M["ankle." + n][2] + 0.02 * h), ~foot) & foot
+        top = {n: z[boot[n]].max() for n in "LR"}; low = min(top.values())
+        if max(top.values()) - low < 0.025 * h: break
+        roof = {n: max(low + 0.02 * h, M["ankle." + n][2] + 0.035 * h) if top[n] > low else roof[n] for n in "LR"}
+    seg[boot["L"]] = 4; seg[boot["R"]] = 5
     return seg
 if __name__ == "__main__":
     rid = sys.argv[1]; tris = int(sys.argv[2]) if len(sys.argv) > 2 else 10000; D = "work/%s/" % rid

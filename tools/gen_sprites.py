@@ -180,7 +180,7 @@ def logo():
         d.text((420 + dx, 310 + dy), "LEGENDS 3D", font=f2, fill=col, stroke_width=8 if dx == 0 else 0, stroke_fill=(255, 255, 255, 255))
     im.save(os.path.join(UI, "logo.png"))
     ic = im.crop((60, 30, 720, 390)).resize((256, 140))
-    icon = Image.new("RGBA", (256, 256), (20, 50, 130, 255)); icon.paste(ic, (0, 58), ic); icon.save(os.path.join(UI, "icon.png"))
+    # icon.png (window and browser tab) comes from tools/gen_app_icons.py
 
 
 if __name__ == "__main__":

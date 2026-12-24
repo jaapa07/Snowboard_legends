@@ -1,7 +1,9 @@
 class_name ChaseCamera
 extends Camera3D
-## Chase camera: behind/above (4.3-5.7 m), FOV 62-80 by speed, exponential smoothing, lookahead,
+## Chase camera: behind/above (about 5 m standing, 6.5 m at full speed; the spec allows 5-8), FOV 62-80 by speed, exponential smoothing, lookahead,
 ## collision ray against scenery, partial (not full) inheritance of board rotation, optional shake.
+
+const LAG_LEAD := 0.088   ## seconds; the smoothing's own delay is 1/9 s
 
 var target: RiderController
 var distance_min := 4.3
@@ -96,6 +98,9 @@ func _physics_process(delta: float) -> void:
 	var hit := space.intersect_ray(q)
 	if not hit.is_empty():
 		want = (hit.position as Vector3) + (from - want).normalized() * 0.4
+	# the smoothing alone trails v/9 behind (2.4 m at race speed, riders looked tiny on a phone): lead by most of it, the rest still shows acceleration
+	if not lift_mode:
+		want += Vector3(target.velocity.x, 0.0, target.velocity.z) * LAG_LEAD
 	_pos = _pos.lerp(want, 1.0 - exp(-delta * 9.0))
 	_look = _look.lerp(look_ahead, 1.0 - exp(-delta * 12.0))
 	var shake_off := Vector3.ZERO

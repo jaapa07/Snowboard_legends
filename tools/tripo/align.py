@@ -21,9 +21,9 @@ for sig, it in ((18, 60), (10, 60), (6, 50)):
     for _ in range(it):
         q = np.clip(ni.map_coordinates(S0, [gy + u[0] / p[1], gx + u[1] / p[0]], order=1, mode="constant", cval=-60), -40, 40); g0, g1 = np.gradient(q); d = q - S1; band = np.abs(S1) < 14; den = g0 * g0 + g1 * g1 + 0.15; st = np.stack([-(d * g0 / den) * band, -(d * g1 / den) * band]); u += np.stack([ni.gaussian_filter(k, sig) for k in st.clip(-3, 3)]) * 2.2
 q = ni.map_coordinates(S0, [gy + u[0] / p[1], gx + u[1] / p[0]], order=1, mode="constant", cval=-60) > 0; print("overlap IoU %.4f, warp max %.1f px mean %.2f" % ((q & sil).sum() / (q | sil).sum(), np.abs(u).max(), np.abs(u[:, sil]).mean()))
-S = 2 if W * 2 <= A.shape[1] * 1.3 else 1
+S = 2   # twice the camera size and smooth sampling: thin painted lines (mouth, lashes) keep clean edges
 Y, X = np.mgrid[0:H * S, 0:W * S].astype(np.float32) / S; uy, ux = (ni.map_coordinates(k, [Y, X], order=1, mode="nearest") for k in u); sy_, sx_ = (Y + uy - p[2]) / p[1], (X + ux - p[3]) / p[0]
 a = np.where(m[..., None], A, 255.0); idx = ni.distance_transform_edt(~ni.binary_erosion(m, iterations=2), return_distances=False, return_indices=True); a = A[idx[0], idx[1]]   # colours continue past the outline, no white fringe
-out = np.stack([ni.map_coordinates(a[..., k], [sy_, sx_], order=1, mode="nearest") for k in range(3)], -1); Image.fromarray(out.clip(0, 255).astype(np.uint8)).save(D + "paint_front.png")
+out = np.stack([ni.map_coordinates(a[..., k], [sy_, sx_], order=3, mode="nearest") for k in range(3)], -1); Image.fromarray(out.clip(0, 255).astype(np.uint8)).save(D + "paint_front.png")
 np.savez_compressed(D + "warp.npz", u=u, p=p); lo = np.asarray(Image.fromarray(out.clip(0, 255).astype(np.uint8)).resize((W, H), Image.LANCZOS)).astype(np.float32)
 mix = np.where(sil[..., None], lo * 0.5 + clayim * 0.5, 255); Image.fromarray(np.concatenate([np.where(sil[..., None], lo, 255), mix, clayim], 1).astype(np.uint8)).save(D + "align.png")

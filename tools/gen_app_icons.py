@@ -1,5 +1,5 @@
 """iOS / mobile app icons (opaque, as App Store requires) and launch image.
-Composes the Cycles portrait of Niko (tools/blender/render_rider.py niko <png> victory 20 portrait 900)
+Composes the portrait of Niko (tests/view_models.tscn -- --portraits <dir> --only niko --size 900, see CLAUDE.md)
 over the game's mountain emblem on a sky gradient. Usage: python3 tools/gen_app_icons.py <niko_portrait.png>"""
 import os, sys
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -31,8 +31,8 @@ def master(portrait_path):
     sh = Image.new("RGBA", p.size, (0, 0, 0, 0))
     sh.putalpha(p.getchannel("A").point(lambda a: int(a * 0.45)))
     sh = sh.filter(ImageFilter.GaussianBlur(14))
-    im.alpha_composite(sh, (100, 190))
-    im.alpha_composite(p, (82, 150))
+    im.alpha_composite(sh, (100, 176))
+    im.alpha_composite(p, (82, 164))   # shoulders end at the lower edge of the icon
     return im.convert("RGB")   # no alpha channel (App Store rule)
 
 
@@ -51,4 +51,5 @@ if __name__ == "__main__":
     for s in SIZES:
         m.resize((s, s), Image.LANCZOS).save(os.path.join(OUT, f"icon_{s}.png"))
     launch(m).save(os.path.join(OUT, "launch_2048.png"))
+    m.resize((256, 256), Image.LANCZOS).save(os.path.join(ROOT, "assets", "sprites", "ui", "icon.png"))   # window and browser tab
     print("icons", SIZES)

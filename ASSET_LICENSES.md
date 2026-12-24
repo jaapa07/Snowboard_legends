@@ -12,17 +12,20 @@ músicas, nomes, logotipos ou interface do original).
 
 | Grupo | Arquivos | Ferramenta / fonte editável |
 |---|---|---|
-| 9 pilotos rigados, 24 clips cada | `assets/models/riders/*.glb` | `tools/blender/build_riders.py` → `source_art/blend/rider_*.blend` |
+| 9 pilotos rigados, 27 clips cada | `assets/models/riders/*.glb`, `assets/textures/riders/*.png` | desenhos e formas gerados aqui, a partir de descrições próprias, com modelos abertos (FLUX.2 klein 4B e TripoSG; seção 3): `tools/tripo/` → `source_art/tripo/*.npz`; esqueleto, pesos, detalhes e animações: `tools/blender/build_riders.py`, `tripo_rider.py` → `source_art/blend/rider_*.blend` |
 | 12 pranchas | `assets/models/boards/boards.glb` | `tools/blender/build_boards.py` → `source_art/blend/boards.blend` |
 | Props, vegetação, teleférico, edifícios | `assets/models/props/props.glb` | `tools/blender/build_props.py` → `source_art/blend/props.blend` |
 | 10 itens, moeda, 2 estações | `assets/models/items/items.glb` | `tools/blender/build_props.py` → `source_art/blend/items.blend` |
-| 9 pistas + dados | `assets/models/tracks/*.glb`, `assets/data/tracks/*.json` | `tools/blender/build_tracks.py`, `tools/track_defs.py` → `source_art/blend/track_*.blend` |
-| Retratos (9) | `assets/sprites/portraits/*.png` | render Cycles: `tools/blender/render_rider.py` |
+| 9 pistas + dados, com um marco próprio cada; sombras gravadas | `assets/models/tracks/*.glb`, `assets/data/tracks/*.json`, `assets/textures/shade/*.png` | `tools/blender/build_tracks.py`, `landmarks.py`, `bake_shade.py`, `tools/track_defs.py` → `source_art/blend/track_*.blend` |
+| Público, animais, bandeirolas, balões | `assets/models/props/life.glb` | `tools/blender/build_life.py` → `source_art/blend/life.blend` |
+| Faixas e placas de patrocinadores (todas as marcas são inventadas) | `assets/textures/life/banners.png` | `tools/gen_banners.py` |
+| Retratos (9) | `assets/sprites/portraits/*.png` | fotos dos modelos do jogo: `tests/view_models.tscn -- --portraits` |
+| Fotos das pistas (9) | `assets/sprites/courses/*.jpg` | tiradas de corridas reais no jogo: `tools/gen_postcards.sh` |
 | Ícones de itens (10 + moeda), thumbnails de pranchas (12) | `assets/sprites/items/*.png`, `assets/sprites/boards/*.png` | render Cycles: `tools/blender/render_objects.py` |
-| Neve da pista (albedo + normal) | `assets/textures/snow_piste_*.png` | `tools/gen_snow.py` |
+| Neve da pista e rocha dos barrancos (albedo + normal) | `assets/textures/snow_piste_*.png`, `assets/textures/rock_face.png` | `tools/gen_snow.py`, `tools/gen_rock.py` |
 | Sprites FX, medalhas, mapas, logo, ícone, atlas + JSON | `assets/sprites/{fx,maps,ui}/*` | `tools/gen_sprites.py` |
 | Cadeados de UI | `assets/sprites/ui/lock.png`, `unlock.png` | `tools/gen_ui_icons.py` |
-| 12 músicas (loop), 37 efeitos | `assets/audio/music/*.ogg`, `assets/audio/sfx/*.wav` | `tools/gen_audio.py` — composição, arranjo e desenho de som próprios; instrumentos acústicos/elétricos e bateria tocados com amostras gravadas CC0 (seção 2; lista exata em `source_art/audio_samples/index.json`), vozes eletrônicas sintetizadas em numpy; partitura de cada música em `source_art/audio/*.json` |
+| 12 músicas (loop), 46 efeitos, 9 ambientes de pista (loop) | `assets/audio/music/*.ogg`, `assets/audio/sfx/*.wav`, `assets/audio/ambience/*.ogg` | `tools/gen_audio.py` — composição, arranjo e desenho de som próprios; instrumentos acústicos/elétricos e bateria tocados com amostras gravadas CC0 (seção 2; lista exata em `source_art/audio_samples/index.json`), vozes eletrônicas sintetizadas em numpy; partitura de cada música em `source_art/audio/*.json` |
 | Tema de UI | `assets/ui/theme.tres` | escrito à mão |
 
 Titularidade: do(a) dono(a) deste repositório. **Nenhuma licença pública foi escolhida para esse conteúdo** — essa decisão é
@@ -64,6 +67,16 @@ definidos em `tools/blender/build_riders.py`); não representa personagem de ter
 Os arquivos CC0 são baixados e convertidos por `tools/fetch_cc0.py`; URLs e MD5 dos originais ficam em `source_art/cc0/sources.json`. CC0 não exige atribuição; os créditos acima são cortesia.
 
 ## 3. Ferramentas usadas apenas na produção (não distribuídas)
+
+Modelos abertos que geraram os pilotos (rodaram neste ambiente; nenhuma imagem foi enviada a serviços externos; os pesos não acompanham o jogo nem o repositório):
+
+| Modelo | Uso | Versão | Licença |
+|---|---|---|---|
+| FLUX.2 klein 4B (Black Forest Labs) | desenho de cada piloto e pintura das costas e dos lados, a partir de texto escrito para este projeto | https://huggingface.co/black-forest-labs/FLUX.2-klein-4B, revisão `e7b7dc2` | Apache-2.0 |
+| TripoSG (VAST-AI) | forma 3D a partir do desenho | https://huggingface.co/VAST-AI/TripoSG, revisão `2c1c516`; código https://github.com/VAST-AI-Research/TripoSG, commit `a2fce33` | MIT |
+| DINOv2 (Meta), codificador de imagem dentro do TripoSG | idem | incluído no TripoSG | Apache-2.0 |
+
+Duas partes opcionais do TripoSG com licença não comercial **não** foram usadas: o extrator `diso` (trocado por marching cubes do scikit-image) e o removedor de fundo `RMBG-1.4` (trocado por `tools/tripo/cut.py`).
 
 Blender 5.0.1 como módulo Python (`bpy`, GPL — usado como ferramenta; os arquivos gerados não herdam a GPL), Python 3,
 NumPy, Pillow, FFmpeg/libvorbis (codificação OGG), Mesa lavapipe + Xvfb (renderização por software das capturas).
