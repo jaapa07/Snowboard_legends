@@ -152,6 +152,7 @@ func _build_fx() -> void:
 	pp.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE; pp.emission_sphere_radius = 0.6
 	pp.direction = Vector3(0, 1, 0); pp.spread = 80; pp.initial_velocity_min = 1.5; pp.initial_velocity_max = 3.5; pp.gravity = Vector3(0, -3, 0)
 	puff.one_shot = true; puff.explosiveness = 1.0; puff.emitting = false
+	puff.position = Vector3(0, 0.5, 0)   # the quads must clear the snow or their lower half is cut in a straight line
 	sparkle = _particles("sparkle", 12, 0.5, 0.3, true)
 	var sp := sparkle.process_material as ParticleProcessMaterial
 	sp.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE; sp.emission_sphere_radius = 0.5
@@ -254,7 +255,7 @@ func tick(delta: float) -> void:
 	if r.boost_t > 0.0 and not _was_boost:
 		puff.restart(); puff.emitting = true; aura.flash(0.25)
 	_was_boost = r.boost_t > 0.0
-	spray.global_position = r.global_position - f * 0.7 + Vector3.UP * 0.1
+	spray.global_position = r.global_position - f * 0.7 + Vector3.UP * 0.2
 	boost_fx.emitting = r.boost_t > 0.0
 	boost_fx.amount_ratio = 1.0
 	var ac := Color(0, 0, 0, 0)
@@ -274,7 +275,7 @@ func tick(delta: float) -> void:
 		(shield_mesh.material_override as StandardMaterial3D).albedo_color.a = a
 	# a rival riding right behind the lens would fill the whole screen: hide it while it is that close
 	var cam := _solo_cam
-	visible = cam == null or cam.target == r or cam.global_position.distance_to(r.global_position + Vector3.UP * 0.8) > 2.3
+	visible = cam == null or cam.target == r or cam.global_position.distance_to(r.global_position + Vector3.UP * 0.8) > 2.9
 	if _wind_player and _wind_player.stream:
 		_wind_player.volume_db = lerpf(-30.0, -6.0, clampf(sp / 32.0, 0, 1))
 		_wind_player.pitch_scale = 0.8 + clampf(sp / 32.0, 0, 1) * 0.5

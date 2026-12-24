@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "generated_by": "tools/build_manifest.py",
- "count": 195,
+ "count": 203,
  "assets": [
   {
    "id": "rider_model:niko",
@@ -1871,6 +1871,21 @@
    "status": "integrated"
   },
   {
+   "id": "sfx:cheer",
+   "path": "res://assets/audio/sfx/cheer.wav",
+   "file": "assets/audio/sfx/cheer.wav",
+   "type": "sfx",
+   "license": "project-original",
+   "method": "layered synthesis plus CC0 percussion samples, 44.1 kHz mono (tools/gen_audio.py)",
+   "source": "tools/gen_audio.py",
+   "dependencies": [],
+   "required": true,
+   "fallback": null,
+   "bytes": 229364,
+   "sha1": "4c0befeb0678",
+   "status": "integrated"
+  },
+  {
    "id": "sfx:coin",
    "path": "res://assets/audio/sfx/coin.wav",
    "file": "assets/audio/sfx/coin.wav",
@@ -1931,6 +1946,21 @@
    "status": "integrated"
   },
   {
+   "id": "sfx:crowd_loop",
+   "path": "res://assets/audio/sfx/crowd_loop.wav",
+   "file": "assets/audio/sfx/crowd_loop.wav",
+   "type": "sfx",
+   "license": "project-original",
+   "method": "layered synthesis plus CC0 percussion samples, 44.1 kHz mono (tools/gen_audio.py)",
+   "source": "tools/gen_audio.py",
+   "dependencies": [],
+   "required": true,
+   "fallback": null,
+   "bytes": 352844,
+   "sha1": "e73d3afab74b",
+   "status": "integrated"
+  },
+  {
    "id": "sfx:finish",
    "path": "res://assets/audio/sfx/finish.wav",
    "file": "assets/audio/sfx/finish.wav",
@@ -1943,6 +1973,21 @@
    "fallback": null,
    "bytes": 166076,
    "sha1": "88303212a59d",
+   "status": "integrated"
+  },
+  {
+   "id": "sfx:firework",
+   "path": "res://assets/audio/sfx/firework.wav",
+   "file": "assets/audio/sfx/firework.wav",
+   "type": "sfx",
+   "license": "project-original",
+   "method": "layered synthesis plus CC0 percussion samples, 44.1 kHz mono (tools/gen_audio.py)",
+   "source": "tools/gen_audio.py",
+   "dependencies": [],
+   "required": true,
+   "fallback": null,
+   "bytes": 137038,
+   "sha1": "c46004e59b7e",
    "status": "integrated"
   },
   {
@@ -2141,6 +2186,36 @@
    "status": "integrated"
   },
   {
+   "id": "sfx:mission",
+   "path": "res://assets/audio/sfx/mission.wav",
+   "file": "assets/audio/sfx/mission.wav",
+   "type": "sfx",
+   "license": "project-original",
+   "method": "layered synthesis plus CC0 percussion samples, 44.1 kHz mono (tools/gen_audio.py)",
+   "source": "tools/gen_audio.py",
+   "dependencies": [],
+   "required": true,
+   "fallback": null,
+   "bytes": 132344,
+   "sha1": "1e2b8f13eeac",
+   "status": "integrated"
+  },
+  {
+   "id": "sfx:overtake",
+   "path": "res://assets/audio/sfx/overtake.wav",
+   "file": "assets/audio/sfx/overtake.wav",
+   "type": "sfx",
+   "license": "project-original",
+   "method": "layered synthesis plus CC0 percussion samples, 44.1 kHz mono (tools/gen_audio.py)",
+   "source": "tools/gen_audio.py",
+   "dependencies": [],
+   "required": true,
+   "fallback": null,
+   "bytes": 52964,
+   "sha1": "8bd3c778e2c7",
+   "status": "integrated"
+  },
+  {
    "id": "sfx:penguin",
    "path": "res://assets/audio/sfx/penguin.wav",
    "file": "assets/audio/sfx/penguin.wav",
@@ -2258,6 +2333,51 @@
    "fallback": null,
    "bytes": 35758,
    "sha1": "b105e5e7d421",
+   "status": "integrated"
+  },
+  {
+   "id": "sfx:thunder",
+   "path": "res://assets/audio/sfx/thunder.wav",
+   "file": "assets/audio/sfx/thunder.wav",
+   "type": "sfx",
+   "license": "project-original",
+   "method": "layered synthesis plus CC0 percussion samples, 44.1 kHz mono (tools/gen_audio.py)",
+   "source": "tools/gen_audio.py",
+   "dependencies": [],
+   "required": true,
+   "fallback": null,
+   "bytes": 282284,
+   "sha1": "5af56319bb89",
+   "status": "integrated"
+  },
+  {
+   "id": "sfx:tick",
+   "path": "res://assets/audio/sfx/tick.wav",
+   "file": "assets/audio/sfx/tick.wav",
+   "type": "sfx",
+   "license": "project-original",
+   "method": "layered synthesis plus CC0 percussion samples, 44.1 kHz mono (tools/gen_audio.py)",
+   "source": "tools/gen_audio.py",
+   "dependencies": [],
+   "required": true,
+   "fallback": null,
+   "bytes": 10628,
+   "sha1": "73f7c3c64d9b",
+   "status": "integrated"
+  },
+  {
+   "id": "sfx:turbo",
+   "path": "res://assets/audio/sfx/turbo.wav",
+   "file": "assets/audio/sfx/turbo.wav",
+   "type": "sfx",
+   "license": "project-original",
+   "method": "layered synthesis plus CC0 percussion samples, 44.1 kHz mono (tools/gen_audio.py)",
+   "source": "tools/gen_audio.py",
+   "dependencies": [],
+   "required": true,
+   "fallback": null,
+   "bytes": 61784,
+   "sha1": "96fa2778b22c",
    "status": "integrated"
   },
   {

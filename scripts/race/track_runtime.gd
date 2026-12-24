@@ -431,6 +431,9 @@ func _drift_clouds(delta: float) -> void:
 var _cloud_t := 0.0
 
 # ---------------------------------------------------------------- colliders for features
+const LAYER_TERRAIN := 1
+const LAYER_OBSTACLE := 4   ## loose obstacles (logs, rocks, wagons): a rider hopping over one ignores this layer for a moment
+
 func _static(name_: String) -> StaticBody3D:
 	var b := StaticBody3D.new()
 	b.name = name_
@@ -483,6 +486,7 @@ func _build_feature_colliders() -> void:
 		_convex(b, outp)
 	for hz in hazards:
 		var hb := _static("Hazard_" + hz.kind)
+		hb.collision_layer = LAYER_OBSTACLE
 		var cs := CollisionShape3D.new()
 		match String(hz.kind):
 			"log":

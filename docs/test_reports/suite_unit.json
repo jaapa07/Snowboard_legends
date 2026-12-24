@@ -9,8 +9,8 @@
 	"engine": "4.4.1-stable (official)",
 	"failed": 0,
 	"failures": [],
-	"passed": 190,
-	"seconds": 2.6,
+	"passed": 207,
+	"seconds": 2.8,
 	"sections": {
 		"unit: automatic quality": {
 			"fail": 0,
@@ -67,6 +67,10 @@
 		"unit: tricks, combos, landing": {
 			"fail": 0,
 			"pass": 14
+		},
+		"unit: turbo rewards": {
+			"fail": 0,
+			"pass": 17
 		}
 	}
 }

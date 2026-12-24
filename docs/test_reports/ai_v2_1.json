@@ -1,60 +1,60 @@
 {
 	"ai": [
 		{
-			"best": 55.3166666666648,
+			"best": 31.3499999999995,
 			"completed": 2,
 			"cp_skips": 0,
 			"fails": [],
 			"laps": 1,
-			"max_stall": 0.383333333333333,
-			"median": 58.1166666666646,
+			"max_stall": 0.666666666666667,
+			"median": 33.5999999999994,
 			"nan": 0,
 			"races": 2,
-			"resets": 0,
+			"resets": 1,
 			"riders_finished": 8,
 			"riders_total": 8,
-			"track": "cume_celestial",
-			"wins": {
-				"taro": 1,
-				"yuki": 1
-			}
-		},
-		{
-			"best": 42.2666666666656,
-			"completed": 2,
-			"cp_skips": 0,
-			"fails": [],
-			"laps": 1,
-			"max_stall": 0.383333333333333,
-			"median": 44.3833333333321,
-			"nan": 0,
-			"races": 2,
-			"resets": 0,
-			"riders_finished": 8,
-			"riders_total": 8,
-			"track": "estacao_abandonada",
+			"track": "vale_pinheiros",
 			"wins": {
 				"boro": 1,
 				"niko": 1
 			}
 		},
 		{
-			"best": 39.2499999999991,
+			"best": 39.349999999999,
 			"completed": 2,
 			"cp_skips": 0,
 			"fails": [],
 			"laps": 1,
 			"max_stall": 0.383333333333333,
-			"median": 40.3833333333323,
+			"median": 39.5166666666657,
 			"nan": 0,
 			"races": 2,
 			"resets": 0,
 			"riders_finished": 8,
 			"riders_total": 8,
-			"track": "festival_boreal",
+			"track": "lago_cristal",
 			"wins": {
-				"yuki": 1,
-				"zed": 1
+				"boro": 1,
+				"niko": 1
+			}
+		},
+		{
+			"best": 41.6333333333323,
+			"completed": 2,
+			"cp_skips": 0,
+			"fails": [],
+			"laps": 1,
+			"max_stall": 0.383333333333333,
+			"median": 43.2333333333322,
+			"nan": 0,
+			"races": 2,
+			"resets": 1,
+			"riders_finished": 8,
+			"riders_total": 8,
+			"track": "pico_vulcanico",
+			"wins": {
+				"taro": 1,
+				"yuki": 1
 			}
 		}
 	],
@@ -66,7 +66,7 @@
 		"--ai-laps",
 		"1",
 		"--tracks",
-		"cume_celestial,estacao_abandonada,festival_boreal",
+		"vale_pinheiros,lago_cristal,pico_vulcanico",
 		"--report",
 		"res://docs/test_reports/ai_v2_1.json"
 	],
@@ -74,7 +74,7 @@
 	"failed": 0,
 	"failures": [],
 	"passed": 12,
-	"seconds": 33.3,
+	"seconds": 33.5,
 	"sections": {
 		"ai: automated races": {
 			"fail": 0,

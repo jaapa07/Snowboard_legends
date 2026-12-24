@@ -6,7 +6,7 @@ cache; without the cache every voice falls back to synthesis (with a warning).
 
     python3 tools/audio_samples.py fetch          # once: download + tune the CC0 samples (~96 MB cache, gitignored)
 
-    python3 tools/gen_audio.py                    # everything: 37 SFX (.wav) + 12 looping songs (.ogg)
+    python3 tools/gen_audio.py                    # everything: 45 SFX (.wav) + 12 looping songs (.ogg)
     python3 tools/gen_audio.py --sfx              # SFX only
     python3 tools/gen_audio.py --music [names]    # songs only (all, or e.g. menu track_lago_cristal)
     python3 tools/gen_audio.py --verify           # peak / RMS / duration / loop-seam report of the shipped files
@@ -1586,10 +1586,11 @@ LOUD = {"coin": -6.5, "buy": -7.5, "buy_fail": -8.0, "count": -6.0, "count_go": 
         "unlock": -7.5, "perfect": -8.0, "gate": -8.0, "ui_ok": -9.5, "ui_back": -10.5, "ui_move": -12.0, "ui_open": -9.5,
         "magnet": -9.0, "repair": -8.0, "penguin": -6.5, "grind": -10.0, "throw": -9.0, "shield": -8.5, "shield_break": -9.0,
         "ice_burst": -8.5, "mine_drop": -8.5, "fog": -9.0, "boost": -7.0, "jump": -9.0,
-        "land": -9.0, "hit": -6.5, "spring": -7.5}
+        "land": -9.0, "hit": -6.5, "spring": -7.5, "tick": -10.5, "overtake": -8.5, "turbo": -7.5, "cheer": -9.0,
+        "mission": -7.5, "firework": -8.0, "thunder": -8.0}
 
 
-LOOP_RMS = {"wind_loop": -14.3, "carve_loop": -13.8, "snow_loop": -13.8, "ice_loop": -13.8}
+LOOP_RMS = {"crowd_loop": -16.0, "wind_loop": -14.3, "carve_loop": -13.8, "snow_loop": -13.8, "ice_loop": -13.8}
 
 
 def short_term_db(x, win=0.05):
@@ -1917,6 +1918,110 @@ def make_sfx():
     for i, t0 in enumerate((0.35, 1.0)):
         place(lift, rec("clank", i, 0.45, lp=4000, speed=0.8), t0, 0.5)
     S("lift", lift)
+    # ---- race feedback
+    tk = np.zeros(ns(0.12))
+    place(tk, rec("wood", 0, 0.08, hp=700, speed=1.35), 0, 0.9)
+    place(tk, INSTR["marimba"](midi_f(84), ns(0.05), seeded("tick")).mean(1), 0, 0.5)
+    S("tick", tk, CEIL * 0.85)
+    ov = np.zeros(ns(0.6))
+    place(ov, whoosh(0.34, 900, 4200, "overtake", 1.0, 0.45), 0, 0.7)
+    place(ov, mixl(tone_seq([76, 83, 88], "marimba", 0.05, 0.05), 0.5 * tone_seq([76, 83, 88], "glock", 0.05, 0.05)), 0.09, 0.9)
+    S("overtake", ov)
+    n = ns(0.7)
+    t = tarr(n)
+    fr = 150 * (520 / 150) ** np.minimum(t / 0.22, 1)
+    tb = tvfilt(saw(fr * 1.004, n) + saw(fr * 0.996, n), 600 + 5200 * np.minimum(t / 0.2, 1) * np.exp(-t / 0.5), 1.4) * np.exp(-t / 0.20) * np.minimum(t / 0.012, 1) * 0.45
+    tb += tvfilt(_noise("turbo", n), 900 + 5200 * np.exp(-((t - 0.10) / 0.12) ** 2), 0.8, "bp") * np.exp(-t / 0.24) * 1.3      # ignition of air
+    place(tb, thump(0.4, 150, 55, 0.02, 0.09, "turbo"), 0, 0.9)
+    place(tb, rec("bigdrum", 0, 0.35, lp=500), 0, 0.45)
+    S("turbo", np.tanh(1.25 * tb))
+
+    # ---- crowd: a few dozen synthetic voices (glottal saw through vowel formants), claps and recorded cowbells
+    def voices(d, name, count, circular=False, happy=1.0):
+        m = ns(d)
+        out_ = np.zeros(m)
+        r = seeded("voices", name)
+        for i in range(count):
+            dv = r.uniform(0.7, 1.7)
+            nv = ns(dv)
+            tv = tarr(nv)
+            f0 = r.choice([r.uniform(140, 220), r.uniform(230, 360), r.uniform(330, 460)])
+            glide = 1 + happy * r.uniform(0.05, 0.35) * np.sin(np.pi * np.clip(tv / dv, 0, 1)) + 0.012 * np.sin(2 * np.pi * r.uniform(4, 7) * tv)
+            src = saw(f0 * glide, nv) + 0.25 * r.normal(0, 1, nv)
+            f1, f2 = [(700, 1200), (560, 1750), (330, 2200), (480, 900)][r.integers(0, 4)]
+            v = filt(src, "bp", f1 * r.uniform(0.9, 1.1), 4) + 0.7 * filt(src, "bp", f2 * r.uniform(0.9, 1.1), 6) + 0.25 * filt(src, "bp", 2900, 5)
+            v *= np.sin(np.pi * np.clip(tv / dv, 0, 1)) ** 0.6 * r.uniform(0.4, 1.0)
+            st = int(r.uniform(0, m if circular else max(1, m * 0.55)))
+            idx = (np.arange(nv) + st)
+            if circular:
+                np.add.at(out_, idx % m, v)
+            else:
+                ok_ = idx < m
+                out_[idx[ok_]] += v[ok_]
+        return out_
+
+    def claps(d, name, rate, circular=False):
+        m = ns(d)
+        out_ = np.zeros(m)
+        r = seeded("claps", name)
+        nc = ns(0.05)
+        for i in range(int(rate * d)):
+            c_ = filt(r.normal(0, 1, nc), "bp", r.uniform(900, 2300), 1.6) * np.exp(-tarr(nc) / r.uniform(0.006, 0.013)) * r.uniform(0.3, 1.0)
+            idx = np.arange(nc) + int(r.uniform(0, m))
+            if circular:
+                np.add.at(out_, idx % m, c_)
+            else:
+                ok_ = idx < m
+                out_[idx[ok_]] += c_[ok_]
+        return out_
+
+    def distance(x, d, name, circular=False):
+        """Open-air distance: darker and smeared by a short diffuse tail."""
+        m = len(x)
+        k = ns(0.35)
+        ir = seeded("dist", name).normal(0, 1, k) * np.exp(-tarr(k) / 0.09)
+        ir[0] = 6.0
+        if circular:
+            y = np.fft.irfft(np.fft.rfft(x) * np.fft.rfft(np.pad(ir, (0, m - k))), m)
+        else:
+            y = np.convolve(x, ir)[:m]
+        return filt(y, "lp", 4200, circular=circular)
+
+    ch = distance(norm(voices(2.6, "cheer", 46, happy=1.5)) + norm(claps(2.6, "cheer", 60)) * 0.35, 2.6, "cheer")
+    t = tarr(len(ch))
+    ch = norm(ch * np.minimum(t / 0.18, 1) * np.exp(-np.maximum(t - 0.9, 0) / 0.65))
+    for i, t0 in enumerate((0.05, 0.22, 0.38, 0.55, 0.70, 0.88, 1.05, 1.24)):
+        place(ch, rec("cowbell", i, 0.3, hp=400, speed=0.8 + 0.12 * (i % 3)), t0, 0.16 * (1 - i * 0.08))
+    S("cheer", ch)
+    m = ns(4.0)
+    cl = norm(distance(norm(voices(4.0, "crowd", 40, True, 0.6)) + norm(claps(4.0, "crowd", 34, True)) * 0.5, 4.0, "crowd", True))
+    for i in range(14):      # cowbells rung without hurry, folded round the loop
+        cb = rec("cowbell", i, 0.35, hp=400, speed=0.72 + 0.11 * (i % 4))
+        np.add.at(cl, (np.arange(len(cb)) + int((i + 0.35 * seeded("cb", i).random()) / 14 * m)) % m, cb * 0.16)
+    LOOP("crowd_loop", cl)
+    ms = np.zeros(ns(1.5))
+    place(ms, mixl(tone_seq([72, 76, 79], "brass", 0.09, 0.08) * 0.8, tone_seq([84, 88, 91], "glock", 0.09, 0.08) * 0.5), 0)
+    for q in (72, 76, 79, 84):
+        place(ms, INSTR["brass"](midi_f(q), ns(0.5), seeded("ms", q)).mean(1), 0.27, 0.34)
+    place(ms, INSTR["glock"](midi_f(96), ns(0.4), seeded("ms2")).mean(1), 0.27, 0.6)
+    place(ms, rec("crash", 0, 1.1, hp=900), 0.27, 0.25)
+    place(ms, rec("timpani", 1, 0.8), 0.27, 0.4)
+    S("mission", ms)
+    fw = np.zeros(ns(1.6))
+    place(fw, thump(0.6, 110, 38, 0.02, 0.16, "fw"), 0, 1.0)
+    place(fw, rec("bigdrum", 2, 0.8, lp=300), 0, 0.8)
+    m = ns(1.4)
+    r = seeded("fw_crackle")
+    ck = np.where(r.random(m) < 900 / SR * np.exp(-tarr(m) / 0.5), r.normal(0, 1, m) * 6, 0)
+    place(fw, filt(ck, "bp", 3400, 0.8) * np.minimum(tarr(m) / 0.1, 1), 0.12, 0.35)
+    place(fw, filt(r.normal(0, 1, m), "lp", 900) * np.exp(-tarr(m) / 0.3), 0, 0.35)
+    S("firework", np.tanh(1.1 * fw))
+    n = ns(3.2)
+    t = tarr(n)
+    r = seeded("thunder")
+    th = filt(r.normal(0, 1, n), "lp", 140, stages=2) * (0.3 + 0.7 * slow_rand(n, "thunder", 9)) * np.minimum(t / 0.08, 1) * np.exp(-t / 1.1) * 5
+    th += filt(r.normal(0, 1, n), "bp", 700, 0.6) * np.exp(-t / 0.12) * 0.5
+    S("thunder", np.tanh(1.2 * norm(th)))
     for name, x in out.items():
         write_wav(os.path.join(SFX_DIR, name + ".wav"), x)
     return out

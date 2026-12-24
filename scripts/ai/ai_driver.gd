@@ -7,6 +7,7 @@ enum S { RACE, OVERTAKE, AVOID, JUMP, TRICK, RECOVER, LIFT_QUEUE, FINISH }
 const REACTION_MS := [450, 250, 120]
 const LANE_SKILL := [0.25, 0.55, 0.85]
 const TRICK_AMBITION := [0.3, 0.6, 0.9]
+const START_SKILL := [0.1, 0.35, 0.6]   ## chance of a turbo start (same rewards as humans)
 
 var difficulty: int = 1
 var rng := RandomNumberGenerator.new()
@@ -32,6 +33,10 @@ func _init(diff: int, seed_: int, race_node: Node) -> void:
 	rng.seed = seed_
 	race = race_node
 	_delay_frames = int(round(REACTION_MS[difficulty] / (1000.0 / 60.0)))
+
+func start_quality() -> String:
+	var x := rng.randf()
+	return "perfect" if x < float(START_SKILL[difficulty]) * 0.4 else ("good" if x < float(START_SKILL[difficulty]) else "")
 
 func command(r: RiderController, delta: float) -> InputCommand:
 	var ideal := _think(r, delta)
@@ -249,6 +254,8 @@ func _overtake(r: RiderController, s: float, lat: float, hw: float) -> float:
 		var d: float = o.s - s
 		if d > 0.0 and d < 12.0 and absf(o.lat - lat) < 1.6:
 			fsm = S.OVERTAKE
+			if difficulty >= 1 and r.drafting and d > 3.5 and o.speed > r.speed * 0.85:
+				return clampf(o.lat, -hw + 1.2, hw - 1.2)   # sit in the slipstream until it pays, then swing out
 			var side := 2.2 if o.lat <= 0.0 else -2.2
 			return clampf(o.lat + side, -hw + 1.2, hw - 1.2)
 	return lat

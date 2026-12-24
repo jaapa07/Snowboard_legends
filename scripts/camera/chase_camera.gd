@@ -92,7 +92,7 @@ func _physics_process(delta: float) -> void:
 	# keep the camera out of geometry
 	var space := get_world_3d().direct_space_state
 	var from := target.global_position + Vector3.UP * 1.5
-	var q := PhysicsRayQueryParameters3D.create(from, want, 1)
+	var q := PhysicsRayQueryParameters3D.create(from, want, RiderController.SOLID)
 	var hit := space.intersect_ray(q)
 	if not hit.is_empty():
 		want = (hit.position as Vector3) + (from - want).normalized() * 0.4

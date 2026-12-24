@@ -1,13 +1,32 @@
 {
 	"ai": [
 		{
-			"best": 45.583333333332,
+			"best": 35.116666666666,
 			"completed": 2,
 			"cp_skips": 0,
 			"fails": [],
 			"laps": 1,
-			"max_stall": 3.39999999999999,
-			"median": 51.6833333333317,
+			"max_stall": 0.383333333333333,
+			"median": 35.5666666666659,
+			"nan": 0,
+			"races": 2,
+			"resets": 0,
+			"riders_finished": 8,
+			"riders_total": 8,
+			"track": "festival_boreal",
+			"wins": {
+				"boro": 1,
+				"niko": 1
+			}
+		},
+		{
+			"best": 44.0999999999988,
+			"completed": 2,
+			"cp_skips": 0,
+			"fails": [],
+			"laps": 1,
+			"max_stall": 0.416666666666667,
+			"median": 45.8666666666653,
 			"nan": 0,
 			"races": 2,
 			"resets": 0,
@@ -15,43 +34,24 @@
 			"riders_total": 8,
 			"track": "floresta_gigante",
 			"wins": {
-				"boro": 1,
-				"zed": 1
+				"taro": 1,
+				"yuki": 1
 			}
 		},
 		{
-			"best": 40.899999999999,
-			"completed": 2,
-			"cp_skips": 0,
-			"fails": [],
-			"laps": 1,
-			"max_stall": 0.533333333333333,
-			"median": 45.6666666666654,
-			"nan": 0,
-			"races": 2,
-			"resets": 0,
-			"riders_finished": 8,
-			"riders_total": 8,
-			"track": "lago_cristal",
-			"wins": {
-				"boro": 1,
-				"niko": 1
-			}
-		},
-		{
-			"best": 19.9833333333335,
+			"best": 40.6333333333323,
 			"completed": 2,
 			"cp_skips": 0,
 			"fails": [],
 			"laps": 1,
 			"max_stall": 0.383333333333333,
-			"median": 22.4833333333333,
+			"median": 41.0666666666656,
 			"nan": 0,
 			"races": 2,
 			"resets": 0,
 			"riders_finished": 8,
 			"riders_total": 8,
-			"track": "parque_manobras",
+			"track": "estacao_abandonada",
 			"wins": {
 				"boro": 1,
 				"niko": 1
@@ -66,7 +66,7 @@
 		"--ai-laps",
 		"1",
 		"--tracks",
-		"floresta_gigante,lago_cristal,parque_manobras",
+		"festival_boreal,floresta_gigante,estacao_abandonada",
 		"--report",
 		"res://docs/test_reports/ai_v2_2.json"
 	],
@@ -74,7 +74,7 @@
 	"failed": 0,
 	"failures": [],
 	"passed": 12,
-	"seconds": 26.9,
+	"seconds": 34.5,
 	"sections": {
 		"ai: automated races": {
 			"fail": 0,

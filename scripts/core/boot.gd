@@ -3,6 +3,7 @@ extends Node
 ## --screenshot <path> [--at seconds] [--count N --every s] captures real frames then quits (evidence captures).
 ## --menu <screen> opens the front end on a given screen; --show-results goes to the results scene after an autoplay race;
 ## --humans N adds local human slots (split screen) driven by AI when --autoplay is set.
+## --fast: with --at, runs the clock without drawing and renders only the last frames (menu captures without a GPU).
 ## --lang pt|en sets the interface language for this run (captures); not saved.
 
 func _ready() -> void:
@@ -77,7 +78,14 @@ func _capture(path: String, at: float, count: int, every: float) -> void:
 			if not warp_results and rm and rm.race_time >= warp:
 				break
 		RenderingServer.render_loop_enabled = true
-	await get_tree().create_timer(at, true, false, true).timeout
+	if "--fast" in args:   # menus: run the clock without drawing, then draw a handful of frames
+		RenderingServer.render_loop_enabled = false
+		await get_tree().create_timer(at).timeout
+		RenderingServer.render_loop_enabled = true
+		for f in 6:
+			await get_tree().process_frame
+	else:
+		await get_tree().create_timer(at, true, false, true).timeout
 	for k in count:
 		await RenderingServer.frame_post_draw
 		var img := get_viewport().get_texture().get_image()

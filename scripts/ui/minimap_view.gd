@@ -5,7 +5,7 @@ extends Control
 var race: RaceManager
 var rider: RiderController
 var _pts: PackedVector2Array = PackedVector2Array()
-var _lo := Vector2.ZERO
+var _mid := Vector2.ZERO
 var _span := 1.0
 
 func setup(r: RaceManager, rd: RiderController) -> void:
@@ -17,13 +17,11 @@ func setup(r: RaceManager, rd: RiderController) -> void:
 		var p := Vector2(tr.pos[i].x, tr.pos[i].z)
 		_pts.append(p)
 		lo = lo.min(p); hi = hi.max(p)
-	_lo = lo
+	_mid = (lo + hi) * 0.5
 	_span = maxf(hi.x - lo.x, hi.y - lo.y)
 
 func _map(p: Vector3) -> Vector2:
-	var s := size.x * 0.86
-	var off := Vector2(size.x * 0.07, size.y * 0.07)
-	return off + (Vector2(p.x, p.z) - _lo) / _span * s
+	return size * 0.5 + (Vector2(p.x, p.z) - _mid) / _span * size.x * 0.82
 
 var _t := 0.0
 var _dots: Control
@@ -51,14 +49,18 @@ func _draw() -> void:
 	var pl := PackedVector2Array()
 	for p in _pts:
 		pl.append(_map(Vector3(p.x, 0, p.y)))
-	draw_polyline(pl, Color(1, 1, 1, 0.85), 5.0)
-	draw_polyline(pl, Color(0.55, 0.75, 1.0, 0.9), 2.5)
+	draw_polyline(pl, Color(1, 1, 1, 0.95), size.x * 0.042)
+	draw_polyline(pl, Color(0.45, 0.68, 1.0), size.x * 0.018)
+	UiShapes.glyph(self, UiShapes.G.FLAG, _map(race.track.pos[race.track.pos.size() - 1]), size.x * 0.17)
 
 func _draw_dots() -> void:
 	for st in race.track.stations:
-		UiShapes.disc(_dots, _map(st.p), 3.5, Color(1, 0.35, 0.35) if st.slot == "offense" else Color(0.35, 0.6, 1))
-	for r in race.riders:
-		var rad := 6.5 if r == rider else 5.0
-		var at := _map(r.global_position)
-		UiShapes.disc(_dots, at, rad + 1.5, Color.WHITE if r == rider else Color(0, 0, 0, 0.7))
-		UiShapes.disc(_dots, at, rad, r.def.color)
+		UiShapes.disc(_dots, _map(st.p), size.x * 0.02, Color(1, 0.35, 0.35) if st.slot == "offense" else Color(0.35, 0.6, 1))
+	for pass_ in 2:   # the player's own dot is bigger and always on top
+		for r in race.riders:
+			if (r == rider) != (pass_ == 1):
+				continue
+			var rad := size.x * (0.052 if r == rider else 0.036)
+			var at := _map(r.global_position)
+			UiShapes.disc(_dots, at, rad * 1.35, Color.WHITE if r == rider else Color(0.03, 0.05, 0.15, 0.85))
+			UiShapes.disc(_dots, at, rad, r.def.color)

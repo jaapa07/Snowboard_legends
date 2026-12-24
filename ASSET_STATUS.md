@@ -18,7 +18,7 @@ Estados: `missing` (arquivo ausente), `in_progress` (presente mas reprovado na v
 | track_data | 9 | 0 | 0 | 0 | 9 | tests/run_all checkpoint spacing + AI races |
 | map | 9 | 0 | 0 | 0 | 9 | tests/run_all content check; menu captures |
 | music | 12 | 0 | 0 | 0 | 12 | tests/run_all content check (course music) |
-| sfx | 37 | 0 | 0 | 37 | 0 | validação de arquivo/formato |
+| sfx | 45 | 0 | 0 | 45 | 0 | validação de arquivo/formato |
 | texture | 23 | 0 | 0 | 23 | 0 | validação de arquivo/formato |
 | sky_panorama | 8 | 0 | 0 | 8 | 0 | validação de arquivo/formato |
 | sky_metadata | 1 | 0 | 0 | 1 | 0 | validação de arquivo/formato |
@@ -128,11 +128,14 @@ Estados: `missing` (arquivo ausente), `in_progress` (presente mas reprovado na v
 | sfx:buy | `assets/audio/sfx/buy.wav` | integrated | layered synthesis plus CC0 percussion samples, 44.1 kHz mono (tools/gen_audio.py) | project-original |  |
 | sfx:buy_fail | `assets/audio/sfx/buy_fail.wav` | integrated | layered synthesis plus CC0 percussion samples, 44.1 kHz mono (tools/gen_audio.py) | project-original |  |
 | sfx:carve_loop | `assets/audio/sfx/carve_loop.wav` | integrated | layered synthesis plus CC0 percussion samples, 44.1 kHz mono (tools/gen_audio.py) | project-original |  |
+| sfx:cheer | `assets/audio/sfx/cheer.wav` | integrated | layered synthesis plus CC0 percussion samples, 44.1 kHz mono (tools/gen_audio.py) | project-original |  |
 | sfx:coin | `assets/audio/sfx/coin.wav` | integrated | layered synthesis plus CC0 percussion samples, 44.1 kHz mono (tools/gen_audio.py) | project-original |  |
 | sfx:count | `assets/audio/sfx/count.wav` | integrated | layered synthesis plus CC0 percussion samples, 44.1 kHz mono (tools/gen_audio.py) | project-original |  |
 | sfx:count_go | `assets/audio/sfx/count_go.wav` | integrated | layered synthesis plus CC0 percussion samples, 44.1 kHz mono (tools/gen_audio.py) | project-original |  |
 | sfx:crash | `assets/audio/sfx/crash.wav` | integrated | layered synthesis plus CC0 percussion samples, 44.1 kHz mono (tools/gen_audio.py) | project-original |  |
+| sfx:crowd_loop | `assets/audio/sfx/crowd_loop.wav` | integrated | layered synthesis plus CC0 percussion samples, 44.1 kHz mono (tools/gen_audio.py) | project-original |  |
 | sfx:finish | `assets/audio/sfx/finish.wav` | integrated | layered synthesis plus CC0 percussion samples, 44.1 kHz mono (tools/gen_audio.py) | project-original |  |
+| sfx:firework | `assets/audio/sfx/firework.wav` | integrated | layered synthesis plus CC0 percussion samples, 44.1 kHz mono (tools/gen_audio.py) | project-original |  |
 | sfx:fog | `assets/audio/sfx/fog.wav` | integrated | layered synthesis plus CC0 percussion samples, 44.1 kHz mono (tools/gen_audio.py) | project-original |  |
 | sfx:gate | `assets/audio/sfx/gate.wav` | integrated | layered synthesis plus CC0 percussion samples, 44.1 kHz mono (tools/gen_audio.py) | project-original |  |
 | sfx:grind | `assets/audio/sfx/grind.wav` | integrated | layered synthesis plus CC0 percussion samples, 44.1 kHz mono (tools/gen_audio.py) | project-original |  |
@@ -146,6 +149,8 @@ Estados: `missing` (arquivo ausente), `in_progress` (presente mas reprovado na v
 | sfx:lift | `assets/audio/sfx/lift.wav` | integrated | layered synthesis plus CC0 percussion samples, 44.1 kHz mono (tools/gen_audio.py) | project-original |  |
 | sfx:magnet | `assets/audio/sfx/magnet.wav` | integrated | layered synthesis plus CC0 percussion samples, 44.1 kHz mono (tools/gen_audio.py) | project-original |  |
 | sfx:mine_drop | `assets/audio/sfx/mine_drop.wav` | integrated | layered synthesis plus CC0 percussion samples, 44.1 kHz mono (tools/gen_audio.py) | project-original |  |
+| sfx:mission | `assets/audio/sfx/mission.wav` | integrated | layered synthesis plus CC0 percussion samples, 44.1 kHz mono (tools/gen_audio.py) | project-original |  |
+| sfx:overtake | `assets/audio/sfx/overtake.wav` | integrated | layered synthesis plus CC0 percussion samples, 44.1 kHz mono (tools/gen_audio.py) | project-original |  |
 | sfx:penguin | `assets/audio/sfx/penguin.wav` | integrated | layered synthesis plus CC0 percussion samples, 44.1 kHz mono (tools/gen_audio.py) | project-original |  |
 | sfx:perfect | `assets/audio/sfx/perfect.wav` | integrated | layered synthesis plus CC0 percussion samples, 44.1 kHz mono (tools/gen_audio.py) | project-original |  |
 | sfx:repair | `assets/audio/sfx/repair.wav` | integrated | layered synthesis plus CC0 percussion samples, 44.1 kHz mono (tools/gen_audio.py) | project-original |  |
@@ -154,6 +159,9 @@ Estados: `missing` (arquivo ausente), `in_progress` (presente mas reprovado na v
 | sfx:snow_loop | `assets/audio/sfx/snow_loop.wav` | integrated | layered synthesis plus CC0 percussion samples, 44.1 kHz mono (tools/gen_audio.py) | project-original |  |
 | sfx:spring | `assets/audio/sfx/spring.wav` | integrated | layered synthesis plus CC0 percussion samples, 44.1 kHz mono (tools/gen_audio.py) | project-original |  |
 | sfx:throw | `assets/audio/sfx/throw.wav` | integrated | layered synthesis plus CC0 percussion samples, 44.1 kHz mono (tools/gen_audio.py) | project-original |  |
+| sfx:thunder | `assets/audio/sfx/thunder.wav` | integrated | layered synthesis plus CC0 percussion samples, 44.1 kHz mono (tools/gen_audio.py) | project-original |  |
+| sfx:tick | `assets/audio/sfx/tick.wav` | integrated | layered synthesis plus CC0 percussion samples, 44.1 kHz mono (tools/gen_audio.py) | project-original |  |
+| sfx:turbo | `assets/audio/sfx/turbo.wav` | integrated | layered synthesis plus CC0 percussion samples, 44.1 kHz mono (tools/gen_audio.py) | project-original |  |
 | sfx:ui_back | `assets/audio/sfx/ui_back.wav` | integrated | layered synthesis plus CC0 percussion samples, 44.1 kHz mono (tools/gen_audio.py) | project-original |  |
 | sfx:ui_move | `assets/audio/sfx/ui_move.wav` | integrated | layered synthesis plus CC0 percussion samples, 44.1 kHz mono (tools/gen_audio.py) | project-original |  |
 | sfx:ui_ok | `assets/audio/sfx/ui_ok.wav` | integrated | layered synthesis plus CC0 percussion samples, 44.1 kHz mono (tools/gen_audio.py) | project-original |  |

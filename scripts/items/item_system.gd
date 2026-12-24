@@ -209,7 +209,7 @@ func _physics_process(delta: float) -> void:
 		match String(pj.kind):
 			"snowball":
 				var nxt: Vector3 = pj.p + pj.v * delta
-				var q := PhysicsRayQueryParameters3D.create(pj.p, nxt, 1)
+				var q := PhysicsRayQueryParameters3D.create(pj.p, nxt, RiderController.SOLID)
 				var hit := space.intersect_ray(q)
 				if not hit.is_empty() and absf((hit.normal as Vector3).y) < 0.6:
 					done = true   # wall: never passes through
@@ -275,7 +275,7 @@ func _physics_process(delta: float) -> void:
 						done = true
 			"whirl":
 				var nxt: Vector3 = pj.p + pj.v * delta
-				var q2 := PhysicsRayQueryParameters3D.create(pj.p, nxt, 1)
+				var q2 := PhysicsRayQueryParameters3D.create(pj.p, nxt, RiderController.SOLID)
 				var hit2 := space.intersect_ray(q2)
 				if not hit2.is_empty() and absf((hit2.normal as Vector3).y) < 0.6:
 					done = true

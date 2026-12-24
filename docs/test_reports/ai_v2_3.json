@@ -1,32 +1,13 @@
 {
 	"ai": [
 		{
-			"best": 44.0833333333321,
+			"best": 46.8666666666653,
 			"completed": 2,
 			"cp_skips": 0,
 			"fails": [],
 			"laps": 1,
 			"max_stall": 0.383333333333333,
-			"median": 44.4999999999988,
-			"nan": 0,
-			"races": 2,
-			"resets": 0,
-			"riders_finished": 8,
-			"riders_total": 8,
-			"track": "pico_vulcanico",
-			"wins": {
-				"boro": 1,
-				"niko": 1
-			}
-		},
-		{
-			"best": 51.216666666665,
-			"completed": 2,
-			"cp_skips": 0,
-			"fails": [],
-			"laps": 1,
-			"max_stall": 0.383333333333333,
-			"median": 52.6999999999983,
+			"median": 50.5333333333317,
 			"nan": 0,
 			"races": 2,
 			"resets": 0,
@@ -34,26 +15,44 @@
 			"riders_total": 8,
 			"track": "tempestade_polar",
 			"wins": {
-				"boro": 1,
-				"zed": 1
+				"taro": 2
 			}
 		},
 		{
-			"best": 35.6333333333326,
+			"best": 53.2499999999983,
 			"completed": 2,
 			"cp_skips": 0,
 			"fails": [],
 			"laps": 1,
 			"max_stall": 0.383333333333333,
-			"median": 37.1833333333325,
+			"median": 53.5166666666649,
 			"nan": 0,
 			"races": 2,
 			"resets": 0,
 			"riders_finished": 8,
 			"riders_total": 8,
-			"track": "vale_pinheiros",
+			"track": "cume_celestial",
 			"wins": {
 				"yuki": 2
+			}
+		},
+		{
+			"best": 17.0500000000003,
+			"completed": 2,
+			"cp_skips": 0,
+			"fails": [],
+			"laps": 1,
+			"max_stall": 0.383333333333333,
+			"median": 19.2000000000002,
+			"nan": 0,
+			"races": 2,
+			"resets": 0,
+			"riders_finished": 8,
+			"riders_total": 8,
+			"track": "parque_manobras",
+			"wins": {
+				"boro": 1,
+				"taro": 1
 			}
 		}
 	],
@@ -65,7 +64,7 @@
 		"--ai-laps",
 		"1",
 		"--tracks",
-		"pico_vulcanico,tempestade_polar,vale_pinheiros",
+		"tempestade_polar,cume_celestial,parque_manobras",
 		"--report",
 		"res://docs/test_reports/ai_v2_3.json"
 	],
@@ -73,7 +72,7 @@
 	"failed": 0,
 	"failures": [],
 	"passed": 12,
-	"seconds": 31.9,
+	"seconds": 28.2,
 	"sections": {
 		"ai: automated races": {
 			"fail": 0,

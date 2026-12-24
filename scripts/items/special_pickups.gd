@@ -155,7 +155,7 @@ func _collect(r: RiderController, pk: Dictionary) -> void:
 			if r.is_human:
 				Audio.play("unlock", -3.0)
 		"crystal":
-			r.boost_t = maxf(r.boost_t, 1.5)
+			r.give_turbo(1.5, "crystal")
 			if r.is_human:
 				Audio.play("boost", -2.0)
 		"box":

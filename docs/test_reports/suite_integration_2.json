@@ -1,0 +1,30 @@
+{
+	"ai": [],
+	"args": [
+		"--suite",
+		"integration",
+		"--part",
+		"2/3",
+		"--report",
+		"res://docs/test_reports/suite_integration_2.json"
+	],
+	"engine": "4.4.1-stable (official)",
+	"failed": 0,
+	"failures": [],
+	"passed": 16,
+	"seconds": 1.4,
+	"sections": {
+		"integration: cup finish, unlock, save reload": {
+			"fail": 0,
+			"pass": 6
+		},
+		"integration: off-track reset": {
+			"fail": 0,
+			"pass": 3
+		},
+		"integration: slipstream and turbo start": {
+			"fail": 0,
+			"pass": 7
+		}
+	}
+}

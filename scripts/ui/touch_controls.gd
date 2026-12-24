@@ -1,11 +1,13 @@
 class_name TouchControls
 extends Control
-## On-screen controls for phones/tablets (device "touch"). Multi-touch:
-## - left half: floating thumb-stick that appears under the thumb (left/right steers; push up = tuck, pull down = brake)
-##   or, with tilt steering on, the device accelerometer steers and the left half only does tuck/brake;
-## - right side: JUMP (hold to charge, release to jump), GRAB, two SPIN buttons, offensive and utility item buttons
-##   (showing the held item's icon), and a PAUSE button. Everything stays inside the display safe area (notch).
-## InputRouter reads TouchControls.state for device "touch"; physics never sees the UI.
+## On-screen controls for phones/tablets (device "touch"). Multi-touch, one thumb per side:
+## - left half: floating thumb-stick that appears under the thumb (left/right steers; push up = tuck, pull down = brake;
+##   in the air up/down = flips) or, with tilt steering on, the device accelerometer steers;
+## - right thumb: ONE big button that changes with the situation (JUMP on the snow: hold to charge, release to jump;
+##   SPIN in the air), GRAB beside it, the two power buttons above it (showing the power held) and a gold star that
+##   only appears in the air while there is time to land the rider's signature trick; PAUSE at the top.
+## Everything stays inside the display safe area (notch). InputRouter reads TouchControls.state for device "touch";
+## physics never sees the UI.
 
 signal pause_pressed
 
@@ -13,14 +15,23 @@ static var state := {"steer": 0.0, "tuck": false, "brake": false, "jump": false,
 	"grab": false, "off": false, "util": false}
 static var tilt_steering: bool = false
 
-const STICK_R := 110.0
+const STICK := 116.0
+const BLUE := Color(0.16, 0.55, 1.0)
+const PURPLE := Color(0.55, 0.32, 1.0)
+const GOLD := Color(1.0, 0.8, 0.2)
+
 var rider: RiderController
 var _stick_touch := -1
 var _stick_origin := Vector2.ZERO
 var _stick_pos := Vector2.ZERO
-var _buttons: Array[Dictionary] = []      ## {id, center, r, label, col, touch}
+var _buttons: Array[Dictionary] = []      ## {id, c (centre), r (radius), glyph, label, col, touch}
 var _safe := Rect2()
 var _font: Font
+var _u := 1.0
+var _main_mode := ""                      ## what the big button is doing while held: "jump" / "spin"
+var _spin_dir := 1.0
+var _special := false                     ## signature trick available right now
+var _t := 0.0
 
 static func safe_rect(vs: Vector2) -> Rect2:
 	## Usable area in viewport units. Browsers report screen and safe area in different units (CSS vs device
@@ -39,7 +50,8 @@ static func safe_rect(vs: Vector2) -> Rect2:
 		return full
 	return r
 
-static func reset_state() -> void:
+static func release_all() -> void:
+	# (not called reset_state: that is a native Resource method, and TouchControls.reset_state() would run it instead)
 	for k in state:
 		state[k] = 0.0 if k == "steer" else false
 
@@ -61,43 +73,43 @@ func setup(r: RiderController) -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_font = load("res://assets/fonts/Inter-Black.otf")
-	reset_state()
-	var seen := int(Save.settings().get("touch_tips_seen", 0))
-	_tips_on = seen < 3
-	if _tips_on:
-		Save.settings().touch_tips_seen = seen + 1
-		Save.write()
+	release_all()
 	get_viewport().size_changed.connect(_layout)
 	_layout()
 
 func _layout() -> void:
 	var vs := get_viewport_rect().size
 	_safe = TouchControls.safe_rect(vs)
-	var m := 28.0
-	var br := Vector2(_safe.end.x - m, _safe.end.y - m)
-	var u := clampf(vs.y / 900.0, 0.6, 1.6) * 1.0
-	_buttons = [
-		{"id": "jump", "c": br + Vector2(-130, -130) * u, "r": 92.0 * u, "label": "SALTO" if Game.lang() != "en" else "JUMP", "col": Color(0.25, 0.65, 1.0)},
-		{"id": "grab", "c": br + Vector2(-330, -80) * u, "r": 62.0 * u, "label": "AGARRAR" if Game.lang() != "en" else "GRAB", "col": Color(0.95, 0.75, 0.2)},
-		{"id": "spin_l", "c": br + Vector2(-310, -250) * u, "r": 52.0 * u, "label": "↺ GIRO" if Game.lang() != "en" else "↺ SPIN", "col": Color(0.6, 0.45, 1.0)},
-		{"id": "spin_r", "c": br + Vector2(-150, -330) * u, "r": 52.0 * u, "label": "GIRO ↻" if Game.lang() != "en" else "SPIN ↻", "col": Color(0.6, 0.45, 1.0)},
-		{"id": "off", "c": br + Vector2(-60, -440) * u, "r": 58.0 * u, "label": "ATAQUE" if Game.lang() != "en" else "ATTACK", "col": Color(1.0, 0.3, 0.3)},
-		{"id": "util", "c": br + Vector2(-210, -470) * u, "r": 58.0 * u, "label": "APOIO" if Game.lang() != "en" else "SUPPORT", "col": Color(0.3, 0.6, 1.0)},
-		{"id": "pause", "c": Vector2(_safe.position.x + _safe.size.x * 0.5, _safe.position.y + 46 * u), "r": 36.0 * u, "label": "II", "col": Color(1, 1, 1)},
-	]
+	var br := Vector2(_safe.end.x - 24.0, _safe.end.y - 20.0)
+	_u = clampf(vs.y / 900.0, 0.6, 1.6)
+	var u := _u
 	var pt := Game.lang() != "en"
-	var subs := {"jump": "segure e solte" if pt else "hold & release", "grab": "no ar" if pt else "in the air",
-		"spin_l": "no ar" if pt else "in the air", "spin_r": "no ar" if pt else "in the air"}
+	var pause_at := Vector2(_safe.end.x - 292 * u, _safe.position.y + 54 * u)
+	_buttons = [
+		{"id": "jump", "c": br + Vector2(-128, -128) * u, "r": 108.0 * u, "glyph": UiShapes.G.JUMP, "label": "SALTO" if pt else "JUMP", "col": BLUE},
+		{"id": "grab", "c": br + Vector2(-368, -92) * u, "r": 76.0 * u, "glyph": UiShapes.G.GRAB, "label": "AGARRAR" if pt else "GRAB", "col": Color(0.95, 0.62, 0.1)},
+		{"id": "util", "c": br + Vector2(-316, -288) * u, "r": 76.0 * u, "glyph": UiShapes.G.SHIELD, "label": "APOIO" if pt else "SUPPORT", "col": Color(0.15, 0.7, 0.6)},
+		{"id": "off", "c": br + Vector2(-112, -374) * u, "r": 76.0 * u, "glyph": UiShapes.G.BURST, "label": "ATAQUE" if pt else "ATTACK", "col": Color(1.0, 0.25, 0.28)},
+		{"id": "special", "c": br + Vector2(-530, -246) * u, "r": 74.0 * u, "glyph": UiShapes.G.STAR, "label": "ESPECIAL" if pt else "SPECIAL", "col": GOLD},
+		{"id": "pause", "c": pause_at, "r": 40.0 * u, "glyph": UiShapes.G.PAUSE, "label": "", "col": Color(0.4, 0.5, 0.7)},
+	]
 	for b in _buttons:
 		b["touch"] = -1
-		b["sub"] = subs.get(String(b.id), "")
 	queue_redraw()
 
+func airborne() -> bool:
+	return rider != null and rider.state == RiderController.State.AIR and rider.air_time > 0.04
+
 func _button_at(p: Vector2) -> int:
+	var best := -1
+	var best_k := 1.2
 	for i in _buttons.size():
-		if p.distance_to(_buttons[i].c) <= float(_buttons[i].r) * 1.15:
-			return i
-	return -1
+		if String(_buttons[i].id) == "special" and not _special:
+			continue
+		var k := p.distance_to(_buttons[i].c) / float(_buttons[i].r)
+		if k < best_k:
+			best_k = k; best = i
+	return best
 
 func _input(e: InputEvent) -> void:
 	if not visible:
@@ -133,8 +145,20 @@ func _input(e: InputEvent) -> void:
 			queue_redraw()
 			get_viewport().set_input_as_handled()
 
+func _notification(what: int) -> void:
+	# a finger lifted while the game is paused (or after leaving the app) is never reported: let go of everything
+	if what == NOTIFICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED:
+		_stick_touch = -1
+		_main_mode = ""
+		for b in _buttons:
+			b["touch"] = -1
+		release_all()
+
+func _stick_r() -> float:
+	return STICK * _u
+
 func _update_stick() -> void:
-	var v := (_stick_pos - _stick_origin) / STICK_R
+	var v := (_stick_pos - _stick_origin) / _stick_r()
 	if v.length() > 1.0:
 		v = v.normalized()
 	if not tilt_steering:
@@ -146,129 +170,151 @@ func _update_stick() -> void:
 
 func _press(id: String, on: bool) -> void:
 	match id:
-		"jump": state.jump = on
+		"jump":
+			if not on:
+				state.jump = false; state.spin_l = false; state.spin_r = false
+				_main_mode = ""
+			elif airborne() and rider.time_to_land() > 0.16:
+				_main_mode = "spin"
+				if absf(float(state.steer)) > 0.2:
+					_spin_dir = signf(float(state.steer))   # spins towards the side the thumb-stick points to
+				state.spin_l = _spin_dir < 0.0
+				state.spin_r = _spin_dir > 0.0
+			else:
+				_main_mode = "jump"
+				state.jump = true
 		"grab": state.grab = on
-		"spin_l": state.spin_l = on
-		"spin_r": state.spin_r = on
 		"off": state.off = on
 		"util": state.util = on
+		"special":
+			state.spin_l = on; state.spin_r = on   # both spins together = signature trick
 		"pause":
 			if on:
 				pause_pressed.emit()
 	if on and id != "pause" and bool(Save.settings().get("vibration", true)):
 		Input.vibrate_handheld(12)
 
-## First races on a phone: short tips at the top of the screen, one after the other.
-var _tip_t: float = 0.0
-var _tips_on: bool = false
-const TIPS_PT := ["Arraste o dedo à esquerda/direita para virar", "Segure SALTO e solte na ponta da rampa",
-	"No ar: GIRO e AGARRAR dão pontos e moedas — solte antes de pousar", "Com 20 moedas, passe pelas estações de itens para ganhar poderes",
-	"Poder pronto = anel dourado: toque em ATAQUE ou APOIO"]
-const TIPS_EN := ["Drag left/right to steer", "Hold JUMP and release at the lip of the ramp",
-	"In the air: SPIN and GRAB score points and coins — let go before landing", "With 20 coins, ride through an item station to get a power",
-	"Power ready = gold ring: tap ATTACK or SUPPORT"]
-
-func _tips_tick(delta: float) -> void:
-	if not _tips_on:
-		return
-	_tip_t += delta
-
-func _draw_tips() -> void:
-	if not _tips_on:
-		return
-	var tips: Array = TIPS_PT if Game.lang() != "en" else TIPS_EN
-	var i := int((_tip_t - 4.0) / 6.0)   # after the countdown, one tip every 6 s
-	if _tip_t < 4.0 or i >= tips.size():
-		return
-	var a := clampf(minf(fmod(_tip_t - 4.0, 6.0), 6.0 - fmod(_tip_t - 4.0, 6.0)) * 2.0, 0.0, 1.0)
-	var vs := get_viewport_rect().size
-	var u := clampf(vs.y / 900.0, 0.6, 1.6)
-	var fs := int(30 * u)
-	var txt := String(tips[i])
-	var w := _font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 60 * u
-	var c := Vector2(vs.x * 0.5, _safe.position.y + 130 * u)
-	draw_rect(Rect2(c - Vector2(w * 0.5, 34 * u), Vector2(w, 60 * u)), Color(0.04, 0.07, 0.2, 0.8 * a))
-	draw_string(_font, c + Vector2(-w * 0.5, 10 * u), txt, HORIZONTAL_ALIGNMENT_CENTER, w, fs, Color(1, 0.95, 0.6, a))
-
 var _redraw_t := 0.0
+var _was_air := false
 
-func _process(_delta: float) -> void:
-	_tips_tick(_delta)
+func _process(delta: float) -> void:
+	_t += delta
 	if tilt_steering:
 		var a := Input.get_accelerometer()   # landscape: lateral tilt reads on Y
 		var x := clampf(a.y / 4.0, -1.0, 1.0)
 		state.steer = 0.0 if absf(x) < 0.1 else x
-	# touches redraw at once (_input); the rest (rings, tips, item names) is fine at 12 Hz
-	_redraw_t -= _delta
+	# touches redraw at once (_input); the rest (rings, item names) is fine at 12 Hz
+	_redraw_t -= delta
+	var air := airborne()
+	if air != _was_air:
+		_was_air = air
+		_redraw_t = 0.0
 	if _redraw_t <= 0.0 or (rider and rider.jump_charge > 0.0):
 		_redraw_t = 1.0 / 12.0
+		_special = air and rider.signature_fits()
 		queue_redraw()
 
-func _held(b: Dictionary) -> StringName:
-	if rider and String(b.id) == "off":
+func _held(id: String) -> StringName:
+	if rider and id == "off":
 		return rider.offense_item
-	if rider and String(b.id) == "util":
+	if rider and id == "util":
 		return rider.utility_item
 	return &""
 
 func _text(at: Vector2, txt: String, w: float, fs: int, outline: int, col: Color) -> void:
-	draw_string_outline(_font, at, txt, HORIZONTAL_ALIGNMENT_CENTER, w, fs, outline, Color(0.05, 0.08, 0.2, 0.8 * col.a))
+	draw_string_outline(_font, at, txt, HORIZONTAL_ALIGNMENT_CENTER, w, fs, outline, Color(0.05, 0.08, 0.2, 0.85 * col.a))
 	draw_string(_font, at, txt, HORIZONTAL_ALIGNMENT_CENTER, w, fs, col)
 
+func _look(b: Dictionary, air: bool) -> Dictionary:
+	## How a button looks right now: {show, a (strength 0..1), col, glyph, label, mirror, glow}
+	var id := String(b.id)
+	var o := {"show": true, "a": 1.0, "col": b.col, "glyph": int(b.glyph), "label": String(b.label), "mirror": false, "glow": false}
+	match id:
+		"jump":
+			if air or _main_mode == "spin":
+				o.col = PURPLE; o.glyph = UiShapes.G.SPIN; o.label = "GIRAR" if Game.lang() != "en" else "SPIN"
+				var dir := signf(float(state.steer)) if absf(float(state.steer)) > 0.2 and _main_mode != "spin" else _spin_dir
+				o.mirror = dir < 0.0; o.glow = air
+		"grab":
+			o.a = 1.0 if air else 0.38
+			o.glow = air
+		"off", "util":
+			var has := _held(id) != &""
+			o.a = 1.0 if has else 0.38
+			o.glow = has
+		"special":
+			o.show = _special or int(b.touch) >= 0
+			o.glow = true
+		"pause":
+			o.a = 0.8
+	return o
+
 func _draw() -> void:
-	var u := clampf(get_viewport_rect().size.y / 900.0, 0.6, 1.6)
+	var u := _u
 	var pt := Game.lang() != "en"
-	var hint := Vector2(_safe.position.x + 200 * u, _safe.end.y - 180 * u)
-	var pulse := sin(Time.get_ticks_msec() * 0.006) * 4.0
-	# 1) every disc and ring (shared texture: one batch)
+	var air := airborne()
+	var sr := _stick_r()
+	var hint := Vector2(_safe.position.x + 190 * u, _safe.end.y - 178 * u)
+	var pulse := sin(_t * 7.0) * 4.0 * u
+	# 1) every disc, ring and glyph (shared atlas: one batch)
 	if _stick_touch >= 0:
-		UiShapes.disc(self, _stick_origin, STICK_R, Color(1, 1, 1, 0.12))
-		UiShapes.ring(self, _stick_origin, STICK_R, Color(1, 1, 1, 0.5))
-		UiShapes.disc(self, _stick_origin + (_stick_pos - _stick_origin).limit_length(STICK_R), 46 * u, Color(1, 1, 1, 0.45))
+		UiShapes.disc(self, _stick_origin, sr, Color(0.04, 0.07, 0.18, 0.22))
+		UiShapes.ring(self, _stick_origin, sr, Color(1, 1, 1, 0.55))
+		UiShapes.disc(self, _stick_origin + (_stick_pos - _stick_origin).limit_length(sr), 50 * u, Color(1, 1, 1, 0.6))
 	else:
-		UiShapes.disc(self, hint, STICK_R, Color(0.04, 0.07, 0.18, 0.12))
-		UiShapes.ring(self, hint, STICK_R, Color(1, 1, 1, 0.45))
+		UiShapes.disc(self, hint, sr, Color(0.04, 0.07, 0.18, 0.2))
+		UiShapes.ring(self, hint, sr, Color(1, 1, 1, 0.55))
+		UiShapes.glyph(self, UiShapes.G.FLIP if tilt_steering or air else UiShapes.G.STEER, hint, 104 * u, Color(1, 1, 1, 0.7))
+	var looks: Array[Dictionary] = []
 	for b in _buttons:
+		var o := _look(b, air)
+		looks.append(o)
+		if not o.show:
+			continue
 		var pressed := int(b.touch) >= 0
-		var col: Color = b.col
-		var is_item := String(b.id) == "off" or String(b.id) == "util"
-		var empty := is_item and _held(b) == &""
-		var r := float(b.r) * (1.08 if pressed else 1.0)
-		# dark backing so the buttons read on bright snow; empty power slots are dimmed
-		UiShapes.disc(self, b.c, r, Color(0.04, 0.07, 0.18, 0.25 if empty else 0.45))
-		UiShapes.disc(self, b.c, r, Color(col.r, col.g, col.b, 0.75 if pressed else (0.15 if empty else 0.42)))
-		UiShapes.ring(self, b.c, r, Color(1, 1, 1, 0.95 if pressed else (0.3 if empty else 0.75)))
-		if is_item and not empty:   # a power is ready: pulsing gold ring
-			UiShapes.ring(self, b.c, r + 8.0 + pulse, Color(1, 0.85, 0.25, 0.95))
-	# 2) item icons
+		var col: Color = o.col
+		var r := float(b.r) * (1.07 if pressed else 1.0)
+		var a := float(o.a)
+		# dark backing so the buttons read on bright snow; buttons with nothing to do right now are dimmed
+		UiShapes.disc(self, b.c, r, Color(0.04, 0.07, 0.18, 0.55 * a))
+		UiShapes.disc(self, b.c, r * 0.95, Color(col.r, col.g, col.b, (0.95 if pressed else 0.62) * a))
+		UiShapes.ring(self, b.c, r, Color(1, 1, 1, (1.0 if pressed else 0.85) * a))
+		if o.glow:
+			UiShapes.ring(self, b.c, r + 9.0 * u + pulse, Color(1, 0.85, 0.25, 0.95))
+		if _held(String(b.id)) == &"":
+			var small := String(o.label) == ""
+			UiShapes.glyph(self, int(o.glyph), b.c + (Vector2.ZERO if small else Vector2(0, -r * 0.16)), r * (1.15 if small else 1.12), Color(1, 1, 1, minf(1.0, a + 0.15)), bool(o.mirror))
+	# 2) power icons
 	for b in _buttons:
-		var id := _held(b)
+		var id := _held(String(b.id))
 		if id != &"":
-			var s := float(b.r) * 1.3
+			var s := float(b.r) * 1.45
 			var tex := Registry.item_texture(id)
 			if tex:
 				draw_texture_rect(tex, Rect2(b.c - Vector2(s, s) * 0.5, Vector2(s, s)), false)
 	# 3) text
 	if _stick_touch < 0:
-		draw_string(_font, hint + Vector2(-70, 8) * u, "◀  ▶" if not tilt_steering else "▲ / ▼", HORIZONTAL_ALIGNMENT_CENTER, 140 * u, int(28 * u), Color(1, 1, 1, 0.35))
-		var cap := ("DIREÇÃO" if not tilt_steering else "↑ AGACHAR  ↓ FREAR") if pt else ("STEER" if not tilt_steering else "↑ TUCK  ↓ BRAKE")
-		_text(hint + Vector2(-140, STICK_R + 34) * u, cap, 280 * u, int(22 * u), 6, Color(1, 1, 1, 0.85))
-	for b in _buttons:
-		var id := _held(b)
+		var cap := "DIREÇÃO" if pt else "STEER"
+		if air:
+			cap = "↑ MORTAL ↓" if pt else "↑ FLIP ↓"
+		elif tilt_steering:
+			cap = "↑ AGACHAR  ↓ FREAR" if pt else "↑ TUCK  ↓ BRAKE"
+		_text(hint + Vector2(-190 * u, sr + 32 * u), cap, 380 * u, int(25 * u), 7, Color(1, 1, 1, 0.95))
+	for i in _buttons.size():
+		var b := _buttons[i]
+		var o := looks[i]
+		if not o.show:
+			continue
 		var r := float(b.r)
+		var id := _held(String(b.id))
 		if id != &"":
 			var d := Registry.item(id)
 			if d:
-				var fsn := int(r * 0.3)
-				_text(b.c + Vector2(-r * 1.6, r + fsn * 1.6), (d.display_name if pt else d.display_name_en).to_upper(), r * 3.2, fsn, 6, Color(1, 0.92, 0.5))
+				_text(b.c + Vector2(-r * 1.8, r + 26 * u), (d.display_name if pt else d.display_name_en).to_upper(), r * 3.6, int(24 * u), 7, Color(1, 0.92, 0.5))
 			continue
-		if String(b.get("sub", "")) != "":
-			var fss := int(r * 0.27)
-			_text(b.c + Vector2(-r * 1.5, r + fss * 1.5), String(b.sub), r * 3.0, fss, 5, Color(1, 1, 1, 0.85))
-		var lab := String(b.label)
+		var lab := String(o.label)
 		if lab != "":
-			var fs := int(r * (0.8 if lab.length() <= 2 else 0.42 if lab.length() <= 5 else 0.3))
-			_text(b.c + Vector2(-r, fs * 0.36), lab, r * 2.0, fs, 6, Color(1, 1, 1, 0.45 if String(b.id) in ["off", "util"] else 0.95))
+			var fs := int(r * (0.33 if lab.length() <= 5 else 0.27))
+			_text(b.c + Vector2(-r * 1.2, r * 0.62), lab, r * 2.4, fs, 7, Color(1, 1, 1, minf(1.0, float(o.a) + 0.25)))
 		if String(b.id) == "jump" and rider and rider.jump_charge > 0.0:
-			draw_arc(b.c, r + 8, -PI / 2, -PI / 2 + TAU * clampf(rider.jump_charge / rider.tuning.jump_charge_max, 0, 1), 32, Color(1, 0.9, 0.3), 7.0)
-	_draw_tips()
+			draw_arc(b.c, r + 10 * u, -PI / 2, -PI / 2 + TAU * clampf(rider.jump_charge / rider.tuning.jump_charge_max, 0, 1), 32, GOLD, 9.0 * u)

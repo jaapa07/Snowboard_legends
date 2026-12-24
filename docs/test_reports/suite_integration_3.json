@@ -3,30 +3,20 @@
 	"args": [
 		"--suite",
 		"integration",
+		"--part",
+		"3/3",
 		"--report",
-		"res://docs/test_reports/suite_integration.json"
+		"res://docs/test_reports/suite_integration_3.json"
 	],
 	"engine": "4.4.1-stable (official)",
 	"failed": 0,
 	"failures": [],
-	"passed": 122,
-	"seconds": 55.0,
+	"passed": 80,
+	"seconds": 28.2,
 	"sections": {
-		"integration: 5-run race, 4 riders, lift": {
+		"integration: nobody gets stuck": {
 			"fail": 0,
-			"pass": 9
-		},
-		"integration: cup finish, unlock, save reload": {
-			"fail": 0,
-			"pass": 6
-		},
-		"integration: local multiplayer split screen": {
-			"fail": 0,
-			"pass": 12
-		},
-		"integration: off-track reset": {
-			"fail": 0,
-			"pass": 3
+			"pass": 45
 		},
 		"integration: pit fall respawns past the gap, rolling": {
 			"fail": 0,
@@ -43,14 +33,6 @@
 		"integration: special pickups": {
 			"fail": 0,
 			"pass": 9
-		},
-		"integration: split routes / shortcuts": {
-			"fail": 0,
-			"pass": 32
-		},
-		"integration: stations + all 12 items": {
-			"fail": 0,
-			"pass": 25
 		},
 		"integration: target shooting": {
 			"fail": 0,

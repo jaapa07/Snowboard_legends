@@ -41,3 +41,24 @@ extends Resource
 @export var reset_penalty: float = 2.0
 @export var grind_min_speed: float = 12.0
 @export var ground_stick: float = 1.2
+
+## Racing rewards: every one of them is turbo time, so the speed ceiling stays `boost_speed` (spec section 5).
+@export_group("Turbo")
+@export var turbo_accel: float = 18.0
+@export var turbo_max: float = 2.5               ## seconds of turbo a rider can hold
+@export var trick_turbo_per_100: float = 0.16    ## seconds per 100 trick points of a clean landing
+@export var trick_turbo_min: float = 0.35
+@export var trick_turbo_max: float = 1.2
+@export var trick_turbo_perfect: float = 1.25
+@export var draft_near: float = 2.0              ## slipstream: distance behind a rival (m)
+@export var draft_far: float = 15.0
+@export var draft_width: float = 1.8
+@export var draft_min_speed: float = 14.0
+@export var draft_time: float = 1.3              ## seconds in the slipstream that fill the gauge
+@export var draft_turbo: float = 0.9
+@export var draft_cooldown: float = 3.0
+@export var start_early: float = 0.35            ## perfect start: JUMP pressed this long before GO...
+@export var start_late: float = 0.35             ## ...or this long after it
+@export var start_perfect: float = 0.14
+@export var start_turbo_perfect: float = 1.3
+@export var start_turbo_good: float = 0.7

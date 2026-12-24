@@ -1,6 +1,6 @@
 extends Node
 ## Automated test suite (run as a SCENE so the autoloads exist):
-##   godot --headless --path . --fixed-fps 60 res://tests/run_all.tscn -- [--suite unit,integration,e2e,ai] [--ai-races N] [--ai-laps L] [--tracks a,b]
+##   godot --headless --path . --fixed-fps 60 res://tests/run_all.tscn -- [--suite unit,integration,e2e,ai] [--part 1/3] [--only fn,fn] [--ai-races N] [--ai-laps L] [--tracks a,b]
 ## Exit code 0 = all checks passed, 1 = at least one failure. Writes user://test_report.json and prints TEST_SUMMARY.
 ## Uses its own save file (user://test_save.json); the player's save is never written.
 
@@ -58,7 +58,10 @@ func _run() -> void:
 	Save.backup_path = TEST_BACKUP
 	_fresh_save()
 	Game.set_meta("test_hold", true)
-	var suites := _arg("--suite", "unit,integration,e2e,ai").split(",")
+	var only := _arg("--only", "")   # one or more test functions by name, e.g. --only _u_turbo,_i_turbo_in_race
+	var suites := _arg("--suite", "unit,integration,e2e,ai" if only == "" else "").split(",")
+	for fn in only.split(",", false):
+		await call(fn)
 	if "unit" in suites:
 		await _unit()
 		_test_perf_guard()
@@ -196,6 +199,7 @@ func _unit() -> void:
 	await _u_jump()
 	await _u_landing_and_combos()
 	await _u_coins_and_cooldown()
+	await _u_turbo()
 	_u_lift()
 	_u_ranking_and_standings()
 	_u_save()
@@ -388,6 +392,60 @@ func _u_coins_and_cooldown() -> void:
 	r.state = RiderController.State.GROUND
 	await _free(sb)
 
+func _u_turbo() -> void:
+	begin("unit: turbo rewards")
+	var t := RiderTuning.new()
+	check(TurboRules.trick(t, 50, "clean") == 0.0, "a plain jump gives no turbo")
+	check(TurboRules.trick(t, 600, "sloppy") == 0.0, "a sloppy landing gives no turbo")
+	var small := TurboRules.trick(t, 100, "clean")
+	var big := TurboRules.trick(t, 675, "clean")
+	check(small >= t.trick_turbo_min and big > small and TurboRules.trick(t, 99999, "clean") <= t.trick_turbo_max, "turbo grows with the points, within limits", "%.2f %.2f" % [small, big])
+	check(near(TurboRules.trick(t, 675, "perfect"), big * t.trick_turbo_perfect, 0.001), "perfect landing pays 25 % more")
+	var f := Vector3(0, 0, -1)
+	check(TurboRules.in_slipstream(t, Vector3.ZERO, f, 22.0, Vector3(0.5, 0, -8), 21.0), "8 m behind a rival = slipstream")
+	check(not TurboRules.in_slipstream(t, Vector3.ZERO, f, 22.0, Vector3(3.0, 0, -8), 21.0), "beside the line: no slipstream")
+	check(not TurboRules.in_slipstream(t, Vector3.ZERO, f, 22.0, Vector3(0, 0, 8), 21.0), "the rival behind does not count")
+	check(not TurboRules.in_slipstream(t, Vector3.ZERO, f, 22.0, Vector3(0, 0, -30), 21.0) and not TurboRules.in_slipstream(t, Vector3.ZERO, f, 5.0, Vector3(0, 0, -8), 21.0), "too far or too slow: no slipstream")
+	check(TurboRules.start(t, 0.9) == "early" and TurboRules.start(t, 0.3) == "good" and TurboRules.start(t, 0.05) == "perfect" and TurboRules.start(t, -0.1) == "perfect" and TurboRules.start(t, -0.6) == "late", "start timing windows")
+	check(TurboRules.start_turbo(t, "perfect") > TurboRules.start_turbo(t, "good") and TurboRules.start_turbo(t, "early") == 0.0 and TurboRules.start_turbo(t, "") == 0.0, "start turbo by quality")
+	var sb := _sandbox()
+	var r: RiderController = sb.r
+	(sb.prov as Scripted).follow = false
+	await _frames(5)
+	r.set_physics_process(false)
+	var kinds: Array = []
+	r.turbo_gained.connect(func(_r, k: String, _s): kinds.append(k))
+	for i in 9:
+		r.give_turbo(1.0, "trick")
+	check(near(r.boost_t, t.turbo_max, 0.001) and kinds.size() == 9, "turbo time is capped", str(r.boost_t))
+	check(near(r.vmax(), t.boost_speed, 0.001), "turbo never passes 35 m/s")
+	r.boost_t = 0.0
+	r.grab_time = 0.0; r.did_grind = false; r.air_time = 1.0; r.flip_angle = 0.0; r.repeat_count = 0; r.last_trick_key = ""
+	r._score_tricks(360.0, 0.0, "clean")
+	check(near(r.boost_t, TurboRules.trick(t, 200, "clean"), 0.001), "a clean 360 pays its turbo through the rider", str(r.boost_t))
+	# both spins together = signature (one gesture), humans only
+	var c := InputCommand.new()
+	c.spin_left = true; c.spin_right = true
+	r.is_human = false
+	r._enter_air(true)
+	r._signature_input(c, 1.0 / 60.0)
+	check(not r.sig_active, "computer riders never trigger it by accident")
+	r.is_human = true
+	r._enter_air(true)
+	r._signature_input(c, 1.0 / 60.0)
+	check(r.sig_active, "both spins together start the signature trick")
+	# landing forecast used by the special button
+	r._enter_air(true)
+	r.spin_angle = 0.0
+	r.global_position = sb.tr.point_at(60.0, 0.0, 12.0); r.proj_idx = sb.tr.idx_at(60.0)
+	r.velocity = sb.tr.fwd[r.proj_idx] * 22.0 + Vector3.UP * 4.0
+	var high := r.time_to_land()
+	check(high > 1.2 and r.signature_fits(), "12 m up there is time for the special trick", "%.2f" % high)
+	r.global_position = sb.tr.point_at(60.0, 0.0, 0.5)
+	r.velocity = sb.tr.fwd[r.proj_idx] * 22.0
+	check(r.time_to_land() < 0.75 and not r.signature_fits(), "near the snow there is not", "%.2f" % r.time_to_land())
+	await _free(sb)
+
 func _u_lift() -> void:
 	begin("unit: lift FIFO")
 	var l := LiftSystem.new()
@@ -568,15 +626,17 @@ func _u_content() -> void:
 			check(near(float(data.length), td.length_m, 1.0), "course %s length %d m" % [tid, int(td.length_m)])
 
 # ================================================================ INTEGRATION
+const INTEGRATION := ["_i_full_race", "_i_turbo_in_race", "_i_never_stuck", "_i_items_and_stations", "_i_recovery_and_reset", "_i_pit_respawn", "_i_routes", "_i_progression_persist", "_i_modes", "_i_split_screen"]
+
 func _integration() -> void:
-	await _i_full_race()
-	await _i_items_and_stations()
-	await _i_recovery_and_reset()
-	await _i_pit_respawn()
-	await _i_routes()
-	await _i_progression_persist()
-	await _i_modes()
-	await _i_split_screen()
+	# --part 1/3 runs one third of the list, so that the slowest suite can run in parallel processes
+	var part := _arg("--part", "1/1").split("/")
+	for i in INTEGRATION.size():
+		if i % int(part[1]) != int(part[0]) - 1:
+			continue
+		var t := Time.get_ticks_msec()
+		await call(INTEGRATION[i])
+		print("  (%s %.1f s)" % [INTEGRATION[i], (Time.get_ticks_msec() - t) / 1000.0])
 
 func _i_full_race() -> void:
 	begin("integration: 5-run race, 4 riders, lift")
@@ -622,6 +682,111 @@ func _i_full_race() -> void:
 	check(seen_queue, "riders rode the lift between descents")
 	check(float(s.time) > 120.0 and float(s.time) < 420.0, "race length plausible (3–6 min target)", "%.1f s" % float(s.time))
 	await _end_race(race)
+
+func _i_turbo_in_race() -> void:
+	begin("integration: slipstream and turbo start")
+	var race := await _new_race(&"vale_pinheiros", 1, Game.Mode.QUICK_RACE, 31)
+	var rm := _rm(race)
+	await _wait_racing(rm)
+	var a := rm.riders[0]; var b := rm.riders[1]
+	for r in rm.riders:
+		r.set_physics_process(false)
+		r.state = RiderController.State.GROUND
+	rm.set_physics_process(false)
+	var s0 := 70.0
+	b.global_position = rm.track.point_at(s0 + 8.0, 0.0, 0.3); a.global_position = rm.track.point_at(s0, 0.0, 0.3)
+	for r in [a, b]:
+		var fd := rm.track.fwd[rm.track.idx_at(s0)]
+		r.yaw = atan2(-fd.x, -fd.z)
+		r.speed = 22.0; r.boost_t = 0.0; r.draft = 0.0; r.draft_cd = 0.0
+	for i in 2:
+		rm.riders[2 + i].global_position = rm.track.point_at(300.0 + i * 40.0, 0.0, 0.3)
+	rm._draft_tick(1.0 / 60.0)
+	check(a.drafting and not b.drafting, "only the rider behind is in the slipstream")
+	var got: Array = []
+	a.turbo_gained.connect(func(_r, k: String, _s): got.append(k))
+	for i in int(a.tuning.draft_time * 60.0) + 2:
+		rm._draft_tick(1.0 / 60.0)
+	check(got == ["draft"] and a.boost_t > 0.5, "a full slipstream gauge pays turbo once", str(got))
+	a.boost_t = 0.0
+	for i in 30:
+		rm._draft_tick(1.0 / 60.0)
+	check(got.size() == 1 and not a.drafting, "then it cools down")
+	# turbo start: JUMP pressed right on GO (human provider), judged once
+	var h := HumanProvider.new("touch")
+	a.provider = h; a.start_quality = ""; rm._start_prev.clear()
+	var judged: Array = []
+	rm.start_judged.connect(func(_r, q: String): judged.append(q))
+	TouchControls.release_all()
+	rm._start_input(0.4)
+	TouchControls.state.jump = true
+	rm._start_input(0.05)
+	rm._start_input(0.03)
+	check(judged == ["perfect"] and a.start_quality == "perfect", "JUMP on GO is a perfect start", str(judged))
+	got.clear()
+	rm._pay_start(a)
+	check(got == ["start"] and a._jump_lock, "it pays turbo and does not charge a jump")
+	a.start_quality = ""; rm._start_prev.clear(); judged.clear()
+	rm._start_input(1.4)   # still held from before: not a press
+	check(judged.is_empty(), "a button held from the menu is ignored")
+	TouchControls.release_all()
+	rm._start_input(1.3)
+	TouchControls.state.jump = true
+	rm._start_input(1.2)
+	check(judged == ["early"], "too early is told and wastes the try", str(judged))
+	TouchControls.release_all()
+	await _end_race(race)
+
+func _i_never_stuck() -> void:
+	## Riders standing against every loose obstacle and every divider nose of the nine courses must get past on their own.
+	begin("integration: nobody gets stuck")
+	var worst := 0.0
+	var spots := 0
+	for tid in Registry.TRACK_IDS + Registry.EXTRA_TRACK_IDS:
+		var root := Node3D.new()
+		add_child(root)
+		var tr := TrackRuntime.new()
+		root.add_child(tr)
+		tr.setup(Registry.track(tid), 0, false)
+		var at: Array = []
+		for hz in tr.hazards:
+			at.append([float(hz.s), float(hz.lat), 2.5, 0.0, "%s %s" % [tid, hz.kind]])
+			at.append([float(hz.s), float(hz.lat), 14.0, 22.0, "%s %s at speed" % [tid, hz.kind]])
+		for sp in tr.splits:
+			at.append([float(sp.s0), float(sp.div), 1.5, 0.0, "%s divider" % tid])
+		var rs: Array = []
+		for a in at:
+			var prov := Scripted.new()
+			prov.tr = tr; prov.follow = false
+			var r := RiderController.new()
+			root.add_child(r)
+			r.setup(0, Registry.rider(&"niko"), Registry.board(&"starter"), tr, prov, false, "")
+			var s0 := float(a[0]) - float(a[2])
+			r.place_at(tr.point_at(s0, float(a[1]), 0.4), tr.fwd[tr.idx_at(s0)])
+			r.collision_layer = 0
+			r.proj_idx = tr.idx_at(s0)
+			r.s = s0; r.lat = float(a[1])
+			r._vf = float(a[3]); r.velocity = r.forward_dir() * float(a[3])
+			rs.append([r, a, -1.0])
+			spots += 1
+		var t := 0.0
+		while t < 6.0:
+			await get_tree().physics_frame
+			t += 1.0 / 60.0
+			for x in rs:
+				var r: RiderController = x[0]
+				var pr := tr.project(r.global_position, r.proj_idx)
+				r.proj_idx = int(pr.idx); r.s = float(pr.s); r.lat = float(pr.lat)
+				if x[2] < 0.0 and r.s > float(x[1][0]) + 8.0:
+					x[2] = t
+			if rs.all(func(x): return x[2] >= 0.0):
+				break
+		for x in rs:
+			worst = maxf(worst, float(x[2]))
+			check(float(x[2]) >= 0.0, "gets past: " + String(x[1][4]), "s=%.0f lat=%.1f -> %.0f" % [x[1][0], x[1][1], (x[0] as RiderController).s])
+		root.queue_free()
+		await get_tree().process_frame
+	print("  %d obstacles, slowest %.1f s" % [spots, worst])
 
 func _i_items_and_stations() -> void:
 	begin("integration: stations + all 12 items")
@@ -1246,10 +1411,10 @@ func _e2e_touch() -> void:
 	# thumb-stick on the left half: drag right = steer right, up = tuck
 	var o := Vector2(vs.x * 0.2, vs.y * 0.7)
 	touch.call(0, o, true)
-	drag.call(0, o + Vector2(100, 0))
+	drag.call(0, o + Vector2(tc._stick_r() * 0.95, 0))
 	await _frames(1)
 	check(float(TouchControls.state.steer) > 0.7, "stick dragged right steers right", str(TouchControls.state.steer))
-	drag.call(0, o + Vector2(0, -90))
+	drag.call(0, o + Vector2(0, -tc._stick_r() * 0.8))
 	await _frames(1)
 	check(bool(TouchControls.state.tuck) and absf(float(TouchControls.state.steer)) < 0.2, "stick pushed up = tuck")
 	# second finger on JUMP while steering (multi-touch)
@@ -1280,9 +1445,58 @@ func _e2e_touch() -> void:
 	check(paused[0], "on-screen pause button")
 	for b in tc._buttons:
 		check(Rect2(Vector2.ZERO, vs).has_point(b.c), "button %s inside the screen" % b.id)
+	# the big button is JUMP on the snow and SPIN in the air; the star starts the signature trick
+	var sb := _sandbox()
+	var ar: RiderController = sb.r
+	await _frames(3)
+	ar.set_physics_process(false)
+	tc.rider = ar
+	ar._enter_air(true); ar.air_time = 0.3
+	ar.global_position = sb.tr.point_at(60.0, 0.0, 12.0); ar.proj_idx = sb.tr.idx_at(60.0)
+	ar.velocity = Vector3.UP * 4.0
+	touch.call(4, jb.c, true)
+	check(bool(TouchControls.state.spin_r) and not bool(TouchControls.state.jump), "in the air the big button spins")
+	touch.call(4, jb.c, false)
+	check(not bool(TouchControls.state.spin_r) and not bool(TouchControls.state.spin_l), "letting go stops the spin")
+	touch.call(0, o, true); drag.call(0, o + Vector2(-tc._stick_r() * 0.95, 0))
+	touch.call(4, jb.c, true)
+	check(bool(TouchControls.state.spin_l) and not bool(TouchControls.state.spin_r), "stick to the left = spin to the left")
+	touch.call(4, jb.c, false); touch.call(0, o, false)
+	var stb: Dictionary = tc._buttons.filter(func(b): return b.id == "special")[0]
+	check(tc._button_at(stb.c) < 0, "the special button only exists when the trick fits")
+	tc._special = true
+	touch.call(5, stb.c, true)
+	check(bool(TouchControls.state.spin_l) and bool(TouchControls.state.spin_r), "the star asks for the signature trick")
+	touch.call(5, stb.c, false)
+	tc.rider = null
+	await _free(sb)
+	# pausing with fingers down: their release is never reported, so nothing may stay pressed
+	touch.call(0, o, true); drag.call(0, o + Vector2(tc._stick_r(), 0)); touch.call(4, jb.c, true)
+	check(absf(float(TouchControls.state.steer)) > 0.9 and bool(TouchControls.state.jump), "steering and jump held before the pause")
+	get_tree().paused = true
+	get_tree().paused = false
+	check(absf(float(TouchControls.state.steer)) < 0.01 and not bool(TouchControls.state.jump) and tc._stick_touch < 0 and int(jb.touch) < 0, "pausing lets go of stick and buttons", str(TouchControls.state))
 	tc.queue_free()
 	await _frames(1)
-	TouchControls.reset_state()
+	TouchControls.release_all()
+	# phone HUD: every readout inside the screen (minimap, coins and speed used to land off-screen)
+	Save.settings().touch_controls = "on"
+	Coach.force = true
+	var race := await _new_race(&"vale_pinheiros", 1, Game.Mode.QUICK_RACE, 5, [{"type": "human", "device": "touch", "rider": "niko", "board": "starter"},
+		{"type": "ai", "device": "", "rider": "mika", "board": "carver"}], false)
+	var hud: RaceHUD = _rm(race).huds[0]
+	hud.size = vs
+	await _frames(2)
+	check(hud.phone and not hud.slots.visible, "touch player gets the phone layout")
+	for pair in [["minimap", hud.minimap], ["coins", hud.lbl_coins], ["position", hud.lbl_pos], ["lap", hud.lbl_lap], ["speed", hud.gauge], ["trick text", hud.trick], ["progress line", hud.bar]]:
+		var rc := Rect2((pair[1] as Control).position, (pair[1] as Control).size)
+		check(Rect2(Vector2.ZERO, vs).grow(1.0).encloses(rc) and rc.size.x > 20.0 and rc.size.y > 20.0, "phone HUD: %s on screen" % pair[0], str(rc))
+	check(hud.coach != null, "new players get the coach")
+	Coach.reset()
+	hud.coach._finish("jump")
+	check("jump" in Coach.done_list(), "a finished lesson is remembered")
+	Coach.reset(); Coach.force = false
+	await _end_race(race)
 	# forced touch mode: menus show an on-screen back button and default the player to the touch device
 	Save.settings().touch_controls = "on"
 	var menu := (load("res://scenes/menus/main_menu.tscn") as PackedScene).instantiate() as MainMenu

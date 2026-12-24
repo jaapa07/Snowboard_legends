@@ -10,6 +10,7 @@ signal items_changed(rider: RiderController)
 signal got_hit(rider: RiderController, kind: String, blocked: bool)
 signal message(rider: RiderController, key: String)
 signal respawned(rider: RiderController, reason: String)
+signal turbo_gained(rider: RiderController, kind: String, seconds: float)   ## kind: trick, draft, start, crystal
 
 enum State { GROUND, AIR, GRIND, FALLEN, LIFT, FINISHED, FROZEN }
 
@@ -84,6 +85,14 @@ var offense_item: StringName = &""
 var utility_item: StringName = &""
 var shield_t: float = 0.0
 var boost_t: float = 0.0
+var draft: float = 0.0               ## slipstream gauge 0..1 (filled by RaceManager)
+var draft_cd: float = 0.0
+var drafting: bool = false
+var start_quality: String = ""       ## "", early, good, perfect (JUMP pressed on GO)
+const SOLID := TrackRuntime.LAYER_TERRAIN | TrackRuntime.LAYER_OBSTACLE
+var _wedge_t := 0.0                    ## time pushing against something without moving
+var _vault_t := 0.0                    ## hopping over an obstacle: loose obstacles do not collide meanwhile
+var _jump_lock: bool = false         ## the JUMP press of the start must not also charge a jump
 var slow_t: float = 0.0
 var spinout_t: float = 0.0
 var magnet_t: float = 0.0
@@ -119,7 +128,7 @@ func setup(i: int, rider_def: RiderDefinition, board_def: BoardDefinition, trk: 
 	m_resist = def.stat_mod(def.resist)
 	m_spin = 1.0 + float(bm.spin) + (def.jump - 3) * 0.03
 	collision_layer = 2
-	collision_mask = 1
+	collision_mask = SOLID
 	floor_max_angle = deg_to_rad(58.0)
 	floor_snap_length = 0.7
 	floor_stop_on_slope = false
@@ -173,6 +182,9 @@ func _physics_process(delta: float) -> void:
 		cmd = provider.command(self, delta)
 	else:
 		cmd.clear()
+	if _jump_lock:
+		_jump_lock = cmd.jump_held
+		cmd.jump_held = false
 	last_cmd.copy_from(cmd)
 	match state:
 		State.GROUND:
@@ -205,7 +217,12 @@ func _tick_effects(delta: float) -> void:
 	magnet_t = maxf(0.0, magnet_t - delta)
 	fog_t = maxf(0.0, fog_t - delta)
 	damage_cd = maxf(0.0, damage_cd - delta)
+	if _vault_t > 0.0:
+		_vault_t -= delta
+		if _vault_t <= 0.0 and collision_mask != 0:
+			collision_mask = SOLID
 	invuln_t = maxf(0.0, invuln_t - delta)
+	draft_cd = maxf(0.0, draft_cd - delta)
 	_buffer_t = maxf(0.0, _buffer_t - delta)
 
 func _surface_info() -> Dictionary:
@@ -258,7 +275,7 @@ func _step_ground(cmd: InputCommand, delta: float) -> void:
 	if cmd.brake:
 		vf = move_toward(vf, 0.0, tuning.brake_decel * delta)
 	if boost_t > 0.0:
-		vf += 18.0 * delta
+		vf += tuning.turbo_accel * delta
 	var cap := vmax()
 	if vf > cap:
 		vf = move_toward(vf, cap, tuning.overspeed_decel * delta)
@@ -282,9 +299,15 @@ func _step_ground(cmd: InputCommand, delta: float) -> void:
 	floor_snap_length = 0.7
 	move_and_slide()
 	for ci in get_slide_collision_count():
-		var cn := get_slide_collision(ci).get_normal()
+		var col := get_slide_collision(ci)
+		var cn := col.get_normal()
 		if cn.y < 0.55:  # wall / obstacle: lose the blocked part of the motion
 			var into := minf(0.0, (f * vf + r * vl).dot(cn))
+			var body := col.get_collider() as StaticBody3D
+			if into < -7.0 and body and body.collision_layer == TrackRuntime.LAYER_OBSTACLE:
+				_vault(vf * 0.4)   # straight into a log at speed: trip over it, slower, but never a dead stop
+				slow_t = maxf(slow_t, 0.6)
+				return
 			var blocked := cn * into
 			vf -= blocked.dot(f)
 			vl -= blocked.dot(r)
@@ -292,6 +315,11 @@ func _step_ground(cmd: InputCommand, delta: float) -> void:
 				slow_t = maxf(slow_t, 0.25)
 	_vf = vf
 	_vl = vl
+	var real := get_real_velocity()
+	_wedge_t = _wedge_t + delta if Vector2(real.x, real.z).length() < 1.0 and not cmd.brake else 0.0
+	if _wedge_t > 0.35:
+		_vault(5.0)
+		return
 	_rider_coins()
 	# jump input: charge while held, fire on release
 	if cmd.jump_held:
@@ -309,6 +337,30 @@ func _step_ground(cmd: InputCommand, delta: float) -> void:
 		off_ground_t += delta
 		if off_ground_t > tuning.coyote_time:
 			_enter_air(false)
+
+func _vault(fwd_speed: float) -> void:
+	## Hop over whatever is in the way (same rule for people and computer riders): nobody stays pushing against a
+	## fallen log or the nose of a route divider. Loose obstacles stop colliding during the hop; dividers are cleared
+	## by also moving to the side the rider is already on.
+	_wedge_t = 0.0
+	_vault_t = 1.2
+	collision_mask = TrackRuntime.LAYER_TERRAIN
+	var side := Vector3.ZERO
+	if track:
+		var mid := 0.0
+		for sp in track.splits:
+			if s > float(sp.s0) - 8.0 and s < float(sp.s1):
+				mid = float(sp.div)
+		side = track.right[track.idx_at(s)] * (3.0 if lat >= mid else -3.0)
+	velocity = forward_dir() * maxf(fwd_speed, 5.0) + Vector3.UP * 5.5 + side
+	_enter_air(true)
+
+func give_turbo(seconds: float, kind: String) -> void:
+	## Every turbo reward goes through here; the speed ceiling is still tuning.boost_speed.
+	if seconds <= 0.0:
+		return
+	boost_t = minf(maxf(boost_t, 0.0) + seconds, tuning.turbo_max)
+	turbo_gained.emit(self, kind, seconds)
 
 func _seed_speed() -> void:
 	var d := forward_dir()
@@ -433,6 +485,28 @@ func _land() -> void:
 		_buffer_t = 0.0
 		_do_jump(0.0, false)
 
+func time_to_land() -> float:
+	## Predicted air time left (s), following the course below the rider.
+	if state != State.AIR or track == null:
+		return 0.0
+	var p := global_position
+	var v := velocity
+	var i := proj_idx
+	for k in range(1, 26):
+		var t := k * 0.12
+		var q := p + v * t + Vector3(0, -0.5 * tuning.gravity * t * t, 0)
+		var pr := track.project(q, i)
+		i = int(pr.idx)
+		if q.y <= track.point_at(float(pr.s), float(pr.lat)).y + 0.05:
+			return t
+	return 3.0
+
+func signature_fits() -> bool:
+	## True while the signature trick can still be started and finished before touching the snow.
+	if state != State.AIR or sig_active or sig_done or absf(spin_angle) > 0.6 or absf(flip_angle) > 0.6:
+		return false
+	return time_to_land() > float(SignatureTricks.of(String(def.id)).dur) + 0.12
+
 func start_signature() -> bool:
 	## Starts this rider's signature trick (also used by the AI). Only once per jump, only in the air.
 	if state != State.AIR or sig_active or sig_done:
@@ -444,6 +518,10 @@ func start_signature() -> bool:
 
 func _signature_input(cmd: InputCommand, delta: float) -> void:
 	var now := [cmd.spin_left, cmd.spin_right, cmd.grab]
+	if is_human and cmd.spin_left and cmd.spin_right and start_signature():   # both spins together: same trick, one gesture
+		_sig_step = 0
+		_sig_prev = now
+		return
 	if _sig_step > 0:
 		_sig_seq_t += delta
 		if _sig_seq_t > SignatureTricks.INPUT_WINDOW:
@@ -518,6 +596,7 @@ func _score_tricks(spin_deg: float, flip_deg: float, quality: String) -> void:
 	for part in parts:
 		shown.append(_trick_label(part))
 	trick_landed.emit(self, " + ".join(shown), total, gained, quality)
+	give_turbo(TurboRules.trick(tuning, total, quality), "trick")
 
 const TRICK_PT := {"frontflip": "mortal p/ frente", "backflip": "mortal p/ trás", "grab": "agarrada", "grind": "corrimão", "ollie": "pulo"}
 
@@ -528,6 +607,8 @@ func _trick_label(part: String) -> String:
 			"grabNose": return "agarrada no bico" if pt else "nose grab"
 			"grabTail": return "agarrada na cauda" if pt else "tail grab"
 			"grabMethod": return "agarrada method" if pt else "method"
+	if part.is_valid_int():
+		return part + "°"
 	if Game.lang() == "en":
 		return part
 	for k in TRICK_PT:
@@ -535,7 +616,10 @@ func _trick_label(part: String) -> String:
 			return part.replace(k, String(TRICK_PT[k]))
 	return part
 
-func _crash() -> void:
+var crash_cause := ""   ## "landing" (crooked trick) or "hit"
+
+func _crash(cause: String = "landing") -> void:
+	crash_cause = cause
 	state = State.FALLEN
 	fallen_t = lerpf(tuning.fall_max, tuning.fall_min, clampf((def.resist - 1) / 4.0, 0, 1))
 	spin_angle = 0.0; flip_angle = 0.0
@@ -662,7 +746,7 @@ func apply_hit(kind: String) -> bool:
 		"penguin":
 			if state == State.GROUND or state == State.AIR:
 				_scale_speed(0.4)
-				_crash()
+				_crash("hit")
 				fallen_t = minf(fallen_t, 1.0)
 		"wave":
 			slow_t = 0.6 * res
@@ -699,11 +783,12 @@ func enter_lift() -> void:
 	collision_mask = 0
 	invuln_t = 999.0
 	shield_t = 0.0; boost_t = 0.0; slow_t = 0.0; spinout_t = 0.0
+	draft = 0.0; drafting = false
 	visual.on_lift(true)
 
 func exit_lift(p: Vector3, fwd_dir: Vector3) -> void:
 	place_at(p, fwd_dir)
-	collision_mask = 1
+	collision_mask = SOLID
 	state = State.GROUND
 	invuln_t = 1.0
 	velocity = fwd_dir * 6.0

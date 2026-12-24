@@ -9,6 +9,7 @@ signal rider_finished(rider: RiderController)
 signal lap_changed(rider: RiderController)
 signal countdown(value: int)
 signal race_done(summary: Dictionary)
+signal start_judged(rider: RiderController, quality: String)   ## early / good / perfect
 
 enum Phase { LOADING, COUNTDOWN, RACE, DONE }
 const RIDER_REPEL_DIST := 1.1
@@ -57,7 +58,7 @@ var pause_menu: Control
 var test_log: Array[String] = []
 var max_race_time: float = 600.0
 ## QA instrumentation (read by tests/run_all): checkpoint skips, non-finite states, longest stall per rider
-var qa := {"cp_skips": 0, "nan": 0, "max_stall": {}, "resets": 0}
+var qa := {"cp_skips": 0, "nan": 0, "max_stall": {}, "resets": 0, "turbo": {}}
 var _stall: Dictionary = {}
 
 func _ready() -> void:
@@ -133,7 +134,7 @@ func _spawn() -> void:
 		r.state = RiderController.State.FROZEN
 		r.frozen_t = 999.0
 		r.trick_landed.connect(_on_trick)
-		r.crashed.connect(func(_r): pass)
+		r.turbo_gained.connect(func(_r, kind: String, _s): qa.turbo[kind] = int(qa.turbo.get(kind, 0)) + 1)
 		riders.append(r)
 
 func _build_screens() -> void:
@@ -225,18 +226,70 @@ func _physics_process(delta: float) -> void:
 				_last_count = v
 				countdown.emit(v)
 				Audio.play("count_go" if v == 0 else "count")
+			_start_input(_count_t - 0.6)
 			if _count_t <= 0.6:
 				phase = Phase.RACE
 				phase_changed.emit(phase)
 				for r in riders:
 					r.state = RiderController.State.GROUND
 					r.frozen_t = 0.0
+					_pay_start(r)
 				_debug_start_at()
 		Phase.RACE:
 			race_time += delta
+			if race_time <= 0.5:
+				_start_input(-race_time)
 			_race_tick(delta)
 		Phase.DONE:
 			pass
+
+# ---------------------------------------------------------------- turbo start / slipstream
+var _start_prev: Dictionary = {}
+
+func _start_input(before_go: float) -> void:
+	## Pressing JUMP on "GO!" gives turbo. One try per race; pressing early only wastes it.
+	for r in riders:
+		if not (r.provider is HumanProvider) or r.start_quality != "":
+			continue
+		var held: bool = r.last_cmd.jump_held or r._jump_lock if before_go <= 0.0 else r.provider.command(r, 0.0).jump_held
+		var was := bool(_start_prev.get(r.index, true))   # a button still held from the menu does not count
+		_start_prev[r.index] = held
+		if not held or was:
+			continue
+		var q := TurboRules.start(r.tuning, before_go)
+		if q == "late":
+			continue
+		r.start_quality = q
+		start_judged.emit(r, q)
+		if before_go <= 0.0:
+			_pay_start(r)
+
+func _pay_start(r: RiderController) -> void:
+	if not (r.provider is HumanProvider) and r.start_quality == "" and riders.size() > 1:
+		r.start_quality = (r.provider as AIDriver).start_quality()
+	r.give_turbo(TurboRules.start_turbo(r.tuning, r.start_quality), "start")
+	if r.start_quality != "" and r.provider is HumanProvider:
+		r._jump_lock = true
+
+func _draft_tick(delta: float) -> void:
+	## Riding right behind a rival fills the slipstream gauge; when it is full it pays turbo to swing out and pass.
+	for r in riders:
+		var on := false
+		if r.state == RiderController.State.GROUND and r.draft_cd <= 0.0 and r.boost_t <= 0.0:
+			for o in riders:
+				if o != r and o.state == RiderController.State.GROUND and TurboRules.in_slipstream(r.tuning, r.global_position, r.forward_dir(), r.speed, o.global_position, o.speed):
+					on = true
+					break
+		r.drafting = on
+		if not on:
+			r.draft = maxf(0.0, r.draft - delta * 0.7)
+			continue
+		r.draft += delta / r.tuning.draft_time
+		if r.draft >= 1.0:
+			r.draft = 0.0
+			r.drafting = false
+			r.draft_cd = r.tuning.draft_cooldown
+			r.give_turbo(r.tuning.draft_turbo, "draft")
 
 func _debug_start_at() -> void:
 	## Evidence/debug only: `--start-at <m>` drops the field at that distance, rolling at 18 m/s
@@ -262,6 +315,8 @@ func _race_tick(delta: float) -> void:
 	for r in riders:
 		_track_rider(r, delta)
 	_repel()
+	if riders.size() > 1:
+		_draft_tick(delta)
 	_lift_tick(delta)
 	if Game.headless_autoplay and Engine.get_physics_frames() % int(Game.get_meta("log_every", 300)) == 0:
 		var parts: Array[String] = []
@@ -598,7 +653,7 @@ func _end_race() -> void:
 	phase_changed.emit(phase)
 	Game.last_results = build_results()
 	var summary := {"track": String(Game.track_id), "laps": laps, "time": snappedf(race_time, 0.01), "resets": qa.resets, "results": Game.last_results,
-		"ai": ais.map(func(a): return a.stats), "cp_skips": qa.cp_skips, "nan": qa.nan, "unstuck": int(qa.get("unstuck", 0)), "max_stall": qa.max_stall, "log": test_log}
+		"ai": ais.map(func(a): return a.stats), "cp_skips": qa.cp_skips, "nan": qa.nan, "unstuck": int(qa.get("unstuck", 0)), "turbo": qa.turbo, "max_stall": qa.max_stall, "log": test_log}
 	race_done.emit(summary)
 	if Game.has_meta("test_hold"):
 		return   # in-process test runner owns the flow

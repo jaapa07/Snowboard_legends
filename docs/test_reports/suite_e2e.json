@@ -9,8 +9,8 @@
 	"engine": "4.4.1-stable (official)",
 	"failed": 0,
 	"failures": [],
-	"passed": 64,
-	"seconds": 1.8,
+	"passed": 80,
+	"seconds": 2.2,
 	"sections": {
 		"e2e: garage purchase + equip": {
 			"fail": 0,
@@ -30,7 +30,7 @@
 		},
 		"e2e: touch controls (handler level)": {
 			"fail": 0,
-			"pass": 17
+			"pass": 33
 		}
 	}
 }

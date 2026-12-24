@@ -1,0 +1,34 @@
+{
+	"ai": [],
+	"args": [
+		"--suite",
+		"integration",
+		"--part",
+		"1/3",
+		"--report",
+		"res://docs/test_reports/suite_integration_1.json"
+	],
+	"engine": "4.4.1-stable (official)",
+	"failed": 0,
+	"failures": [],
+	"passed": 78,
+	"seconds": 36.0,
+	"sections": {
+		"integration: 5-run race, 4 riders, lift": {
+			"fail": 0,
+			"pass": 9
+		},
+		"integration: local multiplayer split screen": {
+			"fail": 0,
+			"pass": 12
+		},
+		"integration: split routes / shortcuts": {
+			"fail": 0,
+			"pass": 32
+		},
+		"integration: stations + all 12 items": {
+			"fail": 0,
+			"pass": 25
+		}
+	}
+}
