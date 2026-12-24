@@ -18,7 +18,7 @@ func setup(r: RiderController, scale_: float) -> void:
 
 func _process(d: float) -> void:
 	_clock += d
-	_shown = lerpf(_shown, rider.speed, 1.0 - exp(-d * 10.0))
+	_shown = lerpf(_shown, 0.0 if rider.state == RiderController.State.LIFT else rider.speed, 1.0 - exp(-d * 10.0))
 	_t -= d
 	if _t <= 0.0:
 		_t = 0.05

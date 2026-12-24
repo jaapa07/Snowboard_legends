@@ -72,7 +72,7 @@
 	"failed": 0,
 	"failures": [],
 	"passed": 12,
-	"seconds": 28.8,
+	"seconds": 25.9,
 	"sections": {
 		"ai: automated races": {
 			"fail": 0,

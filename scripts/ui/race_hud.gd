@@ -162,7 +162,7 @@ func _layout() -> void:
 	_pin(trick, 0.5, 0, -450, 96, 900, 120)
 	_pin(lbl_msg, 0.5, 0, -450, 214, 900, 52)
 	_pin(lbl_center, 0.5, 0.16, -600, 0, 1200, 160)
-	_pin(warn, 0.5, 1, -450, -330, 900, 56)
+	_pin(warn, 0.5, 1, -450, -200, 900, 56)   # below the rider, above the speed
 
 func _build_bar() -> void:
 	bar = Control.new()

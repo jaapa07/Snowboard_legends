@@ -10,7 +10,7 @@
 	"failed": 0,
 	"failures": [],
 	"passed": 130,
-	"seconds": 6.5,
+	"seconds": 5.4,
 	"sections": {
 		"e2e: garage purchase + equip": {
 			"fail": 0,
