@@ -10,7 +10,7 @@
 	"failed": 0,
 	"failures": [],
 	"passed": 249,
-	"seconds": 2.9,
+	"seconds": 2.1,
 	"sections": {
 		"unit: automatic quality": {
 			"fail": 0,

@@ -19,6 +19,8 @@ var stars: GPUParticles3D
 var puff: GPUParticles3D
 var sparkle: GPUParticles3D
 var shield_mesh: MeshInstance3D
+var _snow_p := Vector3.ZERO   ## snow right under the rider and its slope
+var _snow_n := Vector3.UP
 var aura: GlowHalo        ## power state around the rider: gold = magnet, cyan = turbo, red flash = hit
 var trail: CarveTrail
 var blob: MeshInstance3D       ## contact shadow: shows height above the snow on every quality level
@@ -102,6 +104,8 @@ func _billboard_mat(tex_name: String, additive: bool = false) -> StandardMateria
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.vertex_color_use_as_albedo = true
 	m.albedo_texture = _tex(tex_name)
+	m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA   # the camera flies through them: no giant stars at the lens
+	m.distance_fade_min_distance = 1.5; m.distance_fade_max_distance = 4.2
 	if additive:
 		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	return m
@@ -159,6 +163,7 @@ func _build_fx() -> void:
 	sm.direction = Vector3(0, 1, 0); sm.initial_velocity_min = 1.5; sm.initial_velocity_max = 2.5; sm.gravity = Vector3(0, -1, 0)
 	sm.orbit_velocity_min = 0.6; sm.orbit_velocity_max = 0.9
 	sm.color = Color(1.0, 0.9, 0.3)
+	stars.local_coords = true   # they circle the dizzy rider instead of staying behind
 	stars.position = Vector3(0, 1.6, 0); stars.one_shot = true; stars.emitting = false; stars.explosiveness = 0.9
 	puff = _particles("puff", 26, 0.65, 0.62)
 	var pp := puff.process_material as ParticleProcessMaterial
@@ -172,19 +177,8 @@ func _build_fx() -> void:
 	sp.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE; sp.emission_sphere_radius = 0.5
 	sp.initial_velocity_min = 1; sp.initial_velocity_max = 2; sp.gravity = Vector3(0, 2, 0); sp.color = Color(1, 0.85, 0.2)
 	sparkle.position = Vector3(0, 1.0, 0); sparkle.one_shot = true; sparkle.explosiveness = 1.0; sparkle.emitting = false
-	var sh := Registry.mesh_of(ITEMS_GLB, "item_shield")
-	shield_mesh = MeshInstance3D.new()
-	var sphere := SphereMesh.new(); sphere.radius = 1.25; sphere.height = 2.5
-	shield_mesh.mesh = sh if sh else sphere
-	var smat := StandardMaterial3D.new()
-	smat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	smat.albedo_color = Color(0.5, 0.95, 1.0, 0.25)
-	smat.emission_enabled = true; smat.emission = Color(0.3, 0.8, 1.0); smat.emission_energy_multiplier = 1.2
-	smat.rim_enabled = true; smat.rim = 1.0
-	smat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	shield_mesh.material_override = smat
+	shield_mesh = PowerFx.shield()
 	shield_mesh.position = Vector3(0, 0.8, 0)
-	shield_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	shield_mesh.visible = false
 	add_child(shield_mesh)
 	aura = GlowHalo.make(Color(1, 1, 1, 0.0), 4.2, 0.15)
@@ -272,15 +266,14 @@ func tick(delta: float) -> void:
 	elif r.boost_t > 0.0:
 		ac = Color(0.3, 1.0, 0.9, 0.5)
 	if aura._flash_t > 0.0 and ac.a == 0.0:
-		ac = Color(1.0, 0.25, 0.2, 0.7)
+		ac = Color(1.0, 0.22, 0.18, 0.75 * clampf(aura._flash_t / 0.4, 0.0, 1.0))
 	aura.visible = ac.a > 0.0
 	if aura.visible:
 		aura.set_color(ac)
+		aura.floor_at((aura.global_position - _snow_p).dot(_snow_n), _snow_n)
 	shield_mesh.visible = r.shield_t > 0.0
-	if shield_mesh.visible:
-		shield_mesh.rotate_y(delta * 2.0)
-		var a := 0.4 if r.shield_t > 1.5 else (0.4 if int(r.shield_t * 8.0) % 2 == 0 else 0.08)
-		(shield_mesh.material_override as StandardMaterial3D).albedo_color.a = a
+	if shield_mesh.visible:   # blinks when it is about to end
+		PowerFx.param(shield_mesh, "power", 1.0 if r.shield_t > 1.5 or int(r.shield_t * 8.0) % 2 == 0 else 0.3)
 	# a rival riding right behind the lens would fill the whole screen: hide it while it is that close
 	var cam := _solo_cam
 	visible = cam == null or cam.target == r or cam.global_position.distance_to(r.global_position + Vector3.UP * 0.8) > 2.9
@@ -305,6 +298,7 @@ func _update_blob(b: Basis) -> void:
 	var k := 1.0 + h * 0.10
 	blob.global_transform = Transform3D(Basis(n.cross(f).normalized() * k, n, f * k), Vector3(p.x, gy, p.z) + n * 0.07)
 	blob.transparency = clampf(h * 0.06, 0.0, 0.7)
+	_snow_p = Vector3(p.x, gy, p.z); _snow_n = n
 
 func _choose_grab(cmd: InputCommand) -> String:
 	if cmd.steer < -0.35:

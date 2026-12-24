@@ -15,7 +15,7 @@ Estados: `missing` (arquivo ausente), `in_progress` (presente mas reprovado na v
 | item_icon | 13 | 0 | 0 | 0 | 13 | tests/run_all content check |
 | ui_sprite | 17 | 0 | 0 | 17 | 0 | validação de arquivo/formato |
 | prop_library | 2 | 0 | 0 | 2 | 0 | validação de arquivo/formato |
-| shader | 10 | 0 | 0 | 10 | 0 | validação de arquivo/formato |
+| shader | 14 | 0 | 0 | 14 | 0 | validação de arquivo/formato |
 | light_map | 9 | 0 | 0 | 9 | 0 | validação de arquivo/formato |
 | track_scene | 9 | 0 | 0 | 0 | 9 | tests/run_all AI races on every course; docs/screenshots/tracks |
 | track_data | 9 | 0 | 0 | 0 | 9 | tests/run_all checkpoint spacing + AI races |
@@ -78,18 +78,18 @@ Estados: `missing` (arquivo ausente), `in_progress` (presente mas reprovado na v
 | board_thumb:comet | `assets/sprites/boards/board_comet.png` | integrated | Cycles render (tools/blender/render_objects.py board) | project-original | 256x256 |
 | board_thumb:legend | `assets/sprites/boards/board_legend.png` | integrated | Cycles render (tools/blender/render_objects.py board) | project-original | 256x256 |
 | items | `assets/models/items/items.glb` | integrated | scripted modelling in Blender (tools/blender/build_props.py) | project-original | 21 meshes |
-| item_icon:snowball | `assets/sprites/items/snowball.png` | verified | Cycles render of the item model (tools/blender/render_objects.py item) | project-original | 256x256 |
-| item_icon:icemine | `assets/sprites/items/icemine.png` | verified | Cycles render of the item model (tools/blender/render_objects.py item) | project-original | 256x256 |
-| item_icon:penguin | `assets/sprites/items/penguin.png` | verified | Cycles render of the item model (tools/blender/render_objects.py item) | project-original | 256x256 |
-| item_icon:fog | `assets/sprites/items/fog.png` | verified | Cycles render of the item model (tools/blender/render_objects.py item) | project-original | 256x256 |
-| item_icon:wave | `assets/sprites/items/wave.png` | verified | Cycles render of the item model (tools/blender/render_objects.py item) | project-original | 256x256 |
-| item_icon:gust | `assets/sprites/items/gust.png` | verified | Cycles render of the item model (tools/blender/render_objects.py item) | project-original | 256x256 |
-| item_icon:shield | `assets/sprites/items/shield.png` | verified | Cycles render of the item model (tools/blender/render_objects.py item) | project-original | 256x256 |
-| item_icon:spring | `assets/sprites/items/spring.png` | verified | Cycles render of the item model (tools/blender/render_objects.py item) | project-original | 256x256 |
-| item_icon:magnet | `assets/sprites/items/magnet.png` | verified | Cycles render of the item model (tools/blender/render_objects.py item) | project-original | 256x256 |
-| item_icon:repair | `assets/sprites/items/repair.png` | verified | Cycles render of the item model (tools/blender/render_objects.py item) | project-original | 256x256 |
-| item_icon:comet | `assets/sprites/items/comet.png` | verified | Cycles render of the item model (tools/blender/render_objects.py item) | project-original | 256x256 |
-| item_icon:whirl | `assets/sprites/items/whirl.png` | verified | Cycles render of the item model (tools/blender/render_objects.py item) | project-original | 256x256 |
+| item_icon:snowball | `assets/sprites/items/snowball.png` | verified | Procedural drawing (tools/gen_power_icons.py) | project-original | 256x256 |
+| item_icon:icemine | `assets/sprites/items/icemine.png` | verified | Procedural drawing (tools/gen_power_icons.py) | project-original | 256x256 |
+| item_icon:penguin | `assets/sprites/items/penguin.png` | verified | Procedural drawing (tools/gen_power_icons.py) | project-original | 256x256 |
+| item_icon:fog | `assets/sprites/items/fog.png` | verified | Procedural drawing (tools/gen_power_icons.py) | project-original | 256x256 |
+| item_icon:wave | `assets/sprites/items/wave.png` | verified | Procedural drawing (tools/gen_power_icons.py) | project-original | 256x256 |
+| item_icon:gust | `assets/sprites/items/gust.png` | verified | Procedural drawing (tools/gen_power_icons.py) | project-original | 256x256 |
+| item_icon:shield | `assets/sprites/items/shield.png` | verified | Procedural drawing (tools/gen_power_icons.py) | project-original | 256x256 |
+| item_icon:spring | `assets/sprites/items/spring.png` | verified | Procedural drawing (tools/gen_power_icons.py) | project-original | 256x256 |
+| item_icon:magnet | `assets/sprites/items/magnet.png` | verified | Procedural drawing (tools/gen_power_icons.py) | project-original | 256x256 |
+| item_icon:repair | `assets/sprites/items/repair.png` | verified | Procedural drawing (tools/gen_power_icons.py) | project-original | 256x256 |
+| item_icon:comet | `assets/sprites/items/comet.png` | verified | Procedural drawing (tools/gen_power_icons.py) | project-original | 256x256 |
+| item_icon:whirl | `assets/sprites/items/whirl.png` | verified | Procedural drawing (tools/gen_power_icons.py) | project-original | 256x256 |
 | ui:target | `assets/sprites/items/target.png` | integrated | Cycles render of the target model (tools/blender/render_objects.py item) | project-original | 256x256 |
 | ui:special_flake | `assets/sprites/items/special_flake.png` | integrated | Cycles render of the model (tools/blender/render_objects.py item) | project-original | 256x256 |
 | ui:special_crystal | `assets/sprites/items/special_crystal.png` | integrated | Cycles render of the model (tools/blender/render_objects.py item) | project-original | 256x256 |
@@ -105,11 +105,15 @@ Estados: `missing` (arquivo ausente), `in_progress` (presente mas reprovado na v
 | shader:cloth | `assets/shaders/cloth.gdshader` | integrated | hand-written Godot shader | project-original |  |
 | shader:dust | `assets/shaders/dust.gdshader` | integrated | hand-written Godot shader | project-original |  |
 | shader:firework | `assets/shaders/firework.gdshader` | integrated | hand-written Godot shader | project-original |  |
+| shader:fog_bank | `assets/shaders/fog_bank.gdshader` | integrated | hand-written Godot shader | project-original |  |
 | shader:halo | `assets/shaders/halo.gdshader` | integrated | hand-written Godot shader | project-original |  |
 | shader:ice | `assets/shaders/ice.gdshader` | integrated | hand-written Godot shader | project-original |  |
 | shader:life | `assets/shaders/life.gdshader` | integrated | hand-written Godot shader | project-original |  |
+| shader:shield | `assets/shaders/shield.gdshader` | integrated | hand-written Godot shader | project-original |  |
 | shader:smoke | `assets/shaders/smoke.gdshader` | integrated | hand-written Godot shader | project-original |  |
 | shader:snow | `assets/shaders/snow.gdshader` | integrated | hand-written Godot shader | project-original |  |
+| shader:snow_wave | `assets/shaders/snow_wave.gdshader` | integrated | hand-written Godot shader | project-original |  |
+| shader:whirl | `assets/shaders/whirl.gdshader` | integrated | hand-written Godot shader | project-original |  |
 | track_shade:vale_pinheiros | `assets/textures/shade/vale_pinheiros.png` | integrated | sun and contact shading of the course traced from its own models (tools/blender/bake_shade.py) | project-original | 804x839 |
 | track_scene:vale_pinheiros | `assets/models/tracks/vale_pinheiros.glb` | verified | authored course built in Blender from the course definition (tools/blender/build_tracks.py) | project-original | 37 meshes |
 | track_data:vale_pinheiros | `assets/data/tracks/vale_pinheiros.json` | verified | exported with the course (spline, widths, checkpoints, zones, lift) | project-original |  |

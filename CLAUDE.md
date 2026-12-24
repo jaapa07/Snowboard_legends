@@ -30,6 +30,7 @@ python3 tools/gen_app_icons.py <niko --size 900>  # icones do app, da janela e d
 python3 tools/gen_maps.py /tmp/mapraw            # mapas ilustrados (rodar DEPOIS de gen_sprites.py, que tem mapas antigos)
 tools/gen_postcards.sh [paralelo] [id:segundo:piloto]   # fotos das pistas (menu de pistas e tela de carregamento), tiradas de corridas reais
 python3 tools/gen_ui_icons.py                     # cadeados de UI
+python3 tools/gen_power_icons.py                  # icones desenhados dos 12 poderes (rodar DEPOIS de render_objects.py item, que grava por cima)
 python3 tools/build_manifest.py [--check]         # assets.manifest.json + ASSET_STATUS.md; --check falha com missing/in_progress
 ```
 `source_art/`, `tools/`, `docs/`, `builds/` têm `.gdignore` (o Godot não importa .blend).
@@ -60,6 +61,7 @@ xvfb-run ... godot --path . -- --menu rider|garage|options|... --screenshot out.
 ... -- --race <id> --benchmark 30                                                                     # FPS / p95 / memória
 ```
 `--nohud` e `--cam "direita,altura,atras[,mira[,fov]]"` (só com `--shots`) servem para fotos; `--coach` força o tutorial; `--fast` acelera menus.
+Poderes: `res://tests/view_powers.tscn -- --phone --touch --out <dir> [--only fog,wave,hit] [--frames 8,24]` usa cada um numa corrida e fotografa. Visual deles: `scripts/fx/power_fx.gd` (névoa, onda, redemoinho, escudo) e `GlowHalo.floor_at()` (brilho não pode ser cortado pela neve).
 Telas soltas: `res://tests/view_ui.tscn -- --ui cover|pause`; cenário de perto: `res://tests/view_spots.tscn -- --track <id> --spots "s,lat;..."`.
 `--warp` simula sem desenhar até o instante pedido (render por software é lento); a simulação é o loop normal.
 

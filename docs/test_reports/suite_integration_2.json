@@ -12,7 +12,7 @@
 	"failed": 0,
 	"failures": [],
 	"passed": 22,
-	"seconds": 11.1,
+	"seconds": 7.7,
 	"sections": {
 		"integration: cup finish, unlock, save reload": {
 			"fail": 0,

@@ -26,6 +26,11 @@ static func make(color: Color, size: float, pulse_amount: float = 0.12) -> GlowH
 func set_color(c: Color) -> void:
 	(material_override as ShaderMaterial).set_shader_parameter("color", c)
 
+func floor_at(height: float, normal: Vector3 = Vector3.UP) -> void:
+	## Height of the glow's centre above the snow and the slope there: the glow fades out before touching it.
+	var m := material_override as ShaderMaterial
+	m.set_shader_parameter("floor_h", height); m.set_shader_parameter("floor_n", normal)
+
 func flash(dur: float = 0.35) -> void:
 	_flash_t = dur
 
@@ -36,5 +41,5 @@ func _process(delta: float) -> void:
 	var k := 1.0 + sin(_t * 7.0) * pulse
 	if _flash_t > 0.0:
 		_flash_t -= delta
-		k += _flash_t * 3.0
+		k += minf(_flash_t, 0.3) * 1.5
 	scale = Vector3.ONE * k

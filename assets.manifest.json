@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "generated_by": "tools/build_manifest.py",
- "count": 253,
+ "count": 257,
  "assets": [
   {
    "id": "rider_model:niko",
@@ -844,15 +844,15 @@
    "file": "assets/sprites/items/snowball.png",
    "type": "item_icon",
    "license": "project-original",
-   "method": "Cycles render of the item model (tools/blender/render_objects.py item)",
-   "source": "source_art/blend/items.blend",
+   "method": "Procedural drawing (tools/gen_power_icons.py)",
+   "source": "tools/gen_power_icons.py",
    "dependencies": [
     "items"
    ],
    "required": true,
    "fallback": null,
-   "bytes": 24400,
-   "sha1": "8419bf244c67",
+   "bytes": 25476,
+   "sha1": "44d1daaaa6bc",
    "size_px": [
     256,
     256
@@ -866,15 +866,15 @@
    "file": "assets/sprites/items/icemine.png",
    "type": "item_icon",
    "license": "project-original",
-   "method": "Cycles render of the item model (tools/blender/render_objects.py item)",
-   "source": "source_art/blend/items.blend",
+   "method": "Procedural drawing (tools/gen_power_icons.py)",
+   "source": "tools/gen_power_icons.py",
    "dependencies": [
     "items"
    ],
    "required": true,
    "fallback": null,
-   "bytes": 27827,
-   "sha1": "eafae04ba932",
+   "bytes": 34511,
+   "sha1": "f7c32bc0eb3b",
    "size_px": [
     256,
     256
@@ -888,15 +888,15 @@
    "file": "assets/sprites/items/penguin.png",
    "type": "item_icon",
    "license": "project-original",
-   "method": "Cycles render of the item model (tools/blender/render_objects.py item)",
-   "source": "source_art/blend/items.blend",
+   "method": "Procedural drawing (tools/gen_power_icons.py)",
+   "source": "tools/gen_power_icons.py",
    "dependencies": [
     "items"
    ],
    "required": true,
    "fallback": null,
-   "bytes": 43446,
-   "sha1": "944ef9cd31db",
+   "bytes": 25281,
+   "sha1": "1c8b3b0d97f6",
    "size_px": [
     256,
     256
@@ -910,15 +910,15 @@
    "file": "assets/sprites/items/fog.png",
    "type": "item_icon",
    "license": "project-original",
-   "method": "Cycles render of the item model (tools/blender/render_objects.py item)",
-   "source": "source_art/blend/items.blend",
+   "method": "Procedural drawing (tools/gen_power_icons.py)",
+   "source": "tools/gen_power_icons.py",
    "dependencies": [
     "items"
    ],
    "required": true,
    "fallback": null,
-   "bytes": 36840,
-   "sha1": "18d05a31da90",
+   "bytes": 16875,
+   "sha1": "1cc6bb7789b1",
    "size_px": [
     256,
     256
@@ -932,15 +932,15 @@
    "file": "assets/sprites/items/wave.png",
    "type": "item_icon",
    "license": "project-original",
-   "method": "Cycles render of the item model (tools/blender/render_objects.py item)",
-   "source": "source_art/blend/items.blend",
+   "method": "Procedural drawing (tools/gen_power_icons.py)",
+   "source": "tools/gen_power_icons.py",
    "dependencies": [
     "items"
    ],
    "required": true,
    "fallback": null,
-   "bytes": 22356,
-   "sha1": "3496eae943ee",
+   "bytes": 21469,
+   "sha1": "acaac9849e00",
    "size_px": [
     256,
     256
@@ -954,15 +954,15 @@
    "file": "assets/sprites/items/gust.png",
    "type": "item_icon",
    "license": "project-original",
-   "method": "Cycles render of the item model (tools/blender/render_objects.py item)",
-   "source": "source_art/blend/items.blend",
+   "method": "Procedural drawing (tools/gen_power_icons.py)",
+   "source": "tools/gen_power_icons.py",
    "dependencies": [
     "items"
    ],
    "required": true,
    "fallback": null,
-   "bytes": 30386,
-   "sha1": "35fbd17aa1c2",
+   "bytes": 23683,
+   "sha1": "cdd18dacb9ec",
    "size_px": [
     256,
     256
@@ -976,15 +976,15 @@
    "file": "assets/sprites/items/shield.png",
    "type": "item_icon",
    "license": "project-original",
-   "method": "Cycles render of the item model (tools/blender/render_objects.py item)",
-   "source": "source_art/blend/items.blend",
+   "method": "Procedural drawing (tools/gen_power_icons.py)",
+   "source": "tools/gen_power_icons.py",
    "dependencies": [
     "items"
    ],
    "required": true,
    "fallback": null,
-   "bytes": 28867,
-   "sha1": "a65205dcc08e",
+   "bytes": 20431,
+   "sha1": "57d1cb5ed94d",
    "size_px": [
     256,
     256
@@ -998,15 +998,15 @@
    "file": "assets/sprites/items/spring.png",
    "type": "item_icon",
    "license": "project-original",
-   "method": "Cycles render of the item model (tools/blender/render_objects.py item)",
-   "source": "source_art/blend/items.blend",
+   "method": "Procedural drawing (tools/gen_power_icons.py)",
+   "source": "tools/gen_power_icons.py",
    "dependencies": [
     "items"
    ],
    "required": true,
    "fallback": null,
-   "bytes": 50909,
-   "sha1": "560892418631",
+   "bytes": 19673,
+   "sha1": "9cc4978027a4",
    "size_px": [
     256,
     256
@@ -1020,15 +1020,15 @@
    "file": "assets/sprites/items/magnet.png",
    "type": "item_icon",
    "license": "project-original",
-   "method": "Cycles render of the item model (tools/blender/render_objects.py item)",
-   "source": "source_art/blend/items.blend",
+   "method": "Procedural drawing (tools/gen_power_icons.py)",
+   "source": "tools/gen_power_icons.py",
    "dependencies": [
     "items"
    ],
    "required": true,
    "fallback": null,
-   "bytes": 47454,
-   "sha1": "87860bddf943",
+   "bytes": 20833,
+   "sha1": "c58f4fb963cf",
    "size_px": [
     256,
     256
@@ -1042,15 +1042,15 @@
    "file": "assets/sprites/items/repair.png",
    "type": "item_icon",
    "license": "project-original",
-   "method": "Cycles render of the item model (tools/blender/render_objects.py item)",
-   "source": "source_art/blend/items.blend",
+   "method": "Procedural drawing (tools/gen_power_icons.py)",
+   "source": "tools/gen_power_icons.py",
    "dependencies": [
     "items"
    ],
    "required": true,
    "fallback": null,
-   "bytes": 28759,
-   "sha1": "6a563a384a9a",
+   "bytes": 10686,
+   "sha1": "767848ca127a",
    "size_px": [
     256,
     256
@@ -1064,15 +1064,15 @@
    "file": "assets/sprites/items/comet.png",
    "type": "item_icon",
    "license": "project-original",
-   "method": "Cycles render of the item model (tools/blender/render_objects.py item)",
-   "source": "source_art/blend/items.blend",
+   "method": "Procedural drawing (tools/gen_power_icons.py)",
+   "source": "tools/gen_power_icons.py",
    "dependencies": [
     "items"
    ],
    "required": true,
    "fallback": null,
-   "bytes": 32966,
-   "sha1": "c7fdec92cbc9",
+   "bytes": 23186,
+   "sha1": "c823ac3962cd",
    "size_px": [
     256,
     256
@@ -1086,15 +1086,15 @@
    "file": "assets/sprites/items/whirl.png",
    "type": "item_icon",
    "license": "project-original",
-   "method": "Cycles render of the item model (tools/blender/render_objects.py item)",
-   "source": "source_art/blend/items.blend",
+   "method": "Procedural drawing (tools/gen_power_icons.py)",
+   "source": "tools/gen_power_icons.py",
    "dependencies": [
     "items"
    ],
    "required": true,
    "fallback": null,
-   "bytes": 42372,
-   "sha1": "18ff9f6c2b8f",
+   "bytes": 15259,
+   "sha1": "3633d4d5db6e",
    "size_px": [
     256,
     256
@@ -1379,6 +1379,21 @@
    "status": "integrated"
   },
   {
+   "id": "shader:fog_bank",
+   "path": "res://assets/shaders/fog_bank.gdshader",
+   "file": "assets/shaders/fog_bank.gdshader",
+   "type": "shader",
+   "license": "project-original",
+   "method": "hand-written Godot shader",
+   "source": null,
+   "dependencies": [],
+   "required": true,
+   "fallback": null,
+   "bytes": 1670,
+   "sha1": "6a59762a41d7",
+   "status": "integrated"
+  },
+  {
    "id": "shader:halo",
    "path": "res://assets/shaders/halo.gdshader",
    "file": "assets/shaders/halo.gdshader",
@@ -1389,8 +1404,8 @@
    "dependencies": [],
    "required": true,
    "fallback": null,
-   "bytes": 993,
-   "sha1": "20d4f7d588d5",
+   "bytes": 1482,
+   "sha1": "a1630b980b9c",
    "status": "integrated"
   },
   {
@@ -1424,6 +1439,21 @@
    "status": "integrated"
   },
   {
+   "id": "shader:shield",
+   "path": "res://assets/shaders/shield.gdshader",
+   "file": "assets/shaders/shield.gdshader",
+   "type": "shader",
+   "license": "project-original",
+   "method": "hand-written Godot shader",
+   "source": null,
+   "dependencies": [],
+   "required": true,
+   "fallback": null,
+   "bytes": 714,
+   "sha1": "532071468203",
+   "status": "integrated"
+  },
+  {
    "id": "shader:smoke",
    "path": "res://assets/shaders/smoke.gdshader",
    "file": "assets/shaders/smoke.gdshader",
@@ -1451,6 +1481,36 @@
    "fallback": null,
    "bytes": 3731,
    "sha1": "07fb92b7350c",
+   "status": "integrated"
+  },
+  {
+   "id": "shader:snow_wave",
+   "path": "res://assets/shaders/snow_wave.gdshader",
+   "file": "assets/shaders/snow_wave.gdshader",
+   "type": "shader",
+   "license": "project-original",
+   "method": "hand-written Godot shader",
+   "source": null,
+   "dependencies": [],
+   "required": true,
+   "fallback": null,
+   "bytes": 1384,
+   "sha1": "9bf325c9bf93",
+   "status": "integrated"
+  },
+  {
+   "id": "shader:whirl",
+   "path": "res://assets/shaders/whirl.gdshader",
+   "file": "assets/shaders/whirl.gdshader",
+   "type": "shader",
+   "license": "project-original",
+   "method": "hand-written Godot shader",
+   "source": null,
+   "dependencies": [],
+   "required": true,
+   "fallback": null,
+   "bytes": 992,
+   "sha1": "85fc4f351ce1",
    "status": "integrated"
   },
   {

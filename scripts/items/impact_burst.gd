@@ -16,6 +16,8 @@ func _ready() -> void:
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.vertex_color_use_as_albedo = true
+	m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA   # the camera flies through them: no giant stars at the lens
+	m.distance_fade_min_distance = 1.5; m.distance_fade_max_distance = 4.2
 	var t := "res://assets/sprites/fx/shard.png"
 	if ResourceLoader.exists(t):
 		m.albedo_texture = load(t)
@@ -38,6 +40,7 @@ func _ready() -> void:
 	# short flash: tells at a glance where a power landed
 	var h := GlowHalo.make(tint, 4.5, 0.0)
 	h.set_process(false)
+	h.floor_at(0.7)
 	add_child(h)
 	h.scale = Vector3.ONE * 0.3
 	var tw := create_tween().set_parallel()
