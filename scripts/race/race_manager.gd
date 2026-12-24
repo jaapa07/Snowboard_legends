@@ -79,18 +79,24 @@ func _ready() -> void:
 	_load()
 
 func _load() -> void:
+	## With a screen this runs behind the loading cover, one part per frame, so its bar moves; headless it is done in one go.
 	var def := Registry.track(Game.track_id)
+	_warming = DisplayServer.get_name() != "headless"
+	await Game.cover_step(0.12)
 	track = TrackRuntime.new()
 	world.add_child(track)
 	track.setup(def, Game.quality(), DisplayServer.get_name() != "headless")
+	await Game.cover_step(0.5)
 	items = ItemSystem.new()
 	world.add_child(items)
 	items.setup(self, Game.seed_value, Game.items_enabled and mode in [Game.Mode.GRAND_PRIX, Game.Mode.QUICK_RACE])
 	_spawn()
+	await Game.cover_step(0.66)
 	if DisplayServer.get_name() != "headless":
 		life = TrackLife.new()
 		world.add_child(life)
 		life.setup(track, self)
+	await Game.cover_step(0.78)
 	for r in riders:
 		if (r.is_human or Game.has_meta("show_results")) and stats == null:   # captures of the results: the first AI stands in for the player
 			stats = RaceStats.new()
@@ -116,8 +122,8 @@ func _load() -> void:
 	Audio.play_music(music)
 	phase = Phase.COUNTDOWN
 	_count_t = 3.6
-	if DisplayServer.get_name() != "headless":
-		_warming = true
+	await Game.cover_step(0.88)
+	if _warming:
 		await WarmUp.run(self, world)
 		_warming = false
 	Game.hide_cover()
@@ -862,11 +868,12 @@ func next_target(s: float) -> Dictionary:
 
 # ---------------------------------------------------------------- pause
 func request_pause() -> void:
-	if phase == Phase.DONE or paused or Game.human_count() == 0:
+	if phase == Phase.DONE or paused or _warming or Game.human_count() == 0:
 		return
 	paused = true
 	get_tree().paused = true
 	pause_menu = PauseMenu.new()
+	pause_menu.race = self
 	get_parent().get_node("UI").add_child(pause_menu)
 	pause_menu.closed.connect(func(): paused = false)
 

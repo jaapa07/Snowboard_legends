@@ -28,6 +28,10 @@ var portraits: Dictionary = {}
 var minimap: MinimapView
 var fog_overlay: ColorRect
 var slots: HBoxContainer
+var toast: PanelContainer            ## "mission complete" card (one at a time, the others wait)
+var _toasts: Array[int] = []
+var _toast_busy := false
+var _missions: Dictionary = {}       ## mission index -> already announced in this race
 var _center_t: float = 0.0
 var _msg_t: float = 0.0
 var _tick: float = 0.0
@@ -107,6 +111,8 @@ func setup(r: RaceManager, rd: RiderController, screens: int) -> void:
 	rider.respawned.connect(_on_respawn)
 	race.items.item_event.connect(_on_item_event)
 	_refresh_slots()
+	if race.stats and race.stats.rider == rider:
+		race.stats.changed.connect(_check_missions)
 	rider.turbo_gained.connect(_on_turbo)
 	rider.crashed.connect(_on_crash)
 	race.start_judged.connect(_on_start)
@@ -271,8 +277,60 @@ func _on_item_event(r: RiderController, kind: String, id: StringName) -> void:
 		_show_banner(id, ("New power: %s  ·  %s" if en else "Novo poder: %s  ·  %s") % [_item_name(id).to_upper(), hint], Color(0.6, 1.0, 0.6))
 	elif r == rider and kind == "used":
 		_show_banner(id, ("%s!" % _item_name(id).to_upper()), Color(1.0, 0.85, 0.3), 1.4)
+	elif r == rider and kind == "hit" and race.items.last_victim:
+		_show_banner(id, Game.t("hit_rival") % race.items.last_victim.def.display_name.to_upper(), Color(0.6, 1.0, 0.6), 1.8)
 	elif r != rider and kind == "used" and d.slot == "offense" and r.global_position.distance_to(rider.global_position) < 70.0:
 		_show_banner(id, ("%s used %s" if en else "%s usou %s") % [r.def.display_name, _item_name(id)], Color(1.0, 0.6, 0.45), 1.6)
+
+func _check_missions(_what: String) -> void:
+	## A mission met during the race is announced at once (it is paid with the results).
+	for a in Missions.state(Save.profile()).active:
+		var i := int(a.i)
+		if not _missions.has(i) and Missions.progress(a, race.stats.v) >= int(Missions.entry(i).need):
+			_missions[i] = true
+			_toasts.append(i)
+	_next_toast()
+
+func _next_toast() -> void:
+	if _toast_busy or _toasts.is_empty():
+		return
+	_toast_busy = true
+	var i: int = _toasts.pop_front()
+	var w := 620.0
+	toast = PanelContainer.new()
+	toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := UiKit.flat(Color(0.06, 0.34, 0.2, 0.95), 14, UiKit.GREEN, 3, UiKit.SLANT)
+	sb.content_margin_left = 18; sb.content_margin_right = 22; sb.content_margin_top = 6; sb.content_margin_bottom = 8
+	toast.add_theme_stylebox_override("panel", sb)
+	var h := UiKit.hbox(14)
+	toast.add_child(h)
+	h.add_child(UiKit.glyph(Missions.icon(i), 48))
+	var v := UiKit.vbox(-4)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(v)
+	v.add_child(UiKit.label(Game.t("mission_done"), 22, Color(0.75, 1, 0.8)))
+	var l := UiKit.label(Missions.text(i, Game.lang()), 27, Color.WHITE, true)
+	l.clip_text = true
+	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	v.add_child(l)
+	h.add_child(UiKit.label("+%d" % int(Missions.entry(i).reward), 30, UiKit.GOLD, true))
+	h.add_child(UiKit.texture("res://assets/sprites/items/coin.png", Vector2(34, 34)))
+	add_child(toast)
+	var top := (TouchControls.safe_rect(get_viewport_rect().size).position.y if phone else 0.0) + 8.0
+	_pin(toast, 0.5, 0, -w * 0.5 + (0.0 if phone else 60.0), top, w, 84)
+	toast.scale = Vector2.ONE * scale_f
+	Audio.play("mission", -2.0)
+	var y := toast.position.y
+	toast.position.y = y - 160.0
+	var tw := toast.create_tween()
+	tw.tween_property(toast, "position:y", y, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(2.6)
+	tw.tween_property(toast, "position:y", y - 160.0, 0.25).set_ease(Tween.EASE_IN)
+	tw.tween_callback(func():
+		toast.queue_free()
+		toast = null
+		_toast_busy = false
+		_next_toast())
 
 func _on_respawn(_r: RiderController, reason: String) -> void:
 	if reason == "pit":
