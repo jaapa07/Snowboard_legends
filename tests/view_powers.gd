@@ -1,6 +1,6 @@
 extends Node
 ## Uses every power in a real race and photographs it from the chase camera.
-## xvfb-run godot --rendering-method gl_compatibility --fixed-fps 60 --resolution 1280x592 res://tests/view_powers.tscn -- --phone --touch --out <dir> [--race id] [--only a,b] [--frames 8,24] [--from s]
+## xvfb-run godot --rendering-method gl_compatibility --fixed-fps 60 --resolution 1280x592 res://tests/view_powers.tscn -- --phone --touch --out <dir> [--race id] [--only a,b] [--frames 8,24] [--from s] [--slots]
 func _ready() -> void:
 	Save.path = "user://view_powers.json"; Save.data = Save.default_data(); Save.settings().quality = 0
 	Save.settings().touch_controls = "on"
@@ -26,7 +26,8 @@ func _ready() -> void:
 				var at := me.s + 22.0 + 5.0 * k
 				rm.riders[k].place_at(rm.track.point_at(at, me.lat + k - 2.0), rm.track.fwd[rm.track.idx_at(at)])
 				rm.riders[k].s = at; rm.riders[k].progress = me.progress + at - me.s
-		me.offense_item = [&"wave", &"comet", &"penguin", &"icemine", &"whirl", &"fog", &"snowball"][only.find(id) % 7]; me.utility_item = [&"shield", &"gust", &"magnet", &"spring", &"repair"][only.find(id) % 5]; me.items_changed.emit(me)
+		if "--slots" in OS.get_cmdline_user_args():   # fills the buttons too (the autopilot may use them)
+			me.offense_item = [&"wave", &"comet", &"penguin", &"icemine", &"whirl", &"fog", &"snowball"][only.find(id) % 7]; me.utility_item = [&"shield", &"gust", &"magnet", &"spring", &"repair"][only.find(id) % 5]; me.items_changed.emit(me)
 		if id == "hit": me.apply_hit("snowball")
 		elif id == "fogged": me.fog_t = 2.0
 		elif id == "mine_ahead":
