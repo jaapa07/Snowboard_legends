@@ -58,6 +58,7 @@ func _run() -> void:
 	Save.backup_path = TEST_BACKUP
 	_fresh_save()
 	Game.set_meta("test_hold", true)
+	get_window().size = Vector2i(1600, 900)   # the headless window is square: lay the screens out as on a real display
 	var only := _arg("--only", "")   # one or more test functions by name, e.g. --only _u_turbo,_i_turbo_in_race
 	var suites := _arg("--suite", "unit,integration,e2e,ai" if only == "" else "").split(",")
 	for fn in only.split(",", false):
@@ -1236,6 +1237,39 @@ func _joy(button: JoyButton) -> void:
 func _focus() -> Control:
 	return get_viewport().gui_get_focus_owner()
 
+const SIDE_ACTION := {SIDE_LEFT: "ui_left", SIDE_TOP: "ui_up", SIDE_RIGHT: "ui_right", SIDE_BOTTOM: "ui_down"}
+const SIDE_PAD := {SIDE_LEFT: JOY_BUTTON_DPAD_LEFT, SIDE_TOP: JOY_BUTTON_DPAD_UP, SIDE_RIGHT: JOY_BUTTON_DPAD_RIGHT, SIDE_BOTTOM: JOY_BUTTON_DPAD_DOWN}
+
+func _reach() -> Dictionary:
+	## Every control the arrows can reach from the one in focus -> the presses that lead there.
+	var from := _focus()
+	var paths := {from: []}
+	var open: Array[Control] = [from]
+	while not open.is_empty():
+		var c: Control = open.pop_front()
+		for side in SIDE_ACTION:
+			var n := c.find_valid_focus_neighbor(side)
+			if n != null and not paths.has(n):
+				paths[n] = (paths[c] as Array) + [side]
+				open.append(n)
+	return paths
+
+func _walk(text: String, pad: bool = false) -> bool:
+	## Goes to the button with this text using real key / d-pad presses only, planning again after each one.
+	for i in 14:
+		if _focus() is Button and (_focus() as Button).text == text:
+			return true
+		var paths := _reach()
+		var next := -1
+		for c in paths:
+			if c is Button and (c as Button).text == text:
+				next = paths[c][0]
+		if next < 0:
+			return false
+		if pad: await _joy(SIDE_PAD[next])
+		else: await _press(SIDE_ACTION[next])
+	return false
+
 func _e2e() -> void:
 	begin("e2e: menu flow (keyboard + gamepad)")
 	_fresh_save()
@@ -1260,12 +1294,16 @@ func _e2e() -> void:
 	await _press("ui_accept")
 	check(menu.screen == "main", "Enter opens the main menu", menu.screen)
 	check(_focus() != null, "a control has visible focus")
-	# every main entry reachable with ui_down, focus never lost
-	var labels := []
-	for i in 10:
-		labels.append((_focus() as Button).text if _focus() is Button else "?")
-		await _press("ui_down")
-	check(labels.size() == 10 and not "?" in labels and Game.t("local_mp") in labels, "all 10 main entries focusable (incl. local multiplayer)", str(labels))
+	# every main entry can be reached with the arrows, and actually walking there with key presses lands on it
+	var labels := _reach().keys().filter(func(c): return c is Button).map(func(c): return (c as Button).text)
+	var entries := ["grand_prix", "quick_race", "local_mp", "time_trial", "tricks_card", "skill_game", "garage", "profile", "options", "quit"].map(func(k): return Game.t(k))
+	entries.append(Registry.rider(&"niko").display_name)   # card that swaps rider and board
+	check(entries.all(func(x): return x in labels), "all 10 main entries and the rider card focusable with the arrows", str(labels))
+	var missed := []
+	for x in entries:
+		if not await _walk(x):
+			missed.append("%s (stopped at %s)" % [x, (_focus() as Button).text if _focus() is Button else "?"])
+	check(missed.is_empty(), "walking with the arrow keys lands on each of them", str(missed))
 	var jd := InputEventJoypadButton.new(); jd.button_index = JOY_BUTTON_DPAD_DOWN; jd.pressed = true
 	var ja := InputEventJoypadButton.new(); ja.button_index = JOY_BUTTON_A; ja.pressed = true
 	var jb := InputEventJoypadButton.new(); jb.button_index = JOY_BUTTON_B; jb.pressed = true
@@ -1275,10 +1313,9 @@ func _e2e() -> void:
 	# options via gamepad: d-pad to "Opções" and A
 	menu.go("main", false)
 	await _frames(2)
-	for i in 8:
-		await _joy(JOY_BUTTON_DPAD_DOWN)
+	var at_options: bool = await _walk(Game.t("options"), true)
 	await _joy(JOY_BUTTON_A)
-	check(menu.screen == "options", "gamepad d-pad + A open Options", menu.screen)
+	check(at_options and menu.screen == "options", "gamepad d-pad + A open Options", menu.screen)
 	var lang_before := String(Save.settings().lang)
 	await _joy(JOY_BUTTON_DPAD_RIGHT)
 	check(String(Save.settings().lang) != lang_before, "language switches with d-pad right (PT/EN)")
@@ -1286,6 +1323,21 @@ func _e2e() -> void:
 	check(String(Save.settings().lang) == lang_before, "and back")
 	await _joy(JOY_BUTTON_B)
 	check(menu.screen == "main", "B goes back", menu.screen)
+	# the arrows reach every card and button of every screen
+	for scr in ["rider", "board", "track", "cup", "challenges", "garage", "profile", "options"]:
+		menu._begin(Game.Mode.QUICK_RACE)
+		menu._start_picks()
+		menu.go(scr, false)
+		await _frames(3)
+		var got := _reach()
+		var out := []
+		for n in menu.content.find_children("*", "Control", true, false):
+			if (n as Control).focus_mode == Control.FOCUS_ALL and (n as Control).is_visible_in_tree() and not n is ScrollBar and not got.has(n):
+				out.append((n as Button).text if n is Button else n.name)
+		check(out.is_empty() and got.size() > 2, "every control of '%s' can be reached with the arrows (%d)" % [scr, got.size()], str(out))
+	menu.history.clear()
+	menu.go("main", false)
+	await _frames(2)
 	# remap a key
 	menu.go("controls")
 	await _frames(2)
@@ -1312,8 +1364,7 @@ func _e2e() -> void:
 	menu.history.clear()
 	menu.go("main", false)
 	await _frames(2)
-	await _press("ui_down")
-	await _press("ui_down")
+	await _walk(Game.t("local_mp"))
 	await _press("ui_accept")
 	check(menu.screen == "participants" and menu.slots.filter(func(x): return x.type == "human").size() == 2, "Local multiplayer seats 2 players", str(menu.slots))
 	var st := InputEventJoypadButton.new(); st.button_index = JOY_BUTTON_START; st.pressed = true; st.device = 2
@@ -1330,7 +1381,7 @@ func _e2e() -> void:
 	menu.history.clear()
 	menu.go("main", false)
 	await _frames(2)
-	await _press("ui_down")
+	await _walk(Game.t("quick_race"))
 	await _press("ui_accept")
 	check(menu.screen == "participants", "Quick race opens participant slots", menu.screen)
 	await _press("ui_down")          # slot 2 type

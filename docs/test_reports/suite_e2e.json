@@ -9,8 +9,8 @@
 	"engine": "4.4.1-stable (official)",
 	"failed": 0,
 	"failures": [],
-	"passed": 80,
-	"seconds": 1.9,
+	"passed": 89,
+	"seconds": 3.1,
 	"sections": {
 		"e2e: garage purchase + equip": {
 			"fail": 0,
@@ -22,7 +22,7 @@
 		},
 		"e2e: menu flow (keyboard + gamepad)": {
 			"fail": 0,
-			"pass": 27
+			"pass": 36
 		},
 		"e2e: race pause / restart / quit": {
 			"fail": 0,

@@ -219,8 +219,12 @@ func _page(title_text: String, chips: Array = []) -> HBoxContainer:
 	h.custom_minimum_size = Vector2(0, _back_size().y)
 	v.add_child(h)
 	if title_text == "":   # main menu: the game's own name
-		h.add_child(UiKit.texture("res://assets/sprites/ui/logo.png", Vector2(_back_size().y * 1.25 * 1200.0 / 420.0, _back_size().y)))
-		(h.get_child(0) as TextureRect).stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		var logo := AtlasTexture.new()
+		logo.atlas = load("res://assets/sprites/ui/logo.png")
+		logo.region = Rect2(76, 36, 969, 365)   # without the transparent border
+		var lt := UiKit.texture("", Vector2(_back_size().y * 969.0 / 365.0, _back_size().y))
+		lt.texture = logo
+		h.add_child(lt)
 	else:
 		var tl := UiKit.title(title_text)
 		tl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -410,6 +414,7 @@ func _screen_main() -> Control:
 	grid.add_theme_constant_override("h_separation", 12)
 	grid.add_theme_constant_override("v_separation", 12)
 	left.add_child(grid)
+	var cards: Array = []
 	for e in [["quick_race", "quick_short", COL.quick, UiShapes.G.FLAG, func(): _begin(Game.Mode.QUICK_RACE)],
 			["local_mp", "local_short", COL.local, UiShapes.G.PEOPLE, func(): _begin_multiplayer()],
 			["time_trial", "tt_short", COL.tt, UiShapes.G.CLOCK, func(): _begin(Game.Mode.TIME_TRIAL)],
@@ -420,6 +425,7 @@ func _screen_main() -> Control:
 		var cb: Callable = e[4]
 		b.pressed.connect(func(): Audio.play("ui_ok"); cb.call())
 		grid.add_child(b)
+		cards.append(b)
 	var low := UiKit.hbox(12)
 	left.add_child(low)
 	var small := [["profile", UiShapes.G.PERSON, func(): go("profile")], ["options", UiShapes.G.GEAR, func(): go("options")]]
@@ -443,6 +449,10 @@ func _screen_main() -> Control:
 	var swap := MenuCard.make(rd.display_name, "%s  ·  %s" % [bd.display_name, t("swap")], rd.color, Vector2(240, 96), 32).with_icon(load(rd.portrait_path), 80)
 	swap.pressed.connect(func(): Audio.play("ui_ok"); _change_rider())
 	mid.add_child(swap)
+	UiKit.link([[first], cards.slice(0, 2), cards.slice(2, 4), cards.slice(4, 6), low.get_children()])
+	for b in [first, cards[1], cards[3], cards[5], low.get_child(-1)]:
+		(b as Control).focus_neighbor_right = (b as Control).get_path_to(swap)
+	swap.focus_neighbor_left = swap.get_path_to(cards[5])
 	# --- missions
 	var right := _side(body, clampf(area.x * 0.27, 390.0, 480.0), false)
 	_missions_box(right, ms, rk, clampf(area.x * 0.27, 390.0, 480.0) - 48.0)
@@ -702,6 +712,7 @@ func _screen_rider() -> Control:
 		grid.add_child(b)
 		if String(rid) == picks[pick_index].rider or (focus == null and owned and not b.disabled):
 			focus = b
+	UiKit.link_grid(grid)
 	return focus
 
 func _clear(box: Control) -> void:
@@ -905,6 +916,7 @@ func _screen_track() -> Control:
 		grid.add_child(b)
 		if focus == null and ok:
 			focus = b
+	UiKit.link_grid(grid)
 	return focus
 
 func _difficulty_cycler(w: float) -> Cycler:
@@ -988,6 +1000,7 @@ func _screen_cup() -> Control:
 		grid.add_child(b)
 		if ok and (focus == null or i == want):
 			focus = b
+	UiKit.link_grid(grid)
 	return focus
 
 func _cup_prizes(box: Control, i: int) -> void:
@@ -1067,6 +1080,7 @@ func _screen_challenges() -> Control:
 		grid.add_child(b)
 		if first == null:
 			first = b
+	UiKit.link_grid(grid)
 	return first
 
 # ---------------------------------------------------------------- launch (with real loading progress)
@@ -1264,12 +1278,14 @@ func _screen_controls() -> Control:
 
 func _screen_credits() -> Control:
 	## Third-party credits (mirrors ASSET_LICENSES.md).
-	var cols := _two_columns(t("about_credits"), 760)
-	var left: VBoxContainer = cols[0]
+	var area := _area()
+	var w := minf(area.x, 1240.0)
+	var left := _scroll(_side(_page(t("about_credits")), w), w - 90.0)
 	var en := Game.lang() == "en"
 	var rows := [
 		["Snowboard Legends 3D", "Jogo, personagens, pistas, música e efeitos sonoros originais do projeto." if not en else "Game, characters, courses, music and sound effects are original to the project."],
 		["Versilian Studios, Ivy Audio, Virtuosity Drums, Karoryfer Samples", "Gravações de instrumentos em domínio público (CC0) usadas nas músicas." if not en else "Public-domain (CC0) instrument recordings used in the music."],
+		["TripoSG (VAST AI) · FLUX.2 klein (Black Forest Labs)", "Formas 3D e pintura dos pilotos, geradas com modelos abertos (MIT e Apache 2.0)." if not en else "3D shapes and painting of the riders, generated with open models (MIT and Apache 2.0)."],
 		["Rokoko — Free Mocap", "Animações de captura de movimento: danças de vitória, esperas e queda. rokoko.com" if not en else "Motion-capture animation: victory dances, idles and fall. rokoko.com"],
 		["Mixamo (Adobe)", "Animações: remada, tombo de costas, levantar e tropeço. mixamo.com" if not en else "Animation: push, knock-down, get-up and stumble. mixamo.com"],
 		["Poly Haven · ambientCG", "Texturas fotográficas e céus HDRI (CC0)." if not en else "Photographic textures and HDRI skies (CC0)."],
@@ -1280,7 +1296,7 @@ func _screen_credits() -> Control:
 		left.add_child(UiKit.label(String(r[0]), 26, UiKit.GOLD, true))
 		var d := UiKit.label(String(r[1]), 20)
 		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		d.custom_minimum_size = Vector2(720, 0)
+		d.custom_minimum_size = Vector2(w - 90.0, 0)
 		left.add_child(d)
 	var ok := UiKit.button(t("back"), func(): back(), 360)
 	left.add_child(ok)
@@ -1355,13 +1371,16 @@ func _screen_garage() -> Control:
 			up.visible = state in ["owned", "equipped"]
 			up.disabled = lvl >= BoardDefinition.MAX_LEVEL
 			up.text = t("max_level") if up.disabled else "%s  ● %d" % [t("upgrade"), BoardDefinition.upgrade_cost(lvl)]
-			up.set_sub(t("upgrade_desc_" + bd.category))
+			up.set_sub(t("upgrade_short_" + bd.category))
 			act.text = {"equipped": t("equipped"), "owned": t("equip"), "buy": "%s  ● %d" % [t("buy"), bd.price], "locked": t("locked")}[state]
 			act.set_deferred("disabled", state in ["equipped", "locked"]),
 			func(): _garage_press(bd))
 		grid.add_child(b)
 		if start == null or bd == equipped:
 			start = b
+	UiKit.link_grid(grid)
+	for i in mini(2, grid.get_child_count()):   # up from the first row: the category filter
+		(grid.get_child(i) as Control).focus_neighbor_top = (grid.get_child(i) as Control).get_path_to(fc)
 	return start if start else fc
 
 func _dialog(title_text: String, body_text: String, on_yes: Callable) -> void:
@@ -1403,7 +1422,8 @@ func _confirm_upgrade(bd: BoardDefinition) -> void:
 	if lvl >= BoardDefinition.MAX_LEVEL:
 		return
 	var cost := BoardDefinition.upgrade_cost(lvl)
-	_dialog(t("confirm_upgrade"), "%s  ·  %s %d → %d\n%d %s  (%s: %d)" % [bd.display_name, t("upgrade_level"), lvl, lvl + 1, cost, t("credits").to_lower(), t("your_credits").to_lower(), Save.credits()], func():
+	_dialog(t("confirm_upgrade"), "%s  ·  %s %d → %d\n%s\n%d %s  (%s: %d)" % [bd.display_name, t("upgrade_level"), lvl, lvl + 1, t("upgrade_desc_" + bd.category),
+		cost, t("credits").to_lower(), t("your_credits").to_lower(), Save.credits()], func():
 		var r := Save.try_upgrade_board(String(bd.id))
 		if r == "ok":
 			Audio.play("buy")

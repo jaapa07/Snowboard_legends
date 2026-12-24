@@ -53,17 +53,17 @@ func _init() -> void:
 	# snow pedestal (menu stage dressing)
 	ped = MeshInstance3D.new()
 	var cyl := CylinderMesh.new()
-	cyl.top_radius = 0.86; cyl.bottom_radius = 0.96; cyl.height = 0.2; cyl.radial_segments = 48
+	cyl.top_radius = 0.74; cyl.bottom_radius = 0.86; cyl.height = 0.16; cyl.radial_segments = 48
 	ped.mesh = cyl
 	var pm := StandardMaterial3D.new()
-	pm.albedo_color = Color(0.80, 0.87, 0.98)
-	pm.roughness = 0.55
+	pm.albedo_color = Color(0.60, 0.72, 0.92) if compat else Color(0.72, 0.82, 0.97)
+	pm.roughness = 0.7
 	pm.albedo_texture = load("res://assets/textures/cc0/snow_powder_albedo.jpg")
 	pm.normal_enabled = true
 	pm.normal_texture = load("res://assets/textures/cc0/snow_powder_normal.jpg")
 	pm.uv1_scale = Vector3(2, 2, 2)
 	ped.material_override = pm
-	ped.position = Vector3(0, -0.1, 0)
+	ped.position = Vector3(0, -0.08, 0)
 	vp.add_child(ped)
 	turntable = Node3D.new()
 	vp.add_child(turntable)
@@ -140,9 +140,10 @@ func show_board(board: BoardDefinition) -> void:
 		tilt.position = Vector3(0, 0.25, 0)
 		turntable.add_child(tilt)
 		tilt.add_child(b)
-		# stand the board up at an angle so deck art and base are both readable while it turns
-		b.rotation_degrees = Vector3(-62, 0, 0)
+		# stand the board up with the deck art towards the camera
+		b.rotation_degrees = Vector3(62, 0, 0)
 		b.scale = Vector3.ONE * 1.5
+	_t = 0.0
 	ped.visible = false
 
 func confirm() -> void:
@@ -159,7 +160,9 @@ func _process(delta: float) -> void:
 		# most of the time)
 		turntable.rotation.y = RIDER_FACE + sin(_t * 0.7) * 0.55
 	else:
-		turntable.rotation.y += delta * spin_speed
+		# deck first; every few seconds one full turn shows the base too
+		var k := fmod(_t, 9.0)
+		turntable.rotation.y = -0.45 + sin(_t * 0.7) * 0.4 + smoothstep(5.0, 7.6, k) * TAU
 	if _hop_t > 0.0:
 		_hop_t -= delta
 		turntable.position.y = sin((0.5 - _hop_t) / 0.5 * PI) * 0.25

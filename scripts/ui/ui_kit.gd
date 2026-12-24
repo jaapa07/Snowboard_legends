@@ -188,3 +188,38 @@ static func pips(name_: String, value: int, max_v: int, col: Color, name_w: floa
 		p.add_theme_stylebox_override("panel", flat(col if i < value else Color(1, 1, 1, 0.13), 4, Color.TRANSPARENT, 0, 0.2))
 		row.add_child(p)
 	return row
+
+static func link(rows: Array) -> void:
+	## Arrow / d-pad neighbours of cards laid out in rows (each row an Array of Controls already in the tree). The
+	## automatic search works on the drawn rectangles and is thrown off by the enlarged card in focus.
+	for r in rows.size():
+		var row: Array = rows[r]
+		for i in row.size():
+			var c := row[i] as Control
+			if i > 0:
+				c.focus_neighbor_left = c.get_path_to(row[i - 1])
+			if i < row.size() - 1:
+				c.focus_neighbor_right = c.get_path_to(row[i + 1])
+			for d in [-1, 1]:
+				if r + d < 0 or r + d >= rows.size():
+					continue
+				var other: Array = rows[r + d]
+				var to := other[clampi(int((i + 0.5) / row.size() * other.size()), 0, other.size() - 1)] as Control
+				if d < 0: c.focus_neighbor_top = c.get_path_to(to)
+				else: c.focus_neighbor_bottom = c.get_path_to(to)
+
+static func link_grid(grid: GridContainer) -> void:
+	var rows: Array = []
+	for i in grid.get_child_count():
+		if i % grid.columns == 0:
+			rows.append([])
+		rows[-1].append(grid.get_child(i))
+	# a short last row keeps its columns: going down from a column without a card lands on the last one
+	link(rows)
+	if rows.size() > 1 and rows[-1].size() < grid.columns:
+		var last: Array = rows[-1]
+		for i in grid.columns:
+			var up := rows[-2][i] as Control
+			up.focus_neighbor_bottom = up.get_path_to(last[mini(i, last.size() - 1)])
+		for i in last.size():
+			(last[i] as Control).focus_neighbor_top = (last[i] as Control).get_path_to(rows[-2][i])

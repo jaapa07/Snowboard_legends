@@ -13,6 +13,8 @@ var _tw: Tween
 var _text_left := 22.0
 var _bottom := 8.0
 var _pic := false
+var _font := 28
+var _fitted := ""      ## text and width the title size was last worked out for
 
 static func make(title: String, sub: String, accent_: Color, min_size: Vector2, font: int = 28) -> MenuCard:
 	var c := MenuCard.new()
@@ -24,6 +26,7 @@ static func make(title: String, sub: String, accent_: Color, min_size: Vector2, 
 	c.clip_text = true
 	c.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	c.add_theme_font_override("font", load(UiKit.FONT_BLACK))
+	c._font = font
 	c.add_theme_font_size_override("font_size", font)
 	c.add_theme_constant_override("outline_size", 6)
 	c.add_theme_color_override("font_outline_color", Color(0.02, 0.04, 0.14, 0.9))
@@ -40,8 +43,23 @@ static func make(title: String, sub: String, accent_: Color, min_size: Vector2, 
 	c.focus_entered.connect(c._on_focus.bind(true))
 	c.focus_exited.connect(c._on_focus.bind(false))
 	c.mouse_entered.connect(func(): c.grab_focus())
+	c.draw.connect(c._fit_text)
 	c._paint()
 	return c
+
+func _fit_text() -> void:
+	## Long titles shrink to the card instead of ending in "...".
+	var room := size.x - _text_left - 16.0
+	var key := "%s|%d" % [text, int(room)]
+	if key == _fitted or room < 20.0:
+		return
+	_fitted = key
+	var f := get_theme_font("font")
+	for l in ([[self, text, _font]] if _sub == null else [[self, text, _font], [_sub, _sub.text, 20]]):
+		var fs := int(l[2])
+		while fs > 15 and f.get_string_size(String(l[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > room:
+			fs -= 1
+		(l[0] as Control).add_theme_font_size_override("font_size", fs)
 
 func with_glyph(g: int, size: float = 58.0) -> MenuCard:
 	var d := Panel.new()   # coloured badge behind the icon
@@ -115,6 +133,8 @@ func locked(on: bool, sub: String = "") -> MenuCard:
 func set_sub(s: String) -> void:
 	if _sub:
 		_sub.text = s
+		_fitted = ""
+		queue_redraw()
 
 func _on_focus(on: bool) -> void:
 	if on:
