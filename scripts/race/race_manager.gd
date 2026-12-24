@@ -17,6 +17,7 @@ const TIME_LIMIT_AFTER_FIRST := 35.0
 
 var phase: int = Phase.LOADING
 var track: TrackRuntime
+var life: TrackLife              ## spectators, animals, flags, sky events (null without a screen)
 var riders: Array[RiderController] = []
 var ais: Array = []
 var items: ItemSystem
@@ -85,6 +86,10 @@ func _load() -> void:
 	world.add_child(items)
 	items.setup(self, Game.seed_value, Game.items_enabled and mode in [Game.Mode.GRAND_PRIX, Game.Mode.QUICK_RACE])
 	_spawn()
+	if DisplayServer.get_name() != "headless":
+		life = TrackLife.new()
+		world.add_child(life)
+		life.setup(track, self)
 	_build_screens()
 	if mode == Game.Mode.SKILL_SLALOM:
 		_build_slalom()
@@ -166,7 +171,7 @@ func _build_screens() -> void:
 		cam.target = humans[i]
 		cam.shake_enabled = bool(Save.settings().shake)
 		cam.motion_enabled = bool(Save.settings().motion)
-		cam.far = 1400.0 if not (Game.perf_low() and Game.quality() == 0) else 650.0
+		cam.far = 2600.0   # the painted mountain range stands well behind the last hills
 		vp.add_child(cam)
 		if DisplayServer.get_name() != "headless":
 			cam.add_weather(String(track.data.theme), Game.quality())

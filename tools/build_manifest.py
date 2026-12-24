@@ -85,7 +85,13 @@ def collect():
         E.append(entry(f"ui:{n}", f"{A}sprites/items/{n}.png", "ui_sprite", "Cycles render of the model (tools/blender/render_objects.py item)", "source_art/blend/items.blend", ["items"]))
     E.append(entry("item_icon:coin", f"{A}sprites/items/coin.png", "item_icon", "Cycles render (tools/blender/render_objects.py item)", "source_art/blend/items.blend", ["items"]))
     E.append(entry("props", f"{A}models/props/props.glb", "prop_library", "scripted modelling in Blender (tools/blender/build_props.py)", "source_art/blend/props.blend"))
+    E.append(entry("life", f"{A}models/props/life.glb", "prop_library", "scripted modelling in Blender (tools/blender/build_life.py): spectators, animals, balloons, arches, boards, flags", "source_art/blend/life.blend"))
+    E.append(entry("life:banners", f"{A}textures/life/banners.png", "texture", "drawn with Pillow (tools/gen_banners.py); every brand on the boards is fictional", "tools/gen_banners.py"))
+    for f in sorted(os.listdir(os.path.join(ROOT, A, "shaders"))):
+        if f.endswith(".gdshader"):
+            E.append(entry(f"shader:{f[:-9]}", f"{A}shaders/{f}", "shader", "hand-written Godot shader", None))
     for t in TRACKS:
+        E.append(entry(f"track_shade:{t}", f"{A}textures/shade/{t}.png", "light_map", "sun and contact shading of the course traced from its own models (tools/blender/bake_shade.py)", f"source_art/blend/track_{t}.blend", [f"track_scene:{t}", "props", "life"]))
         E.append(entry(f"track_scene:{t}", f"{A}models/tracks/{t}.glb", "track_scene", "authored course built in Blender from the course definition (tools/blender/build_tracks.py)",
                        f"source_art/blend/track_{t}.blend", [f"track_data:{t}", "props", f"music:{t}", f"map:{t}"]))
         E.append(entry(f"track_data:{t}", f"{A}data/tracks/{t}.json", "track_data", "exported with the course (spline, widths, checkpoints, zones, lift)", f"source_art/blend/track_{t}.blend"))
@@ -98,7 +104,7 @@ def collect():
             E.append(entry(f"sfx:{f[:-4]}", f"{A}audio/sfx/{f}", "sfx", "layered synthesis plus CC0 percussion samples, 44.1 kHz mono (tools/gen_audio.py)", "tools/gen_audio.py"))
     for f in sorted(os.listdir(os.path.join(ROOT, A, "textures"))):
         if f.endswith(".png"):
-            E.append(entry(f"texture:{f[:-4]}", f"{A}textures/{f}", "texture", "procedural PBR texture synthesis (tools/gen_snow.py)", "tools/gen_snow.py"))
+            E.append(entry(f"texture:{f[:-4]}", f"{A}textures/{f}", "texture", *(("stylised rock drawn with numpy (tools/gen_rock.py)", "tools/gen_rock.py") if f.startswith("rock") else ("procedural PBR texture synthesis (tools/gen_snow.py)", "tools/gen_snow.py"))))
     cc0 = json.load(open(os.path.join(ROOT, "source_art/cc0/sources.json")))
     for name, r in list(cc0["polyhaven_textures"].items()) + list(cc0["ambientcg_textures"].items()):
         for part in ("albedo", "normal", "rough"):

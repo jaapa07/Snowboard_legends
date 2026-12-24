@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "generated_by": "tools/build_manifest.py",
- "count": 203,
+ "count": 225,
  "assets": [
   {
    "id": "rider_model:niko",
@@ -652,8 +652,8 @@
    "dependencies": [],
    "required": true,
    "fallback": null,
-   "bytes": 333328,
-   "sha1": "4eae3ba04fa0",
+   "bytes": 330996,
+   "sha1": "00f26031a8d8",
    "meshes": 21,
    "materials": 47,
    "status": "integrated"
@@ -1081,10 +1081,219 @@
    "dependencies": [],
    "required": true,
    "fallback": null,
-   "bytes": 1295588,
-   "sha1": "a6f21ff83343",
-   "meshes": 64,
+   "bytes": 1282828,
+   "sha1": "6394436ea8f9",
+   "meshes": 65,
    "materials": 7,
+   "status": "integrated"
+  },
+  {
+   "id": "life",
+   "path": "res://assets/models/props/life.glb",
+   "file": "assets/models/props/life.glb",
+   "type": "prop_library",
+   "license": "project-original",
+   "method": "scripted modelling in Blender (tools/blender/build_life.py): spectators, animals, balloons, arches, boards, flags",
+   "source": "source_art/blend/life.blend",
+   "dependencies": [],
+   "required": true,
+   "fallback": null,
+   "bytes": 449720,
+   "sha1": "712d9cf56d34",
+   "meshes": 12,
+   "materials": 2,
+   "status": "integrated"
+  },
+  {
+   "id": "life:banners",
+   "path": "res://assets/textures/life/banners.png",
+   "file": "assets/textures/life/banners.png",
+   "type": "texture",
+   "license": "project-original",
+   "method": "drawn with Pillow (tools/gen_banners.py); every brand on the boards is fictional",
+   "source": "tools/gen_banners.py",
+   "dependencies": [],
+   "required": true,
+   "fallback": null,
+   "bytes": 261566,
+   "sha1": "a295571b229d",
+   "size_px": [
+    1024,
+    1024
+   ],
+   "status": "integrated"
+  },
+  {
+   "id": "shader:aurora",
+   "path": "res://assets/shaders/aurora.gdshader",
+   "file": "assets/shaders/aurora.gdshader",
+   "type": "shader",
+   "license": "project-original",
+   "method": "hand-written Godot shader",
+   "source": null,
+   "dependencies": [],
+   "required": true,
+   "fallback": null,
+   "bytes": 910,
+   "sha1": "b037467a183e",
+   "status": "integrated"
+  },
+  {
+   "id": "shader:boost",
+   "path": "res://assets/shaders/boost.gdshader",
+   "file": "assets/shaders/boost.gdshader",
+   "type": "shader",
+   "license": "project-original",
+   "method": "hand-written Godot shader",
+   "source": null,
+   "dependencies": [],
+   "required": true,
+   "fallback": null,
+   "bytes": 478,
+   "sha1": "e38d718ee63c",
+   "status": "integrated"
+  },
+  {
+   "id": "shader:cloth",
+   "path": "res://assets/shaders/cloth.gdshader",
+   "file": "assets/shaders/cloth.gdshader",
+   "type": "shader",
+   "license": "project-original",
+   "method": "hand-written Godot shader",
+   "source": null,
+   "dependencies": [],
+   "required": true,
+   "fallback": null,
+   "bytes": 1308,
+   "sha1": "51377fe43aa5",
+   "status": "integrated"
+  },
+  {
+   "id": "shader:dust",
+   "path": "res://assets/shaders/dust.gdshader",
+   "file": "assets/shaders/dust.gdshader",
+   "type": "shader",
+   "license": "project-original",
+   "method": "hand-written Godot shader",
+   "source": null,
+   "dependencies": [],
+   "required": true,
+   "fallback": null,
+   "bytes": 1453,
+   "sha1": "adbc441654e9",
+   "status": "integrated"
+  },
+  {
+   "id": "shader:firework",
+   "path": "res://assets/shaders/firework.gdshader",
+   "file": "assets/shaders/firework.gdshader",
+   "type": "shader",
+   "license": "project-original",
+   "method": "hand-written Godot shader",
+   "source": null,
+   "dependencies": [],
+   "required": true,
+   "fallback": null,
+   "bytes": 1407,
+   "sha1": "3d3ac24fb14d",
+   "status": "integrated"
+  },
+  {
+   "id": "shader:halo",
+   "path": "res://assets/shaders/halo.gdshader",
+   "file": "assets/shaders/halo.gdshader",
+   "type": "shader",
+   "license": "project-original",
+   "method": "hand-written Godot shader",
+   "source": null,
+   "dependencies": [],
+   "required": true,
+   "fallback": null,
+   "bytes": 993,
+   "sha1": "20d4f7d588d5",
+   "status": "integrated"
+  },
+  {
+   "id": "shader:ice",
+   "path": "res://assets/shaders/ice.gdshader",
+   "file": "assets/shaders/ice.gdshader",
+   "type": "shader",
+   "license": "project-original",
+   "method": "hand-written Godot shader",
+   "source": null,
+   "dependencies": [],
+   "required": true,
+   "fallback": null,
+   "bytes": 1825,
+   "sha1": "f3cea5f77c35",
+   "status": "integrated"
+  },
+  {
+   "id": "shader:life",
+   "path": "res://assets/shaders/life.gdshader",
+   "file": "assets/shaders/life.gdshader",
+   "type": "shader",
+   "license": "project-original",
+   "method": "hand-written Godot shader",
+   "source": null,
+   "dependencies": [],
+   "required": true,
+   "fallback": null,
+   "bytes": 2889,
+   "sha1": "ed33870ca737",
+   "status": "integrated"
+  },
+  {
+   "id": "shader:smoke",
+   "path": "res://assets/shaders/smoke.gdshader",
+   "file": "assets/shaders/smoke.gdshader",
+   "type": "shader",
+   "license": "project-original",
+   "method": "hand-written Godot shader",
+   "source": null,
+   "dependencies": [],
+   "required": true,
+   "fallback": null,
+   "bytes": 1081,
+   "sha1": "301a3386ab26",
+   "status": "integrated"
+  },
+  {
+   "id": "shader:snow",
+   "path": "res://assets/shaders/snow.gdshader",
+   "file": "assets/shaders/snow.gdshader",
+   "type": "shader",
+   "license": "project-original",
+   "method": "hand-written Godot shader",
+   "source": null,
+   "dependencies": [],
+   "required": true,
+   "fallback": null,
+   "bytes": 3731,
+   "sha1": "07fb92b7350c",
+   "status": "integrated"
+  },
+  {
+   "id": "track_shade:vale_pinheiros",
+   "path": "res://assets/textures/shade/vale_pinheiros.png",
+   "file": "assets/textures/shade/vale_pinheiros.png",
+   "type": "light_map",
+   "license": "project-original",
+   "method": "sun and contact shading of the course traced from its own models (tools/blender/bake_shade.py)",
+   "source": "source_art/blend/track_vale_pinheiros.blend",
+   "dependencies": [
+    "track_scene:vale_pinheiros",
+    "props",
+    "life"
+   ],
+   "required": true,
+   "fallback": null,
+   "bytes": 76289,
+   "sha1": "c33a8f614f67",
+   "size_px": [
+    804,
+    839
+   ],
    "status": "integrated"
   },
   {
@@ -1103,10 +1312,10 @@
    ],
    "required": true,
    "fallback": null,
-   "bytes": 2445616,
-   "sha1": "311ee6c9b1d6",
-   "meshes": 36,
-   "materials": 18,
+   "bytes": 2764372,
+   "sha1": "69d4bd0d4996",
+   "meshes": 37,
+   "materials": 16,
    "status": "verified",
    "verified_by": "tests/run_all AI races on every course; docs/screenshots/tracks"
   },
@@ -1121,8 +1330,8 @@
    "dependencies": [],
    "required": true,
    "fallback": null,
-   "bytes": 107933,
-   "sha1": "752153d41b51",
+   "bytes": 130448,
+   "sha1": "f72b5fc1659a",
    "status": "verified",
    "verified_by": "tests/run_all checkpoint spacing + AI races"
   },
@@ -1163,6 +1372,29 @@
    "verified_by": "tests/run_all content check (course music)"
   },
   {
+   "id": "track_shade:lago_cristal",
+   "path": "res://assets/textures/shade/lago_cristal.png",
+   "file": "assets/textures/shade/lago_cristal.png",
+   "type": "light_map",
+   "license": "project-original",
+   "method": "sun and contact shading of the course traced from its own models (tools/blender/bake_shade.py)",
+   "source": "source_art/blend/track_lago_cristal.blend",
+   "dependencies": [
+    "track_scene:lago_cristal",
+    "props",
+    "life"
+   ],
+   "required": true,
+   "fallback": null,
+   "bytes": 75677,
+   "sha1": "77970f16306a",
+   "size_px": [
+    454,
+    1503
+   ],
+   "status": "integrated"
+  },
+  {
    "id": "track_scene:lago_cristal",
    "path": "res://assets/models/tracks/lago_cristal.glb",
    "file": "assets/models/tracks/lago_cristal.glb",
@@ -1178,10 +1410,10 @@
    ],
    "required": true,
    "fallback": null,
-   "bytes": 2291292,
-   "sha1": "f02f2c70c789",
+   "bytes": 2209820,
+   "sha1": "ff6f5332aae2",
    "meshes": 36,
-   "materials": 15,
+   "materials": 13,
    "status": "verified",
    "verified_by": "tests/run_all AI races on every course; docs/screenshots/tracks"
   },
@@ -1196,8 +1428,8 @@
    "dependencies": [],
    "required": true,
    "fallback": null,
-   "bytes": 110406,
-   "sha1": "0cc54f36dd9c",
+   "bytes": 131969,
+   "sha1": "f12c970ad3b3",
    "status": "verified",
    "verified_by": "tests/run_all checkpoint spacing + AI races"
   },
@@ -1238,6 +1470,29 @@
    "verified_by": "tests/run_all content check (course music)"
   },
   {
+   "id": "track_shade:pico_vulcanico",
+   "path": "res://assets/textures/shade/pico_vulcanico.png",
+   "file": "assets/textures/shade/pico_vulcanico.png",
+   "type": "light_map",
+   "license": "project-original",
+   "method": "sun and contact shading of the course traced from its own models (tools/blender/bake_shade.py)",
+   "source": "source_art/blend/track_pico_vulcanico.blend",
+   "dependencies": [
+    "track_scene:pico_vulcanico",
+    "props",
+    "life"
+   ],
+   "required": true,
+   "fallback": null,
+   "bytes": 72018,
+   "sha1": "25354aa843f5",
+   "size_px": [
+    836,
+    1495
+   ],
+   "status": "integrated"
+  },
+  {
    "id": "track_scene:pico_vulcanico",
    "path": "res://assets/models/tracks/pico_vulcanico.glb",
    "file": "assets/models/tracks/pico_vulcanico.glb",
@@ -1253,10 +1508,10 @@
    ],
    "required": true,
    "fallback": null,
-   "bytes": 2507028,
-   "sha1": "60a79b6f467f",
+   "bytes": 2538884,
+   "sha1": "1b614dc8fccb",
    "meshes": 34,
-   "materials": 14,
+   "materials": 15,
    "status": "verified",
    "verified_by": "tests/run_all AI races on every course; docs/screenshots/tracks"
   },
@@ -1271,8 +1526,8 @@
    "dependencies": [],
    "required": true,
    "fallback": null,
-   "bytes": 114091,
-   "sha1": "892521b0f6dd",
+   "bytes": 136141,
+   "sha1": "0b1815cafc46",
    "status": "verified",
    "verified_by": "tests/run_all checkpoint spacing + AI races"
   },
@@ -1313,6 +1568,29 @@
    "verified_by": "tests/run_all content check (course music)"
   },
   {
+   "id": "track_shade:festival_boreal",
+   "path": "res://assets/textures/shade/festival_boreal.png",
+   "file": "assets/textures/shade/festival_boreal.png",
+   "type": "light_map",
+   "license": "project-original",
+   "method": "sun and contact shading of the course traced from its own models (tools/blender/bake_shade.py)",
+   "source": "source_art/blend/track_festival_boreal.blend",
+   "dependencies": [
+    "track_scene:festival_boreal",
+    "props",
+    "life"
+   ],
+   "required": true,
+   "fallback": null,
+   "bytes": 76532,
+   "sha1": "3db96588031f",
+   "size_px": [
+    459,
+    1432
+   ],
+   "status": "integrated"
+  },
+  {
    "id": "track_scene:festival_boreal",
    "path": "res://assets/models/tracks/festival_boreal.glb",
    "file": "assets/models/tracks/festival_boreal.glb",
@@ -1328,10 +1606,10 @@
    ],
    "required": true,
    "fallback": null,
-   "bytes": 2244624,
-   "sha1": "33e7fbd993df",
-   "meshes": 38,
-   "materials": 21,
+   "bytes": 2234056,
+   "sha1": "8da2716fc290",
+   "meshes": 39,
+   "materials": 25,
    "status": "verified",
    "verified_by": "tests/run_all AI races on every course; docs/screenshots/tracks"
   },
@@ -1346,8 +1624,8 @@
    "dependencies": [],
    "required": true,
    "fallback": null,
-   "bytes": 120018,
-   "sha1": "ddfd79db017e",
+   "bytes": 142607,
+   "sha1": "b6107d672f67",
    "status": "verified",
    "verified_by": "tests/run_all checkpoint spacing + AI races"
   },
@@ -1388,6 +1666,29 @@
    "verified_by": "tests/run_all content check (course music)"
   },
   {
+   "id": "track_shade:floresta_gigante",
+   "path": "res://assets/textures/shade/floresta_gigante.png",
+   "file": "assets/textures/shade/floresta_gigante.png",
+   "type": "light_map",
+   "license": "project-original",
+   "method": "sun and contact shading of the course traced from its own models (tools/blender/bake_shade.py)",
+   "source": "source_art/blend/track_floresta_gigante.blend",
+   "dependencies": [
+    "track_scene:floresta_gigante",
+    "props",
+    "life"
+   ],
+   "required": true,
+   "fallback": null,
+   "bytes": 110117,
+   "sha1": "c241d72dbde2",
+   "size_px": [
+    422,
+    1801
+   ],
+   "status": "integrated"
+  },
+  {
    "id": "track_scene:floresta_gigante",
    "path": "res://assets/models/tracks/floresta_gigante.glb",
    "file": "assets/models/tracks/floresta_gigante.glb",
@@ -1403,10 +1704,10 @@
    ],
    "required": true,
    "fallback": null,
-   "bytes": 2584908,
-   "sha1": "a541595450b4",
+   "bytes": 2746516,
+   "sha1": "31483a1f960e",
    "meshes": 38,
-   "materials": 13,
+   "materials": 14,
    "status": "verified",
    "verified_by": "tests/run_all AI races on every course; docs/screenshots/tracks"
   },
@@ -1421,8 +1722,8 @@
    "dependencies": [],
    "required": true,
    "fallback": null,
-   "bytes": 155542,
-   "sha1": "9bbf04a0a1cc",
+   "bytes": 183111,
+   "sha1": "8384f27b3b69",
    "status": "verified",
    "verified_by": "tests/run_all checkpoint spacing + AI races"
   },
@@ -1463,6 +1764,29 @@
    "verified_by": "tests/run_all content check (course music)"
   },
   {
+   "id": "track_shade:estacao_abandonada",
+   "path": "res://assets/textures/shade/estacao_abandonada.png",
+   "file": "assets/textures/shade/estacao_abandonada.png",
+   "type": "light_map",
+   "license": "project-original",
+   "method": "sun and contact shading of the course traced from its own models (tools/blender/bake_shade.py)",
+   "source": "source_art/blend/track_estacao_abandonada.blend",
+   "dependencies": [
+    "track_scene:estacao_abandonada",
+    "props",
+    "life"
+   ],
+   "required": true,
+   "fallback": null,
+   "bytes": 62099,
+   "sha1": "1da289ba2614",
+   "size_px": [
+    521,
+    1635
+   ],
+   "status": "integrated"
+  },
+  {
    "id": "track_scene:estacao_abandonada",
    "path": "res://assets/models/tracks/estacao_abandonada.glb",
    "file": "assets/models/tracks/estacao_abandonada.glb",
@@ -1478,8 +1802,8 @@
    ],
    "required": true,
    "fallback": null,
-   "bytes": 2378920,
-   "sha1": "32a92f322244",
+   "bytes": 2628488,
+   "sha1": "6d828ff16482",
    "meshes": 40,
    "materials": 20,
    "status": "verified",
@@ -1496,8 +1820,8 @@
    "dependencies": [],
    "required": true,
    "fallback": null,
-   "bytes": 112952,
-   "sha1": "f151e7d4491e",
+   "bytes": 130344,
+   "sha1": "05f9ab93a97d",
    "status": "verified",
    "verified_by": "tests/run_all checkpoint spacing + AI races"
   },
@@ -1538,6 +1862,29 @@
    "verified_by": "tests/run_all content check (course music)"
   },
   {
+   "id": "track_shade:tempestade_polar",
+   "path": "res://assets/textures/shade/tempestade_polar.png",
+   "file": "assets/textures/shade/tempestade_polar.png",
+   "type": "light_map",
+   "license": "project-original",
+   "method": "sun and contact shading of the course traced from its own models (tools/blender/bake_shade.py)",
+   "source": "source_art/blend/track_tempestade_polar.blend",
+   "dependencies": [
+    "track_scene:tempestade_polar",
+    "props",
+    "life"
+   ],
+   "required": true,
+   "fallback": null,
+   "bytes": 104987,
+   "sha1": "e99983fb16e8",
+   "size_px": [
+    808,
+    1826
+   ],
+   "status": "integrated"
+  },
+  {
    "id": "track_scene:tempestade_polar",
    "path": "res://assets/models/tracks/tempestade_polar.glb",
    "file": "assets/models/tracks/tempestade_polar.glb",
@@ -1553,10 +1900,10 @@
    ],
    "required": true,
    "fallback": null,
-   "bytes": 2835096,
-   "sha1": "deae0d3ce154",
-   "meshes": 34,
-   "materials": 17,
+   "bytes": 2725752,
+   "sha1": "1c341dd324c1",
+   "meshes": 38,
+   "materials": 15,
    "status": "verified",
    "verified_by": "tests/run_all AI races on every course; docs/screenshots/tracks"
   },
@@ -1571,8 +1918,8 @@
    "dependencies": [],
    "required": true,
    "fallback": null,
-   "bytes": 135949,
-   "sha1": "4f4fb48a5b1f",
+   "bytes": 163444,
+   "sha1": "60a39a8b731d",
    "status": "verified",
    "verified_by": "tests/run_all checkpoint spacing + AI races"
   },
@@ -1613,6 +1960,29 @@
    "verified_by": "tests/run_all content check (course music)"
   },
   {
+   "id": "track_shade:cume_celestial",
+   "path": "res://assets/textures/shade/cume_celestial.png",
+   "file": "assets/textures/shade/cume_celestial.png",
+   "type": "light_map",
+   "license": "project-original",
+   "method": "sun and contact shading of the course traced from its own models (tools/blender/bake_shade.py)",
+   "source": "source_art/blend/track_cume_celestial.blend",
+   "dependencies": [
+    "track_scene:cume_celestial",
+    "props",
+    "life"
+   ],
+   "required": true,
+   "fallback": null,
+   "bytes": 110038,
+   "sha1": "3ede15e49187",
+   "size_px": [
+    713,
+    2130
+   ],
+   "status": "integrated"
+  },
+  {
    "id": "track_scene:cume_celestial",
    "path": "res://assets/models/tracks/cume_celestial.glb",
    "file": "assets/models/tracks/cume_celestial.glb",
@@ -1628,10 +1998,10 @@
    ],
    "required": true,
    "fallback": null,
-   "bytes": 3169268,
-   "sha1": "bd151aedbb65",
-   "meshes": 71,
-   "materials": 19,
+   "bytes": 3307668,
+   "sha1": "90f3776d9d9d",
+   "meshes": 75,
+   "materials": 18,
    "status": "verified",
    "verified_by": "tests/run_all AI races on every course; docs/screenshots/tracks"
   },
@@ -1646,8 +2016,8 @@
    "dependencies": [],
    "required": true,
    "fallback": null,
-   "bytes": 155893,
-   "sha1": "fe1720f0175a",
+   "bytes": 187203,
+   "sha1": "20fe6131717e",
    "status": "verified",
    "verified_by": "tests/run_all checkpoint spacing + AI races"
   },
@@ -1688,6 +2058,29 @@
    "verified_by": "tests/run_all content check (course music)"
   },
   {
+   "id": "track_shade:parque_manobras",
+   "path": "res://assets/textures/shade/parque_manobras.png",
+   "file": "assets/textures/shade/parque_manobras.png",
+   "type": "light_map",
+   "license": "project-original",
+   "method": "sun and contact shading of the course traced from its own models (tools/blender/bake_shade.py)",
+   "source": "source_art/blend/track_parque_manobras.blend",
+   "dependencies": [
+    "track_scene:parque_manobras",
+    "props",
+    "life"
+   ],
+   "required": true,
+   "fallback": null,
+   "bytes": 43042,
+   "sha1": "477b712c8690",
+   "size_px": [
+    249,
+    902
+   ],
+   "status": "integrated"
+  },
+  {
    "id": "track_scene:parque_manobras",
    "path": "res://assets/models/tracks/parque_manobras.glb",
    "file": "assets/models/tracks/parque_manobras.glb",
@@ -1703,10 +2096,10 @@
    ],
    "required": true,
    "fallback": null,
-   "bytes": 1911636,
-   "sha1": "514bea9ec404",
-   "meshes": 48,
-   "materials": 15,
+   "bytes": 2053772,
+   "sha1": "44f1d6020ccf",
+   "meshes": 49,
+   "materials": 16,
    "status": "verified",
    "verified_by": "tests/run_all AI races on every course; docs/screenshots/tracks"
   },
@@ -1721,8 +2114,8 @@
    "dependencies": [],
    "required": true,
    "fallback": null,
-   "bytes": 60095,
-   "sha1": "083ce2d11ec7",
+   "bytes": 74272,
+   "sha1": "ce429ec76978",
    "status": "verified",
    "verified_by": "tests/run_all checkpoint spacing + AI races"
   },
@@ -2483,6 +2876,25 @@
    "fallback": null,
    "bytes": 308744,
    "sha1": "41b35ceaf137",
+   "status": "integrated"
+  },
+  {
+   "id": "texture:rock_face",
+   "path": "res://assets/textures/rock_face.png",
+   "file": "assets/textures/rock_face.png",
+   "type": "texture",
+   "license": "project-original",
+   "method": "stylised rock drawn with numpy (tools/gen_rock.py)",
+   "source": "tools/gen_rock.py",
+   "dependencies": [],
+   "required": true,
+   "fallback": null,
+   "bytes": 192025,
+   "sha1": "9ce9ef4a627e",
+   "size_px": [
+    512,
+    512
+   ],
    "status": "integrated"
   },
   {

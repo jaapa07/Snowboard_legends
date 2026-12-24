@@ -12,7 +12,7 @@
 	"failed": 0,
 	"failures": [],
 	"passed": 80,
-	"seconds": 28.2,
+	"seconds": 27.3,
 	"sections": {
 		"integration: nobody gets stuck": {
 			"fail": 0,

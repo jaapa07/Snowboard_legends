@@ -24,7 +24,8 @@ def build_props():
     done.append(N.pine("tree_pine_b", 14, 3.1, 8, "#17452f", "#33805a", 2))
     done.append(N.pine("tree_pine_night", 10, 2.7, 6, "#12344a", "#2f7088", 3))
     done.append(N.branching("tree_dead", 7.5, 0.34, "#5b473c", 4, 0.5, 9, None, 0.6))
-    done.append(N.branching("tree_birch", 8.5, 0.24, "#e6e0d6", 6, 0.75, 9, ["#d8963a", "#e6b04e", "#c67a30"], 0.5, 0.62))
+    done.append(N.leafy("tree_birch", 8.5, "#e6e0d6", ["#a8481c", "#e08a2c", "#ffc65a"], 6))
+    done.append(N.leafy("tree_frost", 7.5, "#6a5a64", ["#7f9ad8", "#bcd2f8", "#f4f8ff"], 9, 1.08, 0.5))
     done.append(N.giant_tree("tree_giant"))
     for i, (col, sz) in enumerate([("#2f7048", 1.0), ("#3f8244", 1.3), ("#24604a", 0.8), ("#6a8a9a", 1.1)]):
         done.append(N.bush(f"bush_{i}", col, sz, i + 1))

@@ -7,12 +7,15 @@ HERE = os.path.dirname(__file__)
 sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, ".."))
 import bpy
 import numpy as np
-from mathutils import Vector
+from mathutils import Vector, noise
+from mathutils.bvhtree import BVHTree
 from lib import *
 from track_defs import TRACKS, ORDER
 from track_geom import *
 from sculpt import bake
+from nature import mix
 import nature as N
+import landmarks as LK
 
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 P = math.pi
@@ -153,7 +156,7 @@ def build_terrain(co):
     n1 = value_noise(nz, nx, 10, seed).ravel(); n2 = value_noise(nz, nx, 30, seed + 1).ravel()
     out = np.maximum(0.0, best_d - edge - 3.0)
     ramp = np.minimum(1.0, out / 40.0)
-    h = edge_h + 0.4 - 0.0 * out + ramp * (n1 * 10 + n2 * 22) + out * 0.10 + np.maximum(0, out - 150) * 0.55
+    h = edge_h + 0.4 - 0.0 * out + ramp * (n1 * 10 + n2 * 22) + out * 0.10 + np.maximum(0, out - 150) * 0.38
     under = best_d < edge + 3.0
     h = np.where(under, cy - 2.5, h)
     # keep the lift corridor clear (cable from bottom station to top station)
@@ -179,26 +182,14 @@ def build_terrain(co):
     steep = np.sqrt(gyx ** 2 + gyz ** 2).ravel()
     col = ob.data.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
     rock = hexc(co.tr.get("rock_col", "#7a7f8c"))
-    for k in range(nx * nz):
-        t = min(1.0, max(0.0, (steep[k] - 0.80) * 2.0))
-        c = (1 - t) * 1.0 + t * rock[0], (1 - t) * 1.0 + t * rock[1], (1 - t) * 1.0 + t * rock[2]
-        col.data[k].color = (*(q ** (1 / 2.2) for q in c), 1.0)   # sRGB-encoded, see sculpt.bake
+    rock = tuple(q ** (1 / 2.2) for q in rock)
+    for k in range(nx * nz):   # sRGB rock colour; alpha = snow cover (assets/shaders/snow.gdshader)
+        col.data[k].color = (*rock, 1.0 - min(1.0, max(0.0, (steep[k] - 0.74) * 1.9)))
     smooth(ob, 80)
     co.objs += split_terrain(ob)
-    # backdrop mountains (ring)
     ctr = (P2.min(0) + P2.max(0)) / 2
-    rad = np.linalg.norm(P2.max(0) - P2.min(0)) / 2 + 520
-    base_y = cl["pos"][:, 1].min() - 40
-    rng = random.Random(seed)
-    peaks = []
-    for k in range(18):
-        a = 2 * P * k / 18 + rng.random() * 0.2
-        r = rad + rng.random() * 200
-        hgt = 250 + rng.random() * 290
-        rb = 300 + rng.random() * 190
-        x, y, z = g2b((ctr[0] + math.cos(a) * r, base_y, ctr[1] + math.sin(a) * r))
-        peaks.append((x, y, z, rb, hgt))
-    co.objs.append(N.mountain_ring("mtn_ring", peaks, seed % 97))
+    rad = np.linalg.norm(P2.max(0) - P2.min(0)) / 2 + 330
+    co.objs.append(N.mountain_range("mtn_ring", ctr, rad, cl["pos"][:, 1].min() - 30, seed % 97, co.tr["sun"], co.tr["fog"], co.tr["theme"]))
 
 
 def split_terrain(ob, cells=4, ratio=0.42):
@@ -279,28 +270,117 @@ def strip_mesh(co, name, s0, s1, lat, w, h, material, top=True, step=2.0, taper=
     return ob
 
 
-def tube(co, name, s0, s1, lat, radius, material, step=2.0, arc=P):
-    verts, faces = [], []
-    n = 12
-    s_vals = list(np.arange(s0, s1 + 0.01, step))
-    for s in s_vals:
-        i = co.idx(s)
-        c = co.sp(s, lat, 0.0); r = co.cl["right"][i]
-        for k in range(n + 1):
-            a = P / 2 - arc / 2 + arc * k / n
-            p = c + r * (-math.cos(a) * radius) + np.array([0, 1.0, 0]) * (math.sin(a) * radius * 0.75)
-            verts.append(g2b(p))
-    for j in range(len(s_vals) - 1):
-        for k in range(n):
-            a = j * (n + 1) + k; b = a + n + 1
-            faces.append((a, a + 1, b + 1, b))
-    ob = mesh_from(name, verts, faces, material=material)
-    smooth(ob, 50)
+RIDGE = {"rocks": ("#6f7686", 0.62), "trees": ("#c3d3ea", 0.25), "ice_pillars": ("#6fbdf0", 0.60), "lava_rocks": ("#4a3436", 0.80), "houses": ("#c3d3ea", 0.25),
+         "giant_roots": ("#6a4a30", 0.70), "train": ("#7a7f8a", 0.80), "ice_wall": ("#7cc6f4", 0.72), "crystals": ("#a98fe6", 0.62)}   # side colour, height where the snow starts
+
+
+def ridge_mesh(co, name, s0, s1, w, h, kind, step=2.0, taper=4.0):
+    """Divider between two routes: rounded bank with relief, bare rock/ice/roots on the flanks and snow on top.
+    Same footprint and height as its collider; shares the terrain material."""
+    prof = [(-1.0, -0.06), (-0.93, 0.34), (-0.80, 0.74), (-0.48, 0.98), (0.0, 1.05), (0.48, 0.98), (0.80, 0.74), (0.93, 0.34), (1.0, -0.06)]
+    side, line = RIDGE[kind]; side = hexc(side); V, F, Cc = [], [], []
+    vals = list(np.arange(s0, s1 + 0.01, step))
+    for j, s in enumerate(vals):
+        t = max(0.0, min(1.0, (s - s0) / taper, (s1 - s) / taper)); t = math.sqrt(t)
+        for x, y in prof:
+            q = Vector((x * w * 0.35, s * 0.30, y * 2.0)); n1 = noise.noise(q); n2 = noise.noise(q * 2.7 + Vector((5, 0, 0)))
+            V.append(g2b(co.sp(s, x * w / 2 * (1.0 + 0.07 * n1 * min(1.0, y * 2 + 0.2)) * (0.35 + 0.65 * t), h * max(0.0, t) * y * (1.0 + 0.10 * n1 + 0.05 * n2) - 0.05)))
+            snow = max(0.0, min(1.0, (y - line + 0.34 * n2 + 0.2 * n1) * 5.0)); d = 0.78 + 0.4 * (0.5 + n2)
+            drift = max(0.0, min(1.0, (0.26 - y + 0.2 * n1) * 5.0))      # snow blown against the foot
+            Cc.append((*(min(1.0, c * d) for c in side), 1.0 if kind in ("trees", "houses") else max(snow, drift)))
+        if j:
+            a = (j - 1) * 9; b = a + 9
+            F += [(a + k, a + k + 1, b + k + 1, b + k) for k in range(8)]
+    ob = mesh_from(name, V, F, material=named("terrain_snow", "#f2f8ff", 0.8)); smooth(ob, 62 if kind in ("trees", "houses") else 38)
+    ca = ob.data.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
+    for i, c in enumerate(Cc):
+        ca.data[i].color = (*(max(0.0, q) ** (1 / 2.2) for q in c[:3]), c[3])
     co.objs.append(ob)
-    # outer shell (double sided appearance)
-    ob2 = mesh_from(name + "_out", [Vector(v) for v in verts], [tuple(reversed(f)) for f in faces], material=material)
-    co.objs.append(ob2)
     return ob
+
+
+def tunnel(co, name, s0, s1, lat, radius, kind):
+    """Tunnel with walls that have relief, thickness at the mouths and its own light painted in the vertex colours
+    (daylight at both ends, lamps or glowing ice inside); snow lies over the outside."""
+    ice = kind != "rail_tunnel"; n = 16; L = s1 - s0; thick = 1.5 if radius > 6 else 0.8
+    s_vals = [s0 + L * j / max(2, round(L / 2.0)) for j in range(max(2, round(L / 2.0)) + 1)]
+    lamps = [s0 + 8 + 14 * j for j in range(int((L - 10) / 14) + 1)]
+    deep, mid, pale = (hexc(c) for c in (("#1d5a9c", "#4fa6de", "#d8f6ff") if ice else ("#33363f", "#666b76", "#aeb4bf")))
+    warm = hexc("#ffcf7a"); V, F, Cc = [], [], []
+
+    def ring(s, r, inner, dim=1.0):
+        i = co.idx(s); c = co.sp(s, lat, 0.0); rt = co.cl["right"][i]; base = len(V)
+        day = math.exp(-min(s - s0, s1 - s) / 7.0)
+        for k in range(n + 1):
+            a = P * k / n; rr = r; q = Vector((math.cos(a) * r, math.sin(a) * r, s))
+            if inner and ice:
+                rr = r * (1.0 - 0.11 * abs(noise.noise(q * 0.32)) - 0.05 * noise.noise(q * 0.9)) if 0 < k < n else r
+            V.append(g2b(c + rt * (-math.cos(a) * rr) + np.array([0, 1.0, 0]) * (math.sin(a) * rr * 0.75 - (0.3 if k in (0, n) else 0.0))))
+            h = math.sin(a)
+            if ice:
+                vein = max(0.0, 1.0 - abs(noise.noise(q * 0.55)) * 6.0)
+                col = mix(mix(deep, mid, 0.15 + 0.75 * h), pale, 0.45 * vein + 0.75 * day + 0.16 * max(0.0, noise.noise(q * 0.25)))
+            else:
+                lamp = max([math.exp(-((s - l) / 3.4) ** 2) for l in lamps] + [0.0]) * (0.25 + 0.75 * h)
+                col = mix(mix(deep, mid, 0.25 + 0.45 * h + 0.25 * noise.noise(q * 0.8)), pale, 0.7 * day)
+                col = mix(col, warm, 0.62 * lamp)
+                if k in (3, n - 3):
+                    col = mix(col, hexc("#c9a13a"), 0.45)      # painted safety line
+            Cc.append(tuple(min(1.0, x * dim) for x in col))
+        return base
+
+    def skin(a, b):
+        for k in range(n):
+            F.append((a + k, a + k + 1, b + k + 1, b + k))
+    prev = None
+    for j, s in enumerate(s_vals):
+        cur = ring(s, radius, True)
+        if prev is not None:
+            skin(prev, cur)
+        prev = cur
+        if not ice and j % 4 == 2:                             # ribs
+            r0, r1, r2, r3 = ring(s - 0.35, radius, True), ring(s - 0.35, radius - 0.4, True, 1.18), ring(s + 0.35, radius - 0.4, True, 1.18), ring(s + 0.35, radius, True)
+            skin(r0, r1); skin(r1, r2); skin(r2, r3)
+    snow, shadow = hexc("#f4f9ff"), hexc("#b9d2f2")
+    for s, out in ((s0, -1), (s1, 1)):                          # mouths: a thick lip, snow on top, icicles or stone blocks
+        a = ring(s, radius, True, 1.05); b0 = len(V)
+        i = co.idx(s); c = co.sp(s, lat, 0.0); rt = co.cl["right"][i]; fw = co.cl["fwd"][i]
+        for rr, push in ((radius * 1.02, 0.9), (radius + thick, 0.7), (radius + thick + 0.5, -0.4)):
+            for k in range(n + 1):
+                t = P * k / n; wob = 1.0 + 0.05 * noise.noise(Vector((k * 0.9, rr, s)))
+                V.append(g2b(c + fw * (out * push) + rt * (-math.cos(t) * rr * wob) + np.array([0, 1.0, 0]) * (math.sin(t) * rr * 0.75 * wob - (0.4 if k in (0, n) else 0.0))))
+                stone = mix(hexc("#7d828e"), hexc("#a9aeb8"), (k % 2) * 0.8) if not ice else mix(mid, pale, 0.55 + 0.3 * (k % 2))
+                Cc.append(mix(stone, mix(shadow, snow, math.sin(t)), 1.0 if rr > radius + thick else min(1.0, max(0.0, (math.sin(t) - 0.45) * 2.2)) if rr > radius * 1.1 else 0.0))
+        skin(a, b0); skin(b0, b0 + n + 1); skin(b0 + n + 1, b0 + 2 * (n + 1))
+        if ice:
+            for k in range(3, n - 2):
+                for m_ in range(2):
+                    t = P * (k + 0.5 * m_) / n; ln = 0.35 + 0.95 * abs(noise.noise(Vector((k * 1.7 + m_, s, 3)))) * (radius / 6)
+                    p = c + fw * (out * 0.8) + rt * (-math.cos(t) * radius) + np.array([0, 1.0, 0]) * (math.sin(t) * radius * 0.75 + 0.1); w = 0.13 * max(0.7, radius / 8)
+                    b = len(V); V.extend([g2b(p - rt * w), g2b(p + rt * w), g2b(p - np.array([0, ln, 0]))]); Cc.extend([pale, mix(mid, pale, 0.5), snow]); F.append((b, b + 1, b + 2))
+    if not ice:                                                  # lamps along the crown
+        for l in lamps:
+            c = co.sp(l, lat, 0.0); i = co.idx(l); rt = co.cl["right"][i]; fw = co.cl["fwd"][i]; up = np.array([0, 1.0, 0]) * (radius * 0.75 - 0.5); b = len(V)
+            for x, z in ((-0.7, -0.22), (0.7, -0.22), (0.7, 0.22), (-0.7, 0.22)):
+                V.append(g2b(c + up + rt * x + fw * z)); Cc.append(hexc("#fff2c8"))
+            F.append((b, b + 1, b + 2, b + 3))
+    inner = mesh_from(name, V, F, material=named("painted", "#ffffff", 1.0)); smooth(inner, 40)
+    ca = inner.data.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
+    for i, col in enumerate(Cc):
+        ca.data[i].color = (*(max(0.0, q) ** (1 / 2.2) for q in col[:3]), 1.0)
+    co.objs.append(inner)
+    # snow lying over it
+    V2, F2 = [], []
+    for j, s in enumerate(s_vals):
+        i = co.idx(s); c = co.sp(s, lat, 0.0); rt = co.cl["right"][i]
+        for k in range(n + 1):
+            t = P * k / n; rr = (radius + thick + 0.5) * (1.0 + 0.10 * noise.noise(Vector((k * 0.5, s * 0.12, 7))) * (0 if j in (0, len(s_vals) - 1) else 1))
+            V2.append(g2b(c + rt * (-math.cos(t) * rr) + np.array([0, 1.0, 0]) * (math.sin(t) * rr * 0.75 - (0.6 if k in (0, n) else 0.0))))
+        if j:
+            a = (j - 1) * (n + 1); b = a + n + 1
+            F2 += [(a + k + 1, a + k, b + k, b + k + 1) for k in range(n)]
+    cover = mesh_from(name + "_snow", V2, F2, material=named("ramp_snow", "#f2f8ff", 0.8)); smooth(cover, 60)
+    co.objs.append(cover)
 
 
 def rail_mesh(co, name, s, lat, L, material):
@@ -336,48 +416,51 @@ def add_prop(co, kind, s, lat, yaw=0.0, scale=1.0, h=0.0):
 
 
 # ---------------- landmarks (3 unique per course)
+def _visible_spot(co, s, lat, away):
+    """Nearest place to (s, lat) whose ground is level with the course or a little above it."""
+    best = (1e9, s, lat); XZ = co.cl["pos"][:, [0, 2]]; a = co.lift_bottom[[0, 2]]; ab = co.lift_top[[0, 2]] - a
+    for ds in (0, -15, 15, -30, 30, -45, 45):
+        for sl in (lat, -lat):
+            p = co.sp(s + ds, sl, 0); q = np.array([p[0], p[2]]); dh = terrain_h(co, p[0], p[2]) - co.cl["pos"][co.idx(s + ds)][1]; t = np.clip((q - a) @ ab / (ab @ ab), 0, 1)
+            cost = abs(ds) * 0.08 + (3.0 if sl != lat else 0.0) + max(0.0, 1.5 - dh) * 2.0 + max(0.0, dh - 9.0) * 1.0
+            if np.linalg.norm(q - a - ab * t) < 15 or np.min(np.linalg.norm(XZ - q, axis=1)) < abs(lat) * 0.85 or any(np.linalg.norm(q - o) < 45 for o in away):
+                cost += 100
+            best = min(best, (cost, s + ds, sl))
+    return best[1], best[2]
+
+
 def LM(co, f):
-    kind = f["kind"]; s = f["s"]; lat = f["lat"]
+    kind = f["kind"]; s = f["s"]; lat = 0.0 if f["kind"] in LK.SPAN else f["lat"]
+    if lat and kind not in ("covered_bridge", "frozen_lake", "volcano"):
+        s, lat = _visible_spot(co, s, lat, [np.array(g["pos"])[[0, 2]] for g in co.data["features"] if g["type"] == "landmark"])
     i = co.idx(s)
     base = co.sp(s, lat, 0)
     gy = terrain_h(co, base[0], base[2]) if abs(lat) > co.cl["width"][i] / 2 + BERM_W + 2 else base[1]
     origin = np.array([base[0], gy, base[2]])
     yaw = -math.radians(co.cl["head"][i])
+    if not hasattr(co, "ground"):
+        ground_probe(co)
+    if kind in ("volcano", "lava_falls"):     # painted: light and glow live in the vertex colours
+        o = Vector(g2b(origin)); feat = dict(type="landmark", kind=kind, s=s, lat=lat, pos=origin.tolist())
+        gr = lambda x, y: co.ground(x, -y)
+        if kind == "volcano":
+            far = math.copysign(108, lat); c = o + Vector((far * math.cos(yaw), far * math.sin(yaw), 0)); q = Vector(g2b(co.sp(max(0, s - 70), 0, 0))); z = gr(c.x, c.y) - 26.0
+            ob = N.volcano("landmark_volcano", (c.x, c.y), z, co.tr["sun"], gr, face=math.atan2(q.y - c.y, q.x - c.x)); feat["top"] = [c.x, z + 108.0, -c.y]
+        else:
+            ob = N.lava_cliff("landmark_lava_falls", o, yaw + (P / 2 if lat < 0 else -P / 2), co.tr["sun"], gr)
+        co.objs.append(ob); co.data["features"].append(feat)
+        return
     parts = []
-    W = lambda col, r=0.7, m=0.0, e=None, es=1.0: C(col, r, m, e, es)
+    W = lambda col, r=0.7, m=0.0, e=None, es=1.0: N.C(col, r, m, e, es)
 
     def at(o, x, y, z):
         o.location = (x, y, z); parts.append(o); return o
-    rng = random.Random(kind)
+    rng = random.Random(kind); c = None
     if kind == "village":
         for k, (x, y, w, d, hgt, wall, roof) in enumerate([(0, 0, 7, 6, 4, "#b87a45", "#a83a30"), (11, 3, 5, 5, 3.5, "#d9b98a", "#2f7a98"), (-10, 4, 6, 5, 3.8, "#8f5f38", "#2f8a60"), (4, 13, 5, 4, 3.2, "#c79a66", "#8a3a62")]):
             at(N.house(f"vh{k}", w, d, hgt, wall, roof, balcony=k % 2 == 0, do_bake=False), x, y, 0)
         at(cyl("well", 1.2, 1.0, material=W("#8a8f99"), verts=12), 2, -8, 0.5)
         at(cyl("well_roof", 2.0, 1.2, material=W("#a0302a"), verts=4, r2=0.1), 2, -8, 3.0)
-    elif kind == "covered_bridge":
-        L = 16
-        at(box("cb_deck", (5, L, 0.4), material=W("#8a5a32")), 0, 0, 0.6)
-        for x in (-2.4, 2.4):
-            at(box(f"cb_wall{x}", (0.3, L, 2.6), material=W("#a0302a")), x, 0, 2.0)
-        r = mesh_from("cb_roof", [(-3, -L / 2, 0), (3, -L / 2, 0), (3, L / 2, 0), (-3, L / 2, 0), (0, -L / 2, 1.8), (0, L / 2, 1.8)], [(0, 1, 4), (2, 3, 5), (1, 2, 5, 4), (3, 0, 4, 5)], material=W("#5a3a2a"))
-        at(r, 0, 0, 3.3)
-        at(box("cb_snow", (6.2, L + 0.4, 0.3), material=W("#f4f8ff", 0.5)), 0, 0, 5.0)
-        at(box("cb_creek", (40, 6, 0.1), material=W("#5ab0e0", 0.05, 0.1)), 0, 0, -0.3)
-    elif kind == "watermill":
-        at(box("wm_body", (8, 8, 7), material=W("#d8c0a0"), bevel=0.1), 0, 0, 3.5)
-        at(cyl("wm_roof", 6.5, 5, material=W("#5a3a2a"), verts=4, r2=0.2), 0, 0, 9.5).rotation_euler = (0, 0, P / 4)
-        hub = Vector((0, -4.6, 6))
-        at(cyl("wm_hub", 0.6, 1.2, material=W("#4a3a30"), verts=10), hub.x, hub.y, hub.z).rotation_euler = (P / 2, 0, 0)
-        for k in range(4):
-            b = at(box(f"wm_blade{k}", (1.4, 0.2, 9), material=W("#f2e8d8")), hub.x, hub.y - 0.6, hub.z)
-            b.rotation_euler = (0, k * P / 4, 0)
-    elif kind == "clocktower":
-        at(box("ct_base", (5, 5, 14), material=W("#c8b8a0"), bevel=0.1), 0, 0, 7)
-        at(cyl("ct_face", 1.7, 0.3, material=W("#ffffff", 0.3, 0, "#fff8d0", 0.6), verts=24), 0, -2.55, 11).rotation_euler = (P / 2, 0, 0)
-        at(box("ct_hand1", (0.15, 0.1, 1.3), material=W("#1a1a22")), 0, -2.75, 11.5)
-        at(box("ct_hand2", (1.0, 0.1, 0.15), material=W("#1a1a22")), 0.4, -2.75, 11)
-        at(cyl("ct_roof", 4.2, 5, material=W("#2a5a8a"), verts=4, r2=0.1), 0, 0, 16.5).rotation_euler = (0, 0, P / 4)
-        at(sphere("ct_bell", 0.7, material=W("#ffc21a", 0.3, 0.9), seg=10, rings=6), 0, 0, 14.5)
     elif kind == "frozen_lake":
         at(cyl("fl_ice", 40, 0.3, material=W("#9ad8f4", 0.05, 0.1), verts=32), 0, 0, -0.5)
         for k in range(7):
@@ -385,49 +468,6 @@ def LM(co, f):
             at(cyl(f"fl_rock{k}", 2 + rng.random() * 2, 2 + rng.random() * 3, material=W("#6a7a9a", 0.9), verts=6, r2=1), math.cos(a) * 38, math.sin(a) * 38, 1)
         at(box("fl_dock", (3, 12, 0.4), material=W("#8a5a32")), 0, 30, 0.2)
         at(cyl("fl_hut", 2.5, 3, material=W("#c03a3a"), verts=8), 6, 20, 1.5)
-    elif kind == "ice_castle":
-        for k, (x, y, r, hh) in enumerate([(0, 0, 4, 22), (-8, 4, 2.5, 15), (8, 4, 2.5, 15), (-5, -6, 2, 12), (5, -6, 2, 12)]):
-            at(cyl(f"ic_t{k}", r, hh, material=W("#a8e4ff", 0.1, 0.1, "#7ad0ff", 0.25), verts=8), x, y, hh / 2)
-            at(cyl(f"ic_c{k}", r * 1.2, r * 2.2, material=W("#e8f8ff", 0.1), verts=8, r2=0.1), x, y, hh + r * 1.1)
-        at(box("ic_wall", (18, 3, 8), material=W("#c8f0ff", 0.1, 0.1)), 0, 2, 4)
-    elif kind == "ice_bridge":
-        for k in range(9):
-            a = P * k / 8
-            at(box(f"ib_s{k}", (3, 4.6, 1.2), material=W("#bfeaff", 0.1, 0.1, "#7ad0ff", 0.2)), math.cos(a) * 14, 0, math.sin(a) * 10 + 1).rotation_euler = (0, -a + P / 2, 0)
-        for x in (-14, 14):
-            at(cyl(f"ib_p{x}", 2, 3, material=W("#6a7a9a"), verts=8), x, 0, 0.5)
-    elif kind == "volcano":
-        at(cyl("vo_cone", 90, 110, material=W("#3a2a28", 0.95), verts=14, r2=16), 0, 60, 55)
-        at(cyl("vo_glow", 15, 3, material=W("#ff5a1a", 0.6, 0, "#ff4a0a", 6), verts=14), 0, 60, 110.5)
-        at(cyl("vo_lava", 3, 80, material=W("#ff6a1a", 0.6, 0, "#ff4a0a", 4), verts=6, r2=1.5), -10, 18, 55).rotation_euler = (0.65, 0, 0.2)
-    elif kind == "lava_falls":
-        at(box("lf_cliff", (24, 10, 26), material=W("#2a2022", 0.95)), 0, 6, 13)
-        for k in range(3):
-            at(box(f"lf_fall{k}", (2.2, 0.6, 24), material=W("#ff6a1a", 0.6, 0, "#ff4a0a", 5)), -7 + k * 7, 0.6, 12)
-        at(cyl("lf_pool", 12, 0.6, material=W("#ff5a1a", 0.6, 0, "#ff3a0a", 4), verts=16), 0, -6, 0.2)
-    elif kind == "obsidian_arch":
-        for x in (-8, 8):
-            at(box(f"oa_leg{x}", (3, 3, 16), material=W("#1a1218", 0.2, 0.4)), x, 0, 8).rotation_euler = (0, -0.12 * (1 if x > 0 else -1), 0)
-        at(box("oa_top", (21, 3.4, 3), material=W("#1a1218", 0.2, 0.4)), 0, 0, 16.5)
-        at(box("oa_glow", (19, 0.4, 0.6), material=W("#ff6a1a", 0.6, 0, "#ff4a0a", 3)), 0, -1.8, 15.5)
-    elif kind == "pagoda":
-        for k in range(4):
-            w = 10 - k * 2
-            at(box(f"pg_f{k}", (w, w, 3), material=W("#c02a2a", 0.6)), 0, 0, 1.5 + k * 4)
-            at(cyl(f"pg_r{k}", w * 0.85, 1.2, material=W("#1a2a4a"), verts=4, r2=w * 0.5), 0, 0, 3.6 + k * 4).rotation_euler = (0, 0, P / 4)
-            for c in ((-w / 2, -w / 2), (w / 2, -w / 2), (w / 2, w / 2), (-w / 2, w / 2)):
-                at(sphere(f"pg_l{k}{c}", 0.45, material=W("#ffb040", 0.4, 0, "#ff9a20", 4), seg=8, rings=5), c[0], c[1], 3.0 + k * 4)
-        at(cyl("pg_spire", 0.3, 4, material=W("#ffc21a", 0.3, 0.9), verts=6, r2=0.05), 0, 0, 19)
-    elif kind == "ferris_wheel":
-        hub = (0, 0, 16)
-        at(torus("fw_ring", 13, 0.3, material=W("#ff3a6e", 0.4, 0.4, "#ff3a6e", 1.5), seg=40, cseg=6), *hub).rotation_euler = (P / 2, 0, 0)
-        for k in range(10):
-            a = 2 * P * k / 10
-            sp_ = at(box(f"fw_sp{k}", (0.2, 0.2, 13), material=W("#e0e6f0", 0.4, 0.8)), hub[0] + math.cos(a) * 6.5, 0, hub[2] + math.sin(a) * 6.5)
-            sp_.rotation_euler = (0, -a + P / 2, 0)
-            at(box(f"fw_cab{k}", (1.6, 1.6, 1.6), material=W(["#ffd23a", "#3ad2ff", "#7aff7a", "#ff7ad2"][k % 4], 0.5, 0, ["#ffd23a", "#3ad2ff", "#7aff7a", "#ff7ad2"][k % 4], 0.8)), hub[0] + math.cos(a) * 13, 0, hub[2] + math.sin(a) * 13 - 1.2)
-        for x in (-5, 5):
-            at(box(f"fw_leg{x}", (0.5, 0.5, 18), material=W("#e0e6f0", 0.4, 0.8)), x * 0.6, 0, 8).rotation_euler = (0, 0.3 * (1 if x > 0 else -1), 0)
     elif kind == "plaza_tree":
         at(cyl("pt_base", 6, 0.8, material=W("#8a8f99"), verts=16), 0, 0, 0.4)
         for k in range(5):
@@ -436,102 +476,22 @@ def LM(co, f):
         for k in range(16):
             a = k * 1.7; hh = 2.5 + k * 0.75; r = 4.6 - k * 0.25
             at(sphere(f"pt_light{k}", 0.25, material=W(["#ff3a3a", "#ffd23a", "#3ad2ff"][k % 3], 0.4, 0, ["#ff3a3a", "#ffd23a", "#3ad2ff"][k % 3], 5), seg=6, rings=4), math.cos(a) * r, math.sin(a) * r, hh)
-    elif kind == "treehouse":
-        at(cyl("th_trunk", 2.4, 24, material=W("#4e3424", 0.95), verts=12, r2=1.6), 0, 0, 12)
-        at(box("th_deck", (9, 9, 0.5), material=W("#8a5a32")), 0, 0, 12)
-        at(box("th_house", (5, 5, 4), material=W("#c08850")), 0, 0, 14.3)
-        at(cyl("th_roof", 4.5, 3, material=W("#3a7a4a"), verts=4, r2=0.2), 0, 0, 17.8).rotation_euler = (0, 0, P / 4)
-        for k in range(3):
-            at(cyl(f"th_can{k}", 8 - k * 2, 5, material=W("#2a6e46"), verts=10, r2=1), 0, 0, 21 + k * 4)
-        at(box("th_ladder", (1, 0.2, 12), material=W("#6b4a2e")), 0, -2.6, 6)
-    elif kind == "mushroom_ring":
-        for k in range(7):
-            a = 2 * P * k / 7; r = 9
-            hh = 2.5 + (k % 3) * 1.5
-            at(cyl(f"mr_st{k}", 0.5, hh, material=W("#f2e8d8"), verts=8), math.cos(a) * r, math.sin(a) * r, hh / 2)
-            cap = at(sphere(f"mr_cap{k}", 2.0 + (k % 3) * 0.6, scale=(1, 1, 0.5), material=W("#d22a2a"), seg=12, rings=6), math.cos(a) * r, math.sin(a) * r, hh)
-            for d in range(4):
-                at(sphere(f"mr_dot{k}{d}", 0.3, material=W("#ffffff"), seg=6, rings=4), math.cos(a) * r + math.cos(d * 1.6) * 1.1, math.sin(a) * r + math.sin(d * 1.6) * 1.1, hh + 0.7)
-        at(cyl("mr_stone", 1.5, 3, material=W("#7a7f8c"), verts=6), 0, 0, 1.5)
-    elif kind == "hollow_trunk":
-        at(cyl("ht_log", 7, 30, material=W("#4e3424", 0.95), verts=16), 0, 0, 7).rotation_euler = (P / 2, 0, 0.3)
-        at(cyl("ht_hole", 5.5, 30.2, material=W("#1a120c", 0.95), verts=16), 0, 0, 7).rotation_euler = (P / 2, 0, 0.3)
-        at(sphere("ht_snow", 7, scale=(1.1, 4.2, 0.35), material=W("#f4f8ff", 0.5), seg=12, rings=6), 0, 0, 13.5).rotation_euler = (0, 0, 0.3)
-        for k in range(4):
-            at(sphere(f"ht_moss{k}", 1.5, material=W("#3a7a3a"), seg=8, rings=5), -6 + k * 4, -5, 3)
-    elif kind == "water_tower":
-        for x in (-2.5, 2.5):
-            for y in (-2.5, 2.5):
-                at(box(f"wt_leg{x}{y}", (0.4, 0.4, 12), material=W("#6a4a32")), x, y, 6)
-        at(cyl("wt_tank", 4, 5, material=W("#8a5a32"), verts=16), 0, 0, 14.5)
-        at(cyl("wt_roof", 4.4, 2.5, material=W("#5a5f68", 0.5, 0.7), verts=16, r2=0.3), 0, 0, 18.2)
-        at(box("wt_spout", (0.5, 4, 0.5), material=W("#5a5f68", 0.5, 0.7)), 0, -5, 12).rotation_euler = (0.6, 0, 0)
-    elif kind == "station_hall":
-        at(box("sh_body", (24, 10, 8), material=W("#b8a890"), bevel=0.2), 0, 0, 4)
-        at(box("sh_roof", (26, 12, 0.8), material=W("#5a5f68", 0.5, 0.6)), 0, 0, 8.4)
-        at(box("sh_snow", (26, 12, 0.5), material=W("#f4f8ff", 0.5)), 0, 0, 9.0)
-        at(cyl("sh_clock", 1.5, 0.3, material=W("#ffffff", 0.3, 0, "#fff8d0", 0.5), verts=20), 0, -5.2, 6).rotation_euler = (P / 2, 0, 0)
-        for k in range(5):
-            at(box(f"sh_win{k}", (2.6, 0.2, 3.4), material=W("#2a3040", 0.2, 0.3)), -9.6 + k * 4.8, -5.05, 3.8)
-        for k in range(3):
-            at(box(f"sh_track{k}", (0.2, 60, 0.2), material=W("#6a5040", 0.6, 0.6)), -2 + k * 2, -30, 0.1)
-    elif kind == "signal_bridge":
-        for x in (-10, 10):
-            at(box(f"sb_leg{x}", (0.8, 0.8, 10), material=W("#4a4f58", 0.5, 0.7)), x, 0, 5)
-        at(box("sb_top", (21, 1.2, 1.2), material=W("#4a4f58", 0.5, 0.7)), 0, 0, 10)
-        for k, col in enumerate(["#ff2a2a", "#ffd23a", "#2aff6a"]):
-            at(sphere(f"sb_l{k}", 0.4, material=W(col, 0.3, 0, col, 6), seg=8, rings=5), -4 + k * 4, -0.8, 9.2)
-    elif kind == "weather_station":
-        at(cyl("ws_dome", 5, 5, material=W("#e0e6f0", 0.3, 0.3), verts=16), 0, 0, 2.5)
-        at(sphere("ws_top", 5, scale=(1, 1, 0.6), material=W("#ffffff", 0.2, 0.2), seg=16, rings=8), 0, 0, 5)
-        at(box("ws_mast", (0.3, 0.3, 12), material=W("#8a8f99", 0.4, 0.8)), 6, 0, 6)
-        for k in range(3):
-            a = 2 * P * k / 3
-            at(sphere(f"ws_cup{k}", 0.4, material=W("#ff3a3a"), seg=8, rings=5), 6 + math.cos(a) * 1.2, math.sin(a) * 1.2, 12)
-        at(sphere("ws_beacon", 0.4, material=W("#ff3a3a", 0.3, 0, "#ff2a2a", 6), seg=8, rings=5), 6, 0, 12.6)
-    elif kind == "ice_spires":
-        for k in range(9):
-            a = rng.random() * 2 * P; r = rng.random() * 12
-            hh = 8 + rng.random() * 18
-            at(cyl(f"is_{k}", 1.5 + rng.random() * 1.5, hh, material=W("#a8e4ff", 0.08, 0.1, "#7ad0ff", 0.35), verts=6, r2=0.05), math.cos(a) * r, math.sin(a) * r, hh / 2).rotation_euler = (rng.random() * 0.2, rng.random() * 0.2, 0)
-    elif kind == "wind_turbines":
-        for k in range(3):
-            x = -16 + k * 16
-            at(cyl(f"wtb_t{k}", 0.7, 26, material=W("#f2f4f8", 0.3, 0.2), verts=10, r2=0.45), x, 0, 13)
-            at(box(f"wtb_n{k}", (1.4, 3, 1.4), material=W("#f2f4f8", 0.3, 0.2)), x, 0, 26.5)
-            for b in range(3):
-                bl = at(box(f"wtb_b{k}{b}", (0.6, 0.2, 11), material=W("#ffffff", 0.3)), x, -1.6, 26.5)
-                bl.rotation_euler = (0, b * 2 * P / 3 + k, 0)
-                bl.location = (x + math.sin(b * 2 * P / 3 + k) * 5.5, -1.6, 26.5 + math.cos(b * 2 * P / 3 + k) * 5.5)
-    elif kind == "sky_temple":
-        at(box("st_base", (20, 14, 2), material=W("#f2e8ff", 0.4)), 0, 0, 1)
-        for k in range(6):
-            x = -8 + (k % 3) * 8; y = -5 if k < 3 else 5
-            at(cyl(f"st_col{k}", 0.9, 10, material=W("#ffffff", 0.3), verts=12), x, y, 7)
-        at(box("st_roof", (22, 16, 1.4), material=W("#b8a0ff", 0.4)), 0, 0, 12.7)
-        at(cyl("st_tri", 12, 5, material=W("#b8a0ff", 0.4), verts=4, r2=0.5), 0, 0, 15.8).rotation_euler = (0, 0, P / 4)
-        at(sphere("st_orb", 1.5, material=W("#ffe0ff", 0.2, 0, "#ffb0ff", 4), seg=12, rings=8), 0, 0, 20)
-    elif kind == "floating_isles":
-        for k in range(5):
-            x = rng.uniform(-20, 20); y = rng.uniform(-15, 15); z = 18 + rng.uniform(0, 22)
-            r = rng.uniform(4, 8)
-            at(cyl(f"fi_rock{k}", r, r * 1.4, material=W("#6a6aa0", 0.9), verts=7, r2=0.4), x, y, z - r * 0.7).rotation_euler = (P, 0, 0)
-            at(cyl(f"fi_top{k}", r, 0.8, material=W("#f4f0ff", 0.5), verts=7), x, y, z)
-            at(cyl(f"fi_tree{k}", r * 0.5, r * 1.2, material=W("#3a7a6a"), verts=7, r2=0.2), x, y, z + r * 0.6)
-    elif kind == "star_gate":
-        at(torus("sg_ring", 9, 0.9, material=W("#ffd23a", 0.2, 0.8, "#ffc21a", 2), seg=40, cseg=8), 0, 0, 11).rotation_euler = (P / 2, 0, 0)
-        for k in range(8):
-            a = 2 * P * k / 8
-            at(cyl(f"sg_star{k}", 1.0, 0.4, material=W("#ffffff", 0.2, 0, "#fff0a0", 5), verts=5), math.cos(a) * 9, 0, 11 + math.sin(a) * 9).rotation_euler = (P / 2, 0, 0)
-        for x in (-6, 6):
-            at(cyl(f"sg_base{x}", 1.5, 3, material=W("#b8a0ff"), verts=8), x, 0, 1.5)
     else:
-        raise ValueError("unknown landmark " + kind)
-    grp = join(parts, f"landmark_{kind}")
-    grp.location = g2b(origin)
-    grp.rotation_euler = (0, 0, yaw)
-    co.objs.append(grp)
-    co.data["features"].append(dict(type="landmark", kind=kind, s=s, lat=lat, pos=origin.tolist()))
+        c = LK.Ctx(co, kind, g2b(origin), yaw, float(co.cl["width"][i] / 2 + BERM_W), 1.0 if lat >= 0 else -1.0)
+        LK.BUILD[kind](c); parts = c.parts
+    feat = dict(type="landmark", kind=kind, s=s, lat=lat, pos=origin.tolist())
+    if c is not None and c.moves:
+        co.objs += c.nodes; feat["moves"] = c.moves
+    for o in parts:      # without this the joined mesh inherits the transform of its first part
+        if o.modifiers:
+            apply_all(o)
+        apply_transform(o)
+    if parts:
+        grp = join(parts, f"landmark_{kind}"); smooth(grp, 38)
+        grp.location = g2b(origin)
+        grp.rotation_euler = (0, 0, yaw)
+        co.objs.append(grp)
+    co.data["features"].append(feat)
 
 
 DIVIDER_PROPS = {"rocks": ["rock_grey"], "trees": ["tree_pine_a", "tree_pine_b"], "ice_pillars": ["rock_ice"], "lava_rocks": ["rock_dark"],
@@ -552,7 +512,7 @@ def build_features(co):
             col = {"rocks": "#8a8f99", "trees": "#eef4ff", "ice_pillars": "#a8e4ff", "lava_rocks": "#3a2a28", "houses": "#eef4ff", "giant_roots": "#5a3a24",
                    "train": "#6a6f7a", "ice_wall": "#bfeaff", "crystals": "#d8c8ff"}[kind]
             hh = {"ice_wall": 4.0, "train": 1.2, "houses": 1.0}.get(kind, 1.6)
-            strip_mesh(co, f"divider_{int(f['s0'])}", f["s0"], f["s1"], 0.0, f["div"], hh, named("divider_" + kind, col, 0.6 if kind not in ("ice_wall", "crystals", "ice_pillars") else 0.1))
+            ridge_mesh(co, f"divider_{int(f['s0'])}", f["s0"], f["s1"], f["div"], hh, kind)
             props = DIVIDER_PROPS[kind]
             step = {"houses": 16, "giant_roots": 40, "train": 9, "trees": 7}.get(kind, 6)
             s = f["s0"] + 6
@@ -562,7 +522,7 @@ def build_features(co):
                     pass
                 else:
                     add_prop(co, props[k % len(props)], s, 0.0, yaw=(P / 2 if kind == "train" else co.rng.random() * 6.28) if kind not in ("houses", "train") else (P / 2 if kind == "train" else 0.0),
-                             scale=(0.6 if kind == "giant_roots" else 1.0), h=hh * 0.8)
+                             scale=(0.6 if kind == "giant_roots" else 0.8 + 0.35 * co.rng.random() if props[k % len(props)].startswith("rock") else 1.0), h=hh * (0.42 if props[k % len(props)].startswith("rock") else 0.8))
                 if kind == "crystals":
                     i = co.idx(s)
                     cr = cyl(f"crystal_{int(s)}", 0.9, 4 + (k % 3) * 1.5, material=named("crystal", "#e8c8ff", 0.05, 0.1, "#c08aff", 1.5), verts=6, r2=0.05)
@@ -587,7 +547,7 @@ def build_features(co):
                 ss += 8
             co.data["features"].append(f)
         elif t == "rail":
-            pts = rail_mesh(co, f"rail_{int(f['s'])}_{f['lat']}", f["s"], f["lat"], f["len"], named("rail_metal", "#ff7a3a", 0.3, 0.9))
+            pts = rail_mesh(co, f"rail_{int(f['s'])}_{f['lat']}", f["s"], f["lat"], f["len"], named("rail_metal", "#ff7a3a", 0.35, 0.1))
             co.data["features"].append(dict(f, points=pts))
         elif t == "tunnel":
             i = co.idx((f["s0"] + f["s1"]) / 2)
@@ -595,8 +555,7 @@ def build_features(co):
                 r = 4.0; lat = f["lat"]
             else:
                 r = co.cl["width"][i] / 2 + BERM_W; lat = 0.0
-            m = named("tunnel_" + f["kind"], {"cave": "#7ab0d0", "narrow": "#a8e4ff", "rail_tunnel": "#6a6f7a"}[f["kind"]], 0.8, 0.0, "#4a90c0" if f["kind"] != "rail_tunnel" else None, 0.15)
-            tube(co, f"tunnel_{int(f['s0'])}", f["s0"], f["s1"], lat, r, m)
+            tunnel(co, f"tunnel_{int(f['s0'])}", f["s0"], f["s1"], lat, r, f["kind"])
             co.data["features"].append(f)
         elif t == "zone":
             k = f["kind"]
@@ -644,14 +603,34 @@ def vegetation(co):
                     ok = False
                 # also away from any other part of the course
                 dmin = np.min(np.linalg.norm(cl["pos"][:, [0, 2]] - np.array([x, z]), axis=1) - cl["width"] / 2)
-                if dmin < BERM_W + 2.5:
+                if dmin < BERM_W + 2.5 or any((x - u) ** 2 + (z - v) ** 2 < R * R for u, v, R in co.reserved):
                     ok = False
                 if ok:
                     kind = tr["trees"][rng.randrange(len(tr["trees"]))]
                     if kind == "tree_giant" and rng.random() < 0.6:
                         kind = tr["trees"][1]
-                    out.append(dict(kind=kind, pos=[float(x), terrain_h(co, x, z) - 0.2, float(z)], yaw=rng.random() * 6.283, scale=0.8 + rng.random() * 0.5))
+                    out.append(dict(kind=kind, pos=[float(x), co.ground(x, z) - 0.2, float(z)], yaw=rng.random() * 6.283, scale=0.8 + rng.random() * 0.5))
         s += 9.0 / max(0.3, dens)
+    # groves right by the course: they frame it, give the sense of speed and throw their shadows across the snow
+    pool = [k for k in tr["trees"] if k != "tree_giant"] or tr["trees"]
+    pts = [(o["pos"][0], o["pos"][2]) for o in out]
+    s = 46.0 + rng.random() * 10
+    while s < cl["total"] - 60:
+        for side in (-1, 1):
+            if rng.random() > 0.82 * min(1.0, dens + 0.25):
+                continue
+            species = pool[rng.randrange(len(pool))]; d0 = BERM_W + 4.5 + rng.random() * 5
+            for k in range(rng.randrange(3, 7)):
+                i = co.idx(s + rng.uniform(-9, 9)); d = cl["width"][i] / 2 + d0 + rng.random() * 11
+                p = surface_point(cl, i, side * d, 0); x, z = float(p[0]), float(p[2]); q = np.array([x, z])
+                if any(np.linalg.norm(q - l[[0, 2]]) < 24 for l in lms) or any((x - u) ** 2 + (z - v) ** 2 < 9.5 for u, v in pts) or any((x - u) ** 2 + (z - v) ** 2 < (R + 1.2) ** 2 for u, v, R in co.reserved):
+                    continue
+                ab = (b - a)[[0, 2]]; t = np.clip(((q - a[[0, 2]]) @ ab) / (ab @ ab), 0, 1)
+                if np.linalg.norm(q - (a[[0, 2]] + t * ab)) < 15 or np.min(np.linalg.norm(cl["pos"][:, [0, 2]] - q, axis=1) - cl["width"] / 2) < BERM_W + 3.5:
+                    continue
+                kind = species if rng.random() < 0.75 else pool[rng.randrange(len(pool))]
+                out.append(dict(kind=kind, pos=[x, co.ground(x, z) - 0.2, z], yaw=rng.random() * 6.283, scale=0.75 + rng.random() * 0.55)); pts.append((x, z))
+        s += 24.0 + rng.random() * 14.0
     # bushes/rocks sprinkled near berms
     s = 20.0
     while s < cl["total"]:
@@ -662,6 +641,9 @@ def vegetation(co):
         if dmin > BERM_W + 1.0:
             out.append(dict(kind=rng.choice(["bush_0", "bush_1", "bush_2", "rock_grey", "snowbank_0", "snowbank_2"]), pos=[float(p[0]), terrain_h(co, p[0], p[2]) - 0.1, float(p[2])], yaw=rng.random() * 6.283, scale=0.7 + rng.random() * 0.6))
         s += 23.0
+    # nearest first: phones draw only the first part of the list (track_runtime.gd), and it is the part that counts
+    edge = lambda o: float(np.min(np.linalg.norm(cl["pos"][:, [0, 2]] - np.array([o["pos"][0], o["pos"][2]]), axis=1) - cl["width"] / 2))
+    out.sort(key=lambda o: (o["kind"] != "tree_giant", edge(o)))
     for o in out:   # slope under each plant: contact shadows lie on the snow
         x, _y, z = o["pos"]; e = 2.5
         nx = terrain_h(co, x - e, z) - terrain_h(co, x + e, z); nz = terrain_h(co, x, z - e) - terrain_h(co, x, z + e)
@@ -700,6 +682,115 @@ def course_dressing(co):
             add_prop(co, "lantern_1", s, (cl["width"][co.idx(s)] / 2 + BERM_W + 1.0))
 
 
+def ground_probe(co):
+    """Height of the snow that is really drawn (course ribbon + simplified terrain): things placed by the height grid
+    ended up buried in the banks."""
+    V, T = [], []
+    for o in co.objs:
+        if o.name.startswith(("terrain", "course_surface")) and "colonly" not in o.name:
+            me = o.data; me.calc_loop_triangles(); n = len(V); m = o.matrix_world
+            V += [tuple(m @ v.co) for v in me.vertices]; T += [tuple(n + i for i in t.vertices) for t in me.loop_triangles]
+    tree = BVHTree.FromPolygons(V, T, all_triangles=True)
+
+    def h(x, z):
+        q = tree.ray_cast(Vector((float(x), -float(z), 2000.0)), Vector((0, 0, -1)))
+        return float(q[0].z) if q[0] is not None else terrain_h(co, x, z)
+    co.ground = h
+
+
+def life(co):
+    """Spectators, advertising boards, flags, bunting and animals: positions only, drawn by scripts/race/track_life.gd."""
+    cl, th = co.cl, co.tr["theme"]; rng = random.Random(sum(ord(c) * (i + 3) for i, c in enumerate(co.tid)))
+    total = cl["total"]; fin = total - 72.0; edge = lambda s: cl["width"][co.idx(s)] / 2 + BERM_W; XZ = cl["pos"][:, [0, 2]]
+    lms = [(np.array(f["pos"])[[0, 2]], 17.0 if f["kind"] in LK.SPAN else 13.0) for f in co.data["features"] if f["type"] == "landmark"] + [(np.array([t["pos"][0], t["pos"][2]]), 3.0) for t in co.towers]
+    tun = [(f["s0"] - 6, f["s1"] + 6) for f in co.data["features"] if f["type"] == "tunnel"]
+    big = [(np.array([p["pos"][0], p["pos"][2]]), 4.0 if p["kind"].startswith(("house", "wagon")) else 1.3) for p in co.data["props"] if not p["kind"].startswith(("flag", "fence"))]
+    taken = []; co.reserved = []
+
+    def spot(s, side, out, r=0.6, look=12.0, sink=0.05, check=True):
+        """Place beside the piste at `out` metres beyond the bank, facing the riders who come down."""
+        if not 4 < s < total - 4 or any(a < s < b for a, b in tun):
+            return None
+        p = surface_point(cl, co.idx(s), side * (edge(s) + out), 0); q = np.array([float(p[0]), float(p[2])])
+        if check and (any(np.linalg.norm(q - c) < R + r for c, R in lms + big + taken) or np.min(np.linalg.norm(XZ - q, axis=1) - cl["width"] / 2) < BERM_W + min(out, 0.5) - 0.2):
+            return None
+        d = XZ[co.idx(max(0, s - look))] - q; taken.append((q, r)); co.reserved.append((q[0], q[1], r + 1.6))
+        return [round(q[0], 2), round(co.ground(q[0], q[1]) - sink, 2), round(q[1], 2), round(math.atan2(d[0], d[1]), 3)]
+    L = dict(crowds=[], boards=[], flags=[], bunting=[], critters=[], balloons=[])
+    dens = {"storm": 0.45, "volcano": 0.7, "station": 0.6, "night": 1.25, "sky": 0.8}.get(th, 1.0) * (1.3 if co.tid == "parque_manobras" else 1.0)
+
+    def crowd(s0, s1, side, n, kind="fan"):
+        fans = []; n = max(4, int(round(n * dens))) if kind == "fan" else n
+        for k in range(n * 3):
+            if len(fans) >= n:
+                break
+            row = rng.randrange(3); g = spot(rng.uniform(s0, s1), side, 1.5 + row * 1.15 + rng.random() * 0.5, 0.42, 9.0)
+            if g:
+                fans.append(g + [round((0.92 + rng.random() * 0.22) if rng.random() < 0.72 else 0.62 + rng.random() * 0.12, 2)])
+        if len(fans) >= 3:
+            c = np.mean([f[:3] for f in fans], axis=0); L["crowds"].append(dict(kind=kind, c=[round(float(v), 1) for v in c], s=round((s0 + s1) / 2, 1), fans=fans))
+    for side in (-1, 1):
+        crowd(38, 58, side, 13); crowd(fin - 32, fin + 6, side, 17)
+    ramps = sorted([f for f in co.data["features"] if f["type"] == "ramp"], key=lambda f: -f["h"]); used = []
+    for f in ramps:
+        if len(used) < (4 if co.tid == "parque_manobras" else 2) and all(abs(f["s"] - u) > 60 for u in used) and 90 < f["s"] < fin - 60:
+            used.append(f["s"]); side = 1 if f["lat"] > 0 else -1 if f["lat"] < 0 else rng.choice((-1, 1)); crowd(f["s"] + 6, f["s"] + 28, side, 11)
+    # feather flags: start and finish straights, and the run-up of every jump
+    fl = [(s, 0) for s in np.arange(44, 86, 10)] + [(s, 1) for s in np.arange(fin - 62, fin + 2, 11)] + [(f["s"] - f["l"] / 2 - k * 6, 2) for f in ramps for k in range(2)]
+    for s, c in fl:
+        for side in (-1, 1):
+            g = spot(float(s), side, 0.55, 0.3)
+            if g:
+                L["flags"].append(g + [c])
+    # boards in runs of three or four, alternating sides
+    cells = list(range(5, 16)); rng.shuffle(cells); k = 0; s = 92.0; side = 1
+    while s < fin - 40:
+        for j in range(rng.randrange(3, 5)):
+            g = spot(s + j * 5.1, side, 0.75, 1.9, 22.0, 0.0)
+            if g:
+                L["boards"].append(g + [4 if k % 5 == 0 else cells[k % len(cells)]]); k += 1
+        side = -side; s += 62 + rng.random() * 26
+    for s in [52.0, fin - 26.0] + ([140.0, 235.0, 350.0] if co.tid == "parque_manobras" else [fin * 0.55] if th == "night" else []):
+        i = co.idx(s); p = cl["pos"][i]; f = cl["fwd"][i]
+        if not any(a < s < b for a, b in tun):
+            L["bunting"].append([round(float(p[0]), 2), round(float(p[1]), 2), round(float(p[2]), 2), round(math.atan2(-f[0], -f[2]), 3), round(float((edge(s) + 0.4) / 10), 3)])
+
+    def beasts(kind, at, n, out, sc=1.0):
+        side = rng.choice((-1, 1)); got = []
+        for k in range(n * 8):
+            if len(got) >= n:
+                break
+            g = spot(at + rng.uniform(-9, 9), side, out + rng.random() * 7, 1.1, 10.0) or spot(at + rng.uniform(-9, 9), -side, out + rng.random() * 7, 1.1, 10.0)
+            if g:
+                g = g + [round(sc * (0.85 + 0.3 * rng.random()), 2)]
+                if kind == "deer":   # the way it runs off: along the piste, downhill
+                    s1 = float(cl["s"][int(np.argmin(np.linalg.norm(XZ - np.array([g[0], g[2]]), axis=1)))]); sd = 1 if (np.array([g[0], g[2]]) - XZ[co.idx(s1)]) @ cl["right"][co.idx(s1)][[0, 2]] > 0 else -1; way = []
+                    for q in range(1, 9):
+                        pp = surface_point(cl, co.idx(min(total - 6, s1 + q * 9)), sd * (edge(min(total - 6, s1 + q * 9)) + 5.5 + q * 0.9 + 1.6 * math.sin(q + k)), 0)
+                        way += [round(float(pp[0]), 2), round(co.ground(pp[0], pp[2]) - 0.05, 2), round(float(pp[2]), 2)]
+                    g.append(way)
+                got.append(g)
+        if got:
+            L["critters"].append(dict(kind=kind, s=round(float(at), 1), at=got))
+    if th in ("day", "forest", "sky") and co.tid != "parque_manobras":
+        beasts("deer", fin * 0.36, 3, 5.0); beasts("deer", fin * 0.72, 4, 5.0)
+    if th in ("ice", "storm"):
+        for a in ((0.30, 0.80) if th == "ice" else (0.62,)):
+            for side in rng.sample((-1, 1), 2):
+                n0 = len(L["crowds"]); crowd(fin * a, fin * a + 16, side, 9, "penguin")
+                if len(L["crowds"]) > n0:
+                    break
+    if th in ("station", "volcano"):
+        beasts("crow", fin * 0.30, 6, 2.0); beasts("crow", fin * 0.66, 7, 2.0)
+    if th == "storm":
+        beasts("yeti", fin * 0.40, 1, 5.0, 1.0)
+    if th in ("day", "ice", "sky"):
+        for k in range(3):
+            s = fin * (0.18 + 0.33 * k); i = co.idx(s); side = -1 if k % 2 else 1; p = cl["pos"][i] + cl["right"][i] * side * (75 + 45 * rng.random())
+            L["balloons"].append([round(float(p[0]), 1), round(float(p[1]) + 34 + 16 * rng.random(), 1), round(float(p[2]), 1), k % 2, round(1.5 + rng.random() * 0.8, 2)])
+    co.data["life"] = L
+
+
 def export_data(co):
     cl = co.cl
     total = cl["total"]
@@ -732,7 +823,7 @@ def build(tid):
     reset()
     co = Course(tid)
     cl = co.cl
-    co.tr["rock_col"] = {"rock_grey": "#7a7f8c", "rock_volcanic": "#3a2a28", "rock_blue": "#6a7a9a"}[co.tr["rock"]]
+    co.tr["rock_col"] = {"rock_grey": "#8d8c98", "rock_volcanic": "#6b504e", "rock_blue": "#7288ae"}[co.tr["rock"]]
     # lift: bottom station after the runout, top station behind the start
     end = cl["pos"][-1] + cl["fwd"][-1] * 14
     start = cl["pos"][0] - cl["fwd"][0] * 26
@@ -744,10 +835,18 @@ def build(tid):
     # lift towers along the cable
     L = np.linalg.norm((co.lift_top - co.lift_bottom)[[0, 2]])
     nt = max(2, int(L / 90))
-    co.towers = []
+    co.towers = []; XZc = cl["pos"][:, [0, 2]]
     for k in range(1, nt):
-        t = k / nt
-        c = co.lift_bottom + (co.lift_top - co.lift_bottom) * t
+        c = None
+        for off in [x * sg for x in range(0, 46, 3) for sg in (1, -1)]:      # slide along the cable until the foot is off the piste
+            q = co.lift_bottom + (co.lift_top - co.lift_bottom) * (k / nt + off / L)
+            if np.min(np.linalg.norm(cl["pos"][:, [0, 2]] - q[[0, 2]], axis=1) - cl["width"] / 2) > BERM_W + 1.5:
+                c = q; break
+        if c is None:   # the cable follows the piste here: a portal with one leg on each side
+            c = co.lift_bottom + (co.lift_top - co.lift_bottom) * (k / nt); i = int(np.argmin(np.linalg.norm(XZc - c[[0, 2]], axis=1)))
+            pc = cl["pos"][i]; f = cl["fwd"][i]
+            co.towers.append(dict(pos=[float(v) for v in pc], cable_y=float(c[1]), yaw=math.atan2(-f[0], -f[2]), half=float(cl["width"][i] / 2 + BERM_W + 1.4)))
+            continue
         gy = terrain_h(co, c[0], c[2])
         co.towers.append(dict(pos=[float(c[0]), float(gy), float(c[2])], cable_y=float(c[1])))
     for e, nm in ((end, "bottom"), (start, "top")):
@@ -756,6 +855,8 @@ def build(tid):
         pad.location = g2b((e[0], gy, e[2])); co.objs.append(pad)
     build_features(co)
     course_dressing(co)
+    ground_probe(co)
+    life(co)
     vegetation(co)
     export_data(co)
     legs = [o for o in co.objs if "_leg" in o.name]

@@ -106,12 +106,24 @@ func _billboard_mat(tex_name: String, additive: bool = false) -> StandardMateria
 		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	return m
 
+func _dust_mat() -> ShaderMaterial:
+	## Snow dust matched to the light of the course (plain white puffs glowed at night and hid the riders).
+	var th := String(rider.track.data.get("theme", "day")) if rider.track else "day"
+	var cols: Array = {"night": [Color(0.66, 0.74, 1.0), Color(0.30, 0.36, 0.72)], "volcano": [Color(0.96, 0.86, 0.82), Color(0.58, 0.48, 0.56)],
+		"storm": [Color(0.96, 0.98, 1.0), Color(0.68, 0.76, 0.88)], "sky": [Color(1.0, 0.97, 0.99), Color(0.76, 0.70, 0.95)]}.get(th, [Color(1.0, 1.0, 1.0), Color(0.64, 0.76, 0.97)])
+	var m := ShaderMaterial.new()
+	m.shader = load("res://assets/shaders/dust.gdshader")
+	m.set_shader_parameter("tex", _tex("puff"))
+	m.set_shader_parameter("light_col", cols[0]); m.set_shader_parameter("shade_col", cols[1])
+	return m
+
 func _particles(tex_name: String, amount: int, life: float, size: float, additive: bool = false) -> GPUParticles3D:
 	var p := GPUParticles3D.new()
 	p.amount = maxi(4, int(amount * [0.4, 0.75, 1.0][clampi(Game.quality(), 0, 2)]))
 	p.lifetime = life
 	p.local_coords = false
-	var q := QuadMesh.new(); q.size = Vector2(size, size); q.material = _billboard_mat(tex_name, additive)
+	var q := QuadMesh.new(); q.size = Vector2(size, size)
+	q.material = _dust_mat() if tex_name == "puff" else _billboard_mat(tex_name, additive)
 	p.draw_pass_1 = q
 	var pm := ParticleProcessMaterial.new()
 	pm.gravity = Vector3(0, -6, 0)
@@ -127,10 +139,11 @@ func _particles(tex_name: String, amount: int, life: float, size: float, additiv
 
 func _build_fx() -> void:
 	# pulverised snow: soft puffs (the snowflake sprite read as giant icons behind the board)
-	spray = _particles("puff", 48, 0.55, 0.30)
+	spray = _particles("puff", 56, 0.60, 0.34)
 	var pm := spray.process_material as ParticleProcessMaterial
 	pm.direction = Vector3(0, 1, 1); pm.spread = 35.0; pm.initial_velocity_min = 2.0; pm.initial_velocity_max = 5.0
-	pm.color = snow_tint(0.34)
+	pm.color = Color(1, 1, 1, 0.62); pm.scale_min = 0.5; pm.scale_max = 1.35
+	pm.angle_min = -180.0; pm.angle_max = 180.0
 	spray.position = Vector3(0, 0.1, 0.6)
 	spray.emitting = false
 	boost_fx = _particles("sparkle", 80, 0.5, 0.7, true)
@@ -147,10 +160,11 @@ func _build_fx() -> void:
 	sm.orbit_velocity_min = 0.6; sm.orbit_velocity_max = 0.9
 	sm.color = Color(1.0, 0.9, 0.3)
 	stars.position = Vector3(0, 1.6, 0); stars.one_shot = true; stars.emitting = false; stars.explosiveness = 0.9
-	puff = _particles("puff", 24, 0.6, 0.9)
+	puff = _particles("puff", 26, 0.65, 0.62)
 	var pp := puff.process_material as ParticleProcessMaterial
 	pp.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE; pp.emission_sphere_radius = 0.6
 	pp.direction = Vector3(0, 1, 0); pp.spread = 80; pp.initial_velocity_min = 1.5; pp.initial_velocity_max = 3.5; pp.gravity = Vector3(0, -3, 0)
+	pp.color = Color(1, 1, 1, 0.7); pp.scale_min = 0.5; pp.scale_max = 1.3; pp.angle_min = -180.0; pp.angle_max = 180.0
 	puff.one_shot = true; puff.explosiveness = 1.0; puff.emitting = false
 	puff.position = Vector3(0, 0.5, 0)   # the quads must clear the snow or their lower half is cut in a straight line
 	sparkle = _particles("sparkle", 12, 0.5, 0.3, true)
@@ -177,12 +191,6 @@ func _build_fx() -> void:
 	aura.position = Vector3(0, 0.9, 0)
 	aura.visible = false
 	add_child(aura)
-
-func snow_tint(alpha: float) -> Color:
-	## Snow dust is unshaded: match it to the light of the course (white puffs glowed at night).
-	var th := String(rider.track.data.get("theme", "day")) if rider.track else "day"
-	var c: Color = {"night": Color(0.62, 0.70, 0.95), "volcano": Color(0.86, 0.80, 0.80), "storm": Color(0.88, 0.93, 1.0)}.get(th, Color(0.96, 0.98, 1.0))
-	return Color(c.r, c.g, c.b, alpha)
 
 func play(name_: String, blend: float = 0.24) -> void:
 	if anim == null or name_ == _cur or not anim.has_animation(name_):

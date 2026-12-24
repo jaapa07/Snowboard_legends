@@ -42,7 +42,7 @@ func _ready() -> void:
 	h.scale = Vector3.ONE * 0.3
 	var tw := create_tween().set_parallel()
 	tw.tween_property(h, "scale", Vector3.ONE, 0.22).set_ease(Tween.EASE_OUT)
-	tw.tween_property(h.material_override, "albedo_color:a", 0.0, 0.3)
+	tw.tween_method(func(a: float) -> void: h.set_color(Color(tint.r, tint.g, tint.b, tint.a * a)), 1.0, 0.0, 0.3)
 	finished.connect(queue_free)
 	if not silent:
 		Audio.play_3d("ice_burst", self, -2.0)

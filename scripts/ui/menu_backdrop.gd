@@ -16,12 +16,14 @@ func setup(track_id: StringName, rider_ids: Array) -> void:
 	track.setup(Registry.track(track_id), mini(Game.quality(), 1), true)
 	cam = Camera3D.new()
 	cam.fov = 62.0
-	cam.far = 1200.0
+	cam.far = 2600.0
 	if Game.perf_low() and Game.quality() == 0:
-		cam.far = 600.0
 		get_viewport().scaling_3d_scale = 0.75   # phones / web: the title backdrop is the real course too
 	add_child(cam)
 	cam.current = true
+	var life := TrackLife.new()
+	add_child(life)
+	life.setup(track)
 	var i := 0
 	for rid in rider_ids:
 		var def := Registry.rider(StringName(rid))

@@ -128,20 +128,19 @@ def bush(name, col, s, seed):
 
 
 def rock(name, col, sc, seed, snow=0.5):
-    o = sphere(name, 1.0, (0, 0, 0), scale=sc, material=C(col, 0.9), seg=16, rings=11); apply_transform(o)
-    rng = random.Random(seed)
-    planes = []
-    for _ in range(11):   # carve flat facets
-        d = Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-0.3, 1))).normalized(); planes.append((d, rng.uniform(0.70, 0.9)))
+    """Angular boulder: a sphere cut by planes, chipped edges, snow on the flat tops."""
+    rng = random.Random(seed); planes = [(Vector((0.1, 0.1, 1.0)).normalized(), 0.62)]
+    for k in range(17):
+        a = k * 2.399 + rng.uniform(-0.4, 0.4); z = rng.uniform(-0.45, 0.85); r = math.sqrt(1 - z * z); planes.append((Vector((math.cos(a) * r, math.sin(a) * r, z)), rng.uniform(0.60, 0.86)))
+    o = sphere(name, 1.0, (0, 0, 0), material=C(col, 0.9), seg=22, rings=14); apply_transform(o)
     for v in o.data.vertices:
-        q = Vector((v.co.x / sc[0], v.co.y / sc[1], v.co.z / sc[2]))
-        for d, k in planes:
-            e = q.dot(d) - k
-            if e > 0: q -= d * e
-        q *= 1 + 0.10 * noise.noise(q * 2.7 + Vector((seed, 0, 0)))
-        v.co = Vector((q.x * sc[0], q.y * sc[1], q.z * sc[2] + sc[2] * 0.42))
-    o.data.update(); smooth(o, 28)
-    return bake(o, ao=0.0, recolor=snowy(snow, 0.18, 0.9), gradient=lambda co, n, c: 0.78 + 0.25 * max(0, min(1, co.z / (sc[2] * 1.3))))
+        d = v.co.normalized(); t = min([k / d.dot(n) for n, k in planes if d.dot(n) > 0.05] + [1.0]); q = d * t      # where the ray leaves the cut stone
+        if d.z < 0:      # broad base: the flanks go straight down into the snow
+            g = Vector((d.x, d.y, 0)); g = g.normalized() if g.length > 1e-4 else g; w = min([k / g.dot(n) for n, k in planes if g.dot(n) > 0.05] + [1.0]) * min(1.0, 2.2 * math.hypot(d.x, d.y)); q = Vector((g.x * w, g.y * w, max(q.z, -0.62)))
+        q *= 1 + 0.035 * noise.noise(q * 5.0 + Vector((seed, 0, 0))); v.co = Vector((q.x * sc[0], q.y * sc[1], q.z * sc[2] + sc[2] * 0.42))
+    dec = o.modifiers.new("d", "DECIMATE"); dec.decimate_type = "DISSOLVE"; dec.angle_limit = math.radians(9); apply_all(o); o.data.update(); smooth(o, 16)
+    lo, hi = hexc(col), tuple(min(1.0, q * 1.35 + 0.03) for q in hexc(col)); sn = snowy(snow, 0.12, 0.9)
+    return bake(o, ao=0.0, recolor=lambda co, n, c: sn(co, n, mix(tuple(q * 0.72 for q in lo), hi, 0.45 + 0.5 * n.z + 0.35 * noise.noise(Vector((round(n.x * 3), round(n.y * 3), seed)) * 0.7))), gradient=lambda co, n, c: 0.74 + 0.28 * max(0, min(1, co.z / (sc[2] * 1.1))))
 
 
 def snowbank(name, i):
@@ -232,31 +231,187 @@ def house(n, w, d, h, wall, roof, chimney=True, metal=False, balcony=False, do_b
     return bake(ob, ao=0.6, ao_dist=1.3, rays=12) if do_bake else ob
 
 
-def mountain_ring(name, centers, seed):
-    """All backdrop peaks in one mesh: ridged cones, rock on steep faces, snow above."""
-    V, FS, CO = [], [], []
-    NS, NR = 40, 12
-    for k, (x, y, zb, rb, hgt) in enumerate(centers):
-        o = len(V); sd = Vector((k * 11.3 + seed, k * 3.7, 0))
-        for i in range(NR + 1):
-            t = i / NR
-            for j in range(NS):
-                a = 2 * P * j / NS; d = Vector((math.cos(a), math.sin(a), 0))
-                rid = 1 - min(1, abs(noise.noise(d * 1.9 + sd + Vector((0, 0, t * 0.35)))) * 3.2) * 2
-                rid2 = 1 - min(1, abs(noise.noise(d * 4.4 + sd * 1.7 + Vector((0, 0, t * 1.5)))) * 3.2) * 2
-                r = rb * (1 - t) ** 1.02 * (0.80 + 0.30 * rid + 0.15 * rid2) + rb * 0.012 * (1 - t)
-                lean = Vector((noise.noise(sd + Vector((5, 0, 0))), noise.noise(sd + Vector((0, 5, 0))), 0)) * rb * 0.9 * t
-                z = hgt * t + hgt * 0.10 * (rid + 0.6 * rid2) * (1 - t) * min(1, t * 4)
-                V.append((x + d.x * r + lean.x, y + d.y * r + lean.y, zb + z)); CO.append((t, rid, rid2))
-        for i in range(NR):
-            for j in range(NS):
-                a, b = o + i * NS + j, o + i * NS + (j + 1) % NS; FS.append((a, b, b + NS, a + NS))
-    ob = mesh_from(name, V, FS, material=C("#ffffff")); smooth(ob, 180)
-    rockc, rock2, sh = hexc("#64759a"), hexc("#3f4d6c"), hexc("#c3d3ee")
-    look = {tuple(ob.data.vertices[i].co): CO[i] for i in range(len(V))}   # exact float32 keys
+def leafy(name, h, bark, cols, seed, spread=1.0, snow=0.42, tris=620):
+    """Small winter deciduous tree: forked trunk and one rounded, lumpy crown (light on top, deep colour below)."""
+    rng = random.Random(seed); parts = []; tips = []
+    r0 = h * 0.03; fork = h * 0.36
+    parts.append(tube(name + "_t", [(0, 0, -0.5), (0.05, 0.02, fork * 0.5), (0, 0.06, fork)], [r0 * 1.35, r0, r0 * 0.85], C(bark, 0.85), 7))
+    for k in range(4):
+        a = k * P / 2 + rng.random() * 0.8; d = Vector((math.cos(a) * 0.62, math.sin(a) * 0.62, 1.0)).normalized(); L = h * (0.30 + 0.12 * rng.random())
+        b = Vector((0, 0.06, fork * (0.86 + 0.08 * k))); e = b + d * L
+        parts.append(tube(f"{name}_b{k}", [b, b + d * L * 0.5 + Vector((0, 0, 0.1)), e], [r0 * 0.6, r0 * 0.42, r0 * 0.16], C(bark, 0.85), 5)); tips.append(e)
+    trunk = join(parts, name + "_w"); smooth(trunk, 60); bake(trunk, ao=0.35, ao_dist=0.8, rays=8, recolor=snowy(0.4, 0.3, 2.0))
+    R = h * 0.205 * spread; blobs = [((0, 0, h * 0.80), R * 1.12)]
+    for e in tips:
+        blobs.append(((e.x * 1.25, e.y * 1.25, e.z + R * 0.10), R * rng.uniform(0.82, 1.02)))
+    for k in range(3):
+        a = rng.random() * 6.28; blobs.append(((math.cos(a) * R * 1.1, math.sin(a) * R * 1.1, h * (0.60 + 0.08 * k)), R * rng.uniform(0.58, 0.74)))
+    crown = fuse([sphere(f"{name}_c{i}", r, c, scale=(1.08, 1.08, 0.82), seg=14, rings=9) for i, (c, r) in enumerate(blobs)], name + "_c", C(cols[0], 0.9), h * 0.022, 1, tris,
+                 lambda co, n: h * 0.030 * noise.noise(co * (9.0 / h) + Vector((seed, 0, 0))) + h * 0.014 * noise.noise(co * (24.0 / h)))
+    zs = [v.co.z for v in crown.data.vertices]; z0, z1 = min(zs), max(zs); ca, cb, cc = (hexc(c) for c in cols)
 
     def rec(co, n, c):
-        t, rid, rid2 = look.get(tuple(co), (0.5, 0, 0))
-        snow = (t * 0.40 - 0.10 + (n.z - 0.70) * 3.4 - rid * 0.16 + rid2 * 0.06) * 3.2
-        return mix(mix(rock2, rockc, 0.5 + rid * 0.35 + rid2 * 0.3), mix(sh, SNOW, n.z * 1.6), snow)
-    return bake(ob, ao=0.0, recolor=rec, prefix="vcm")
+        t = (co.z - z0) / (z1 - z0) + 0.22 * noise.noise(co * 1.3)
+        base = mix(ca, cb, t * 2) if t < 0.5 else mix(cb, cc, t * 2 - 1)
+        return mix(base, SNOW, (n.z - 0.62 + 0.45 * noise.noise(co * 1.9 + Vector((3, seed, 0)))) * 2.6 * (snow / 0.42))
+    smooth(crown, 70); bake(crown, ao=0.5, ao_dist=h * 0.12, rays=12, recolor=rec)
+    return join([trunk, crown], name)
+
+
+STYLES = {   # rock lit / rock shade / snow lit / snow shade / forest (None = bare) / how much snow
+    "day": ("#8c8a92", "#46557c", "#fffaf0", "#94b0e4", "#33604f", 0.0), "ice": ("#8fa2bc", "#44608e", "#f8fcff", "#8fb4ea", "#3c6670", 0.05),
+    "volcano": ("#8a6258", "#3c2c38", "#f6dfd2", "#9a7f94", None, -0.22), "night": ("#4a5a90", "#141c42", "#8fa6e6", "#2f4186", "#121f3e", 0.0),
+    "forest": ("#83897f", "#3f5a64", "#fbfaee", "#93b4cc", "#2c5a44", -0.06), "station": ("#838a94", "#465470", "#f2f4f6", "#96a8c4", "#46605c", 0.0),
+    "storm": ("#8b9bb2", "#50658a", "#f2f7fb", "#a0b6d2", None, 0.12), "sky": ("#a58cba", "#5a4a90", "#fff0f0", "#b0a0e8", None, 0.05)}
+
+
+def mountain_range(name, ctr, rad, base_y, seed, sun, haze, theme):
+    """Continuous backdrop range around the whole course, painted like a stage set: rock, snow, tree line, sunlight and
+    distance haze are all in the vertex colours. The game draws it unlit and without fog, so every renderer shows it alike.
+    ctr/base_y in game axes; the foot reaches far below the course so no gap shows beyond the terrain."""
+    NS, NR, depth = 260, 17, 640.0
+    rl, rs, sl, ss, wood, more = STYLES[theme]
+    rl, rs, sl, ss = hexc(rl), hexc(rs), hexc(sl), hexc(ss); wood = hexc(wood) if wood else None
+    pit, yaw = math.radians(max(-34.0, sun[0])), math.radians(sun[1])
+    L = Vector((math.cos(pit) * math.sin(yaw), math.cos(pit) * math.cos(yaw) * -1.0, -math.sin(pit))).normalized()   # towards the sun, Blender axes
+    off = Vector((seed * 7.3, seed * 3.1, 0))
+
+    def hgt(x, y, t):
+        q = Vector((x, y, 0)) / 520.0 + off
+        warp = Vector((noise.noise(q * 1.3 + Vector((5, 1, 0))), noise.noise(q * 1.3 + Vector((1, 7, 0))), 0)) * 0.35
+        r = noise.ridged_multi_fractal(q + warp, 0.95, 2.1, 5, 0.95, 1.9)      # sharp crests, eroded flanks
+        big = 0.72 + 0.55 * noise.noise(q * 0.55 + Vector((9, 9, 0)))            # tall massifs and lower passes
+        e = min(1.0, max(0.0, t / 0.62)); e = e * e * (3 - 2 * e)
+        return e * (60.0 + 185.0 * max(0.0, r) * big)
+    V, H = [], []
+    for i in range(NR + 1):
+        t = i / NR; r = rad + depth * t
+        for j in range(NS):
+            a = 2 * P * j / NS; x = ctr[0] + math.cos(a) * r; y = -(ctr[1] + math.sin(a) * r)
+            h = hgt(x, y, t); H.append(h); V.append((x, y, base_y + h - (420.0 if i == 0 else 0.0)))
+    F_ = [(i * NS + j, i * NS + (j + 1) % NS, (i + 1) * NS + (j + 1) % NS, (i + 1) * NS + j) for i in range(NR) for j in range(NS)]
+    hz = hexc(haze); top = sorted(H)[int(len(H) * 0.985)]
+    cols = []
+    for k, (x, y, z) in enumerate(V):
+        t = (k // NS) / NR; h = H[k]; e = 9.0
+        n = Vector((hgt(x - e, y, t) - hgt(x + e, y, t), hgt(x, y - e, t) - hgt(x, y + e, t), 2 * e)).normalized()
+        lit = max(0.0, min(1.0, n.dot(L) * 1.35 + 0.08)); rough = noise.noise(Vector((x, y, 0)) * 0.011 + off) * 0.5 + noise.noise(Vector((x, y, 0)) * 0.03) * 0.3
+        hr = h / top
+        snow = max(0.0, min(1.0, (n.z - 0.70 + 0.42 * hr + more + rough * 0.34) * 4.0))
+        c = mix(mix(rs, rl, lit), mix(ss, sl, lit), snow)
+        if wood:
+            w = max(0.0, min(1.0, (0.40 - hr + rough * 0.42) * 5.0)); c = mix(c, mix(tuple(q * 0.62 for q in wood), wood, lit), w * 0.88)
+        fog = 0.20 + 0.34 * t + 0.62 * max(0.0, 1.0 - hr * 2.4) ** 1.3
+        cols.append(mix(c, hz, 1.0 if k < NS else min(1.0, fog)))
+    ob = mesh_from(name, V, F_, material=mat("backdrop", (1, 1, 1, 1), 1.0)); smooth(ob, 180)
+    ca = ob.data.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
+    for i, c in enumerate(cols):
+        ca.data[i].color = (*(max(0.0, q) ** (1 / 2.2) for q in c[:3]), 1.0)   # sRGB-encoded like every other model
+    return ob
+
+
+def _paint(name, V, F_, cols, sm=50):
+    """Mesh whose light is already in its colours (material 'painted': unlit in the game)."""
+    ob = mesh_from(name, V, F_, material=mat("painted", (1, 1, 1, 1), 1.0)); smooth(ob, sm)
+    ca = ob.data.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
+    for i, c in enumerate(cols):
+        ca.data[i].color = (*(max(0.0, min(1.0, q)) ** (1 / 2.2) for q in c[:3]), 1.0)
+    return ob
+
+
+def _sun(sun):
+    p, y = math.radians(max(-34.0, sun[0])), math.radians(sun[1])
+    return Vector((math.cos(p) * math.sin(y), -math.cos(p) * math.cos(y), -math.sin(p))).normalized()
+
+
+def _lava(V, F_, cols, path, normals, w0, w1, tail=0.0):
+    """Stream of lava along `path`: white-hot core, orange rims, slightly raised. `tail` = share of the end that narrows and cools."""
+    a0, b0, c0, cold = hexc("#ffe98a"), hexc("#ff8a1e"), hexc("#d8300c"), hexc("#6a2420")
+    for k, (p, n) in enumerate(zip(path, normals)):
+        e = 0.0 if tail <= 0 else max(0.0, (k / (len(path) - 1) - 1.0 + tail) / tail); a, b, c = mix(a0, b0, e), mix(b0, c0, e), mix(c0, cold, e)
+        d = (path[min(k + 1, len(path) - 1)] - path[max(k - 1, 0)]).normalized(); s = d.cross(n).normalized(); w = w0 + (w1 - w0) * k / (len(path) - 1); w *= (1 + 0.22 * noise.noise(p * 0.21)) * (1.0 - 0.92 * e * e)
+        for x, col, up in ((-1, c, 0.15), (-0.5, b, 0.5), (0, a, 0.65), (0.5, b, 0.5), (1, c, 0.15)):
+            V.append(tuple(p + s * (x * w) + n * (up * (1.0 - 0.8 * e)))); cols.append(mix(col, b, 0.25 + 0.25 * noise.noise(p * 0.5)))
+        if k:
+            i = len(V) - 10
+            for j in range(4): F_.append((i + j, i + j + 1, i + j + 6, i + j + 5))
+
+
+def volcano(name, center, base_z, sun, ground, seed=3, H=112.0, R=96.0, r0=15.0, face=0.0):
+    """Cone with gullies, warm rock, ash-stained snow on the lower slopes, a glowing crater and lava streams.
+    center in Blender axes; `face` = angle that looks at the course (the streams come down there);
+    `ground(x, y)` = height of the terrain, which the foot of the cone melts into."""
+    L = _sun(sun); NA, NR_ = 104, 22; V, F_, cols = [], [], []; off = Vector((seed * 5.1, seed * 2.3, 0))
+    rock_l, rock_s, snow_l, snow_s, hot = hexc("#a87468"), hexc("#3b2731"), hexc("#d9bcb4"), hexc("#8d7488"), hexc("#ff6a1c")
+
+    def hgt(a, r):
+        t = max(0.0, (R - r) / (R - r0)); q = Vector((math.cos(a) * 2.2, math.sin(a) * 2.2, r * 0.012)) + off
+        gully = noise.ridged_multi_fractal(q, 1.0, 2.0, 3, 1.0, 1.8)
+        z = H * (0.30 * t + 0.70 * t ** 1.9) - 7.5 * gully * math.sin(min(1.0, t * 1.15) * P) + 2.2 * noise.noise(Vector((math.cos(a) * r, math.sin(a) * r, 0)) * 0.11)
+        return z + (4.0 * noise.noise(Vector((math.cos(a) * 1.7, math.sin(a) * 1.7, 9.0))) if t > 0.9 else 0.0)
+
+    def pt(a, r):
+        x, y = center[0] + math.cos(a) * r, center[1] + math.sin(a) * r; t = max(0.0, min(1.0, (R + 6.0 - r) / 34.0)); t = t * t * (3 - 2 * t)
+        g = ground(x, y) - 1.5 - 3.0 * (1 - t); return Vector((x, y, g + (max(base_z + hgt(a, r), g) - g) * t))
+    nm = lambda a, r: ((pt(a + 0.03, r) - pt(a - 0.03, r)).cross(pt(a, r - 1.5) - pt(a, r + 1.5))).normalized() * 1.0
+    up = lambda n: n if n.z > 0 else -n
+    streams = [(face + d, w) for d, w in ((-0.62, 2.3), (-0.05, 3.4), (0.42, 2.0), (1.15, 2.4), (-1.5, 2.2))]
+    for i in range(NR_ + 1):
+        r = R + 14 - (R + 14 - r0) * (i / NR_) ** 0.92
+        for j in range(NA):
+            a = 2 * P * j / NA; p = pt(a, r); n = up(nm(a, max(r, r0 + 0.5))); V.append((p.x, p.y, p.z - (16.0 if i == 0 else 0.0)))
+            t = (p.z - base_z) / H; lit = max(0.0, min(1.0, n.dot(L) * 1.25 + 0.12)); rough = noise.noise(p * 0.09) * 0.5 + noise.noise(p * 0.31) * 0.3
+            sn = max(0.0, min(1.0, (n.z - 0.70 + (0.42 - t) * 0.9 + rough * 0.6) * 3.2)); c = mix(mix(rock_s, rock_l, lit), mix(snow_s, snow_l, lit), sn)
+            g = 0.0
+            for sa, w in streams:
+                da = (a - sa + P) % (2 * P) - P; wob = 0.10 * math.sin(r * 0.085 + sa * 5); g = max(g, math.exp(-(((da - wob) * r) / (w * 3.4)) ** 2) * min(1.0, 0.35 + t))
+            g = max(g, max(0.0, (t - 0.86) / 0.14) * 0.85); cols.append(mix(c, hot, g * 0.62))
+    for i in range(NR_):
+        for j in range(NA):
+            b = i * NA; F_.append((b + j, b + (j + 1) % NA, b + NA + (j + 1) % NA, b + NA + j))
+    last = NR_ * NA; b = len(V)                                     # crater: glowing funnel
+    for j in range(NA):
+        a = 2 * P * j / NA; V.append((center[0] + math.cos(a) * r0 * 0.55, center[1] + math.sin(a) * r0 * 0.55, base_z + H * 0.93)); cols.append(hexc("#ffb23a"))
+    V.append((center[0], center[1], base_z + H * 0.915)); cols.append(hexc("#fff0a0"))
+    for j in range(NA):
+        F_.append((last + j, last + (j + 1) % NA, b + (j + 1) % NA, b + j)); F_.append((b + j, b + (j + 1) % NA, b + NA))
+    for sa, w in streams:
+        rs = [r0 - 1.0 + (R * (0.80 if w > 2.2 else 0.55) - r0) * k / 26 for k in range(27)]; an = [sa + 0.10 * math.sin(r * 0.085 + sa * 5) for r in rs]
+        _lava(V, F_, cols, [pt(a, max(r, r0 + 0.2)) for a, r in zip(an, rs)], [up(nm(a, max(r, r0 + 1.0))) for a, r in zip(an, rs)], w * 0.55, w, tail=0.30)
+    return _paint(name, V, F_, cols, 62)
+
+
+def lava_cliff(name, origin, yaw, sun, ground, seed=5):
+    """Curved rock face with three lava falls into a glowing pool (local +y goes away from the course)."""
+    L = _sun(sun); V, F_, cols = [], [], []; ca, sa_ = math.cos(yaw), math.sin(yaw)
+    W_ = lambda x, y, z: Vector((origin[0] + x * ca - y * sa_, origin[1] + x * sa_ + y * ca, origin[2] + z))
+    NX, NZ = 30, 14; rl, rs, sl = hexc("#8a6260"), hexc("#33232c"), hexc("#f2d8cc")
+
+    def f(u, v):
+        x = (u - 0.5) * 34; prof = min(1.0, v / 0.86); top = max(0.0, (v - 0.86) / 0.14)
+        q = Vector((x * 0.13, v * 3.0, seed)); d = noise.ridged_multi_fractal(q, 1.0, 2.0, 4, 1.0, 1.8) * 2.6
+        return W_(x * (1.0 - 0.10 * prof), 5.0 - 0.018 * x * x + prof * 3.2 - d + top * 11.0, 27.0 * prof * (1.0 - 0.42 * (abs(x) / 17.0) ** 2.2) - 1.5 + 1.2 * noise.noise(q * 2) + top * 1.5)
+    falls = (-8.2, 0.3, 7.6)
+    for i in range(NZ + 1):
+        for j in range(NX + 1):
+            u, v = j / NX, i / NZ; p = f(u, v); n = (f(min(1, u + 0.02), v) - f(max(0, u - 0.02), v)).cross(f(u, min(1, v + 0.03)) - f(u, max(0, v - 0.03))).normalized(); V.append(tuple(p))
+            lit = max(0.0, min(1.0, n.dot(L) * 1.1 + 0.18)); c = mix(rs, rl, lit); c = mix(c, sl, max(0.0, min(1.0, (n.z - 0.45) * 3.0)))
+            x = (u - 0.5) * 34; g = max(math.exp(-((x - q) / 2.7) ** 2) for q in falls) * 0.75 + max(0.0, 0.45 - v) * 0.8; cols.append(mix(c, hexc("#ff6a1c"), min(0.8, g)))
+    for i in range(NZ):
+        for j in range(NX):
+            a = i * (NX + 1) + j; F_.append((a, a + 1, a + NX + 2, a + NX + 1))
+    for q in falls:
+        path = []; nn = []
+        for k in range(17):
+            v = 0.93 - 0.90 * k / 16; u = q / 34 + 0.5; p = f(u, v); path.append(p); m = (f(u + 0.02, v) - f(u - 0.02, v)).cross(f(u, min(1, v + 0.03)) - f(u, max(0, v - 0.03))).normalized(); nn.append((m + Vector((0, 0, 0.1))).normalized())
+        _lava(V, F_, cols, path, nn, 1.1, 1.9)
+    # pool: a fan of lava that hugs the slope in front of the falls and breaks into tongues downhill
+    def G(x, y, h):
+        q = W_(x, y, 0.0); return (q.x, q.y, ground(q.x, q.y) + h)
+    b = len(V); V.append(G(0, -2.0, 0.5)); cols.append(hexc("#ffe07a")); K = 44
+    for k in range(K):
+        a = 2 * P * k / K; dn = max(0.0, -math.sin(a)); r = 1 + 0.16 * noise.noise(Vector((math.cos(a) * 2.6, math.sin(a) * 2.6, 1))) + dn * (0.55 + 0.75 * noise.noise(Vector((math.cos(a) * 5.0, 3.0, 2))))
+        for s, h, c in ((0.55, 0.5, "#ffa62e"), (0.86, 0.42, "#ee4e10"), (1.0, 0.22, "#8c2414"), (1.10, -0.4, "#4a2a2c")): V.append(G(math.cos(a) * 12.0 * s * r, -2.0 + math.sin(a) * 6.5 * s * r, h)); cols.append(hexc(c))
+    for k in range(K):
+        m = b + 1 + k * 4; n = b + 1 + (k + 1) % K * 4; F_ += [(b, m, n)] + [(m + i, m + i + 1, n + i + 1, n + i) for i in range(3)]
+    return _paint(name, V, F_, cols, 45)

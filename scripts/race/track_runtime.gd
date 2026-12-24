@@ -188,8 +188,8 @@ func _tex(name: String) -> Texture2D:
 ## normal + roughness. The stylised palette stays: each surface is tinted by its authored colour.
 const SNOW_TINT := {"snow_day": Color(0.93, 0.96, 1.0), "snow_soft": Color(0.95, 0.97, 1.0), "snow_night": Color(0.66, 0.73, 0.98),
 	"snow_ash": Color(0.86, 0.82, 0.82), "snow_storm": Color(0.88, 0.92, 0.97), "snow_sky": Color(0.97, 0.94, 1.0)}
-const PHOTO := {"mountain": "rock_cliff", "divider_rocks": "rock_cliff", "divider_lava_rocks": "rock_dark",
-	"rail_metal": "metal_plate", "metal_dark": "metal_plate", "ramp_metal": "metal_plate", "platform_metal": "metal_plate",
+const PHOTO := {"divider_rocks": "rock_cliff", "divider_lava_rocks": "rock_dark",
+	"metal_dark": "metal_plate", "ramp_metal": "metal_plate", "platform_metal": "metal_plate",
 	"platform_walkway": "wood_planks", "platform_roof": "wood_planks"}
 
 func _cc0(name: String) -> Texture2D:
@@ -201,55 +201,104 @@ func _photo(m: StandardMaterial3D, set_name: String, normal_scale: float = 1.0) 
 	m.roughness_texture = _cc0(set_name + "_rough"); m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
 	m.roughness = 1.0
 
-func material(key: String, original: Material = null) -> StandardMaterial3D:
+const SHADE_MARGIN := 60.0   ## same values as tools/blender/bake_shade.py
+const SHADE_TEXEL := 0.7
+var _shade: Texture2D
+var _shade_rect := Vector4.ZERO
+
+func _load_shade() -> void:
+	## Baked light of this course (long shadows + contact shading), laid over the world from above.
+	var path := "res://assets/textures/shade/%s.png" % String(data.id)
+	if _shade or not ResourceLoader.exists(path):
+		return
+	_shade = load(path)
+	var lo := Vector2(INF, INF)
+	for p in pos:
+		lo = lo.min(Vector2(p.x, p.z))
+	lo -= Vector2.ONE * SHADE_MARGIN
+	_shade_rect = Vector4(lo.x, lo.y, 1.0 / (_shade.get_width() * SHADE_TEXEL), 1.0 / (_shade.get_height() * SHADE_TEXEL))
+
+func _shader(name: String) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://assets/shaders/%s.gdshader" % name)
+	if _shade:
+		m.set_shader_parameter("shade_map", _shade)
+		m.set_shader_parameter("shade_rect", _shade_rect)
+	return m
+
+func _snow(albedo: Texture2D, normal: Texture2D, tint: Color, uv: float, planar: float, depth: float) -> ShaderMaterial:
+	var m := _shader("snow")
+	m.set_shader_parameter("albedo_tex", albedo)
+	m.set_shader_parameter("tint", Vector3(tint.r, tint.g, tint.b))
+	m.set_shader_parameter("uv_scale", uv)
+	m.set_shader_parameter("planar", planar)
+	if depth > 0.0:
+		m.set_shader_parameter("normal_tex", normal)
+	m.set_shader_parameter("normal_depth", depth)
+	m.set_shader_parameter("sun_gain", 1.42 if is_compat() else 1.15)
+	m.set_shader_parameter("real_range", (110.0 if quality >= 2 else 80.0) if quality >= 1 else 0.0)
+	return m
+
+func material(key: String, original: Material = null) -> Material:
 	if _mats.has(key):
 		return _mats[key]
-	var m := StandardMaterial3D.new()
-	var snow := String(data.snow)
-	var tint: Color = SNOW_TINT.get(snow, Color(0.93, 0.96, 1.0))
+	_load_shade()
+	var light := quality == 0 and Game.perf_low()
+	var tint: Color = SNOW_TINT.get(String(data.snow), Color(0.93, 0.96, 1.0))
+	var out: Material
 	match key:
 		"track_groomed":
-			m.albedo_texture = _tex("snow_piste_albedo")
-			m.normal_enabled = true; m.normal_texture = _tex("snow_piste_normal"); m.normal_scale = 0.8
-			m.roughness = 0.78; m.uv1_scale = Vector3(1.5, 1.5, 1.5)
-			m.albedo_color = tint * 0.97   # highlight headroom so slope shading stays visible
+			out = _snow(_tex("snow_piste_albedo"), _tex("snow_piste_normal"), tint * 0.99, 1.5, 0.0, 0.8)
+			(out as ShaderMaterial).set_shader_parameter("glitter", 0.0 if light else 1.6)
 		"track_berm":
-			_photo(m, "snow_powder", 1.0); m.uv1_scale = Vector3(1.2, 1.2, 1.2); m.albedo_color = tint * 0.95
-		"track_ice":
-			_photo(m, "ice", 0.6); m.albedo_color = Color(0.78, 0.95, 1.25)
-			m.roughness = 0.25; m.metallic = 0.15; m.metallic_specular = 0.8
+			out = _snow(_cc0("snow_powder_albedo"), _cc0("snow_powder_normal"), tint * 0.97, 1.2, 0.0, 0.0 if light else 1.0)
 		"track_slush":
-			_photo(m, "snow_powder", 1.4); m.albedo_color = Color(0.68, 0.76, 0.86)
+			out = _snow(_cc0("snow_powder_albedo"), _cc0("snow_powder_normal"), Color(0.66, 0.74, 0.84), 1.0, 0.0, 1.4)
+		"track_ice":
+			out = _shader("ice")
+			(out as ShaderMaterial).set_shader_parameter("ice_tex", _cc0("ice_albedo"))
+			(out as ShaderMaterial).set_shader_parameter("sun_gain", 1.25 if is_compat() else 1.1)
+			if String(data.get("theme", "day")) == "night":
+				(out as ShaderMaterial).set_shader_parameter("sky", Color(0.42, 0.52, 0.86))
 		"track_boost":
-			m.albedo_color = Color(1.0, 0.82, 0.2); m.emission_enabled = true; m.emission = Color(1.0, 0.7, 0.1); m.emission_energy_multiplier = 0.8
-		"terrain_snow", "mountain_cap", "ramp_snow":
-			_photo(m, "snow_powder", 1.0)
-			m.uv1_triplanar = true; m.uv1_scale = Vector3(0.12, 0.12, 0.12) if key != "ramp_snow" else Vector3(0.5, 0.5, 0.5)
-			m.vertex_color_use_as_albedo = key == "terrain_snow"
-			m.vertex_color_is_srgb = true
-			m.albedo_color = tint * (0.92 if key == "terrain_snow" else 1.0)
+			out = _shader("boost")
+		"terrain_snow":
+			out = _snow(_cc0("snow_powder_albedo"), _cc0("snow_powder_normal"), tint * 0.96, 1.0, 0.12, 0.0 if light else 0.9)
+			(out as ShaderMaterial).set_shader_parameter("painted", true)
+			(out as ShaderMaterial).set_shader_parameter("rock_tex", _tex("rock_face"))
+		"ramp_snow":
+			out = _snow(_tex("snow_piste_albedo"), _tex("snow_piste_normal"), tint, 1.0, 0.25, 0.0 if light else 0.6)
+		"painted":   # tunnel insides: lamps, daylight at the mouths and rock shading are in the vertex colours
+			var q := StandardMaterial3D.new()
+			q.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			q.vertex_color_use_as_albedo = true; q.vertex_color_is_srgb = true
+			q.cull_mode = BaseMaterial3D.CULL_DISABLED
+			out = q
+		"backdrop":   # painted mountains: their light and haze are already in the colours
+			var b := StandardMaterial3D.new()
+			b.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			b.vertex_color_use_as_albedo = true; b.vertex_color_is_srgb = true
+			b.disable_fog = true
+			out = b
 		_:
 			if not PHOTO.has(key) or not (original is StandardMaterial3D):
 				return null
 			var o := original as StandardMaterial3D
-			m = o.duplicate() as StandardMaterial3D
-			var set_name := String(PHOTO[key])
-			if key == "mountain" and String(data.theme) == "volcano":
-				set_name = "rock_dark"
-			_photo(m, set_name, 1.2)
+			var m := o.duplicate() as StandardMaterial3D
+			_photo(m, String(PHOTO[key]), 1.2)
 			m.uv1_triplanar = true
-			m.uv1_scale = Vector3.ONE * (0.03 if key == "mountain" else 0.35)
+			m.uv1_scale = Vector3.ONE * 0.35
 			m.albedo_color = Color(o.albedo_color.r * 1.35, o.albedo_color.g * 1.35, o.albedo_color.b * 1.35, o.albedo_color.a)
 			if o.metallic > 0.3:
 				m.metallic = o.metallic
-	if quality == 0 and Game.perf_low():
-		m.roughness_texture = null; m.roughness = 0.85
-		if m.uv1_triplanar:   # three samples per map: keep only the colour
-			m.normal_enabled = false; m.normal_texture = null
-	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	m.resource_name = key
-	_mats[key] = m
-	return m
+			if light:
+				m.roughness_texture = null; m.roughness = 0.85
+				m.normal_enabled = false; m.normal_texture = null   # three samples per map: keep only the colour
+			m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+			out = m
+	out.resource_name = key
+	_mats[key] = out
+	return out
 
 func _apply_materials(root: Node) -> void:
 	for mi in root.find_children("*", "MeshInstance3D", true, false):
@@ -263,12 +312,12 @@ func _apply_materials(root: Node) -> void:
 			var rep := material(sm.resource_name, sm)
 			if rep:
 				m.set_surface_override_material(si, rep)
-			elif sm is BaseMaterial3D and sm.resource_name.begins_with("tunnel"):
-				(sm as BaseMaterial3D).cull_mode = BaseMaterial3D.CULL_DISABLED
 		if quality == 0:
 			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if m.name.begins_with("terrain") or m.name.begins_with("course_surface") or m.name.begins_with("mtn"):
 			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if m.name.begins_with("terrain") and quality == 0 and Game.perf_low():
+			m.visibility_range_end = 760.0   # the camera reaches further only for the mountains
 
 func _build_environment() -> void:
 	env = WorldEnvironment.new()
@@ -513,10 +562,9 @@ func _build_props() -> void:
 			if not groups.has(k):
 				groups[k] = []
 			groups[k].append(pr)
-	var veg_scale: float = [0.55, 0.8, 1.0][clampi(quality, 0, 2)]
+	# the list starts with the trees nearest to the course; the first 60 % also cast the baked shadows (bake_shade.py)
+	var veg_scale: float = [0.6, 0.85, 1.0][clampi(quality, 0, 2)]
 	var light: bool = Game.perf_low() and quality == 0
-	if light:
-		veg_scale = 0.4
 	if light:
 		_build_props_merged(groups, veg_scale)
 		groups = {}
@@ -541,7 +589,7 @@ func _build_props() -> void:
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if (quality >= 1 and is_tree) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mmi.visibility_range_end = 420.0 if quality >= 1 else (170.0 if light else 260.0)
 		add_child(mmi)
-	if quality == 0:
+	if quality == 0 and _shade == null:
 		_build_contact_shadows(veg_scale)
 	_build_poles()
 	if (String(data.theme) == "night" or String(data.theme) == "station") and not light:
@@ -658,6 +706,10 @@ func _build_lift() -> void:
 		st.rotation.y = atan2(dir.x, dir.z)
 	var ti := 0
 	for tw in data.lift.towers:
+		if tw.has("half"):   # the cable runs along the piste here: a portal over it instead of a pole in the middle
+			_portal(tw, _tower_cable_y[ti] if ti < _tower_cable_y.size() else float(tw.cable_y))
+			ti += 1
+			continue
 		var t := Registry.prop_mesh(PROPS_GLB, "lift_tower")
 		add_child(t)
 		var base := _v(tw.pos)
@@ -676,6 +728,20 @@ func _build_lift() -> void:
 		var c := Registry.prop_mesh(PROPS_GLB, "lift_cabin_%d" % (i % 4))
 		add_child(c)
 		cabins.append(c)
+
+func _portal(tw: Dictionary, cable_y: float) -> void:
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var w := float(tw.half); var h := cable_y - float(tw.pos[1]); var bx := BoxMesh.new(); bx.size = Vector3.ONE
+	var bars := [[Vector3(-w, h * 0.5 - 2.0, 0), Vector3(0.7, h + 4.0, 0.7), 0.0], [Vector3(w, h * 0.5 - 2.0, 0), Vector3(0.7, h + 4.0, 0.7), 0.0],
+		[Vector3(0, h, 0), Vector3(w * 2.0 + 1.6, 0.6, 0.6), 0.0], [Vector3(0, h - 1.5, 0), Vector3(w * 2.0, 0.3, 0.3), 0.0],
+		[Vector3(-w + 1.5, h - 1.8, 0), Vector3(0.28, 4.6, 0.28), -0.72], [Vector3(w - 1.5, h - 1.8, 0), Vector3(0.28, 4.6, 0.28), 0.72]]
+	for b in bars:
+		st.append_from(bx, 0, Transform3D(Basis(Vector3.BACK, float(b[2])) * Basis.from_scale(b[1]), b[0]))
+	var m := StandardMaterial3D.new(); m.albedo_color = Color("#e8a33a"); m.roughness = 0.7
+	st.set_material(m)
+	var mi := MeshInstance3D.new(); mi.name = "LiftPortal"; mi.mesh = st.commit()
+	mi.position = _v(tw.pos); mi.rotation.y = float(tw.yaw)
+	add_child(mi)
 
 func _cable(off: Vector3) -> void:
 	## One tube mesh for the whole rope (one mesh per 12 m span used to cost over 100 GPU calls per frame).
@@ -786,12 +852,7 @@ func cable_point(t: float, up_side: bool) -> Vector3:
 	return _cable_pts[k - 1].lerp(_cable_pts[k], clampf((u - _cable_len[k - 1]) / seg, 0.0, 1.0)) + off
 
 func _build_gates() -> void:
-	for s in [30.0, finish_s]:
-		var g := Registry.prop_mesh(PROPS_GLB, "gate_arch")
-		add_child(g)
-		g.global_position = point_at(s, 0.0, 0.0)
-		g.global_basis = Basis(Vector3.UP, atan2(-fwd[idx_at(s)].x, -fwd[idx_at(s)].z))
-		g.scale = Vector3(half_width(s) / 9.0 + 0.1, 1, 1)
+	# (the start and finish arches belong to TrackLife)
 	var ls := Registry.prop_mesh(PROPS_GLB, "sign_lift")
 	add_child(ls)
 	ls.global_position = point_at(lift_s - 30.0, half_width(lift_s - 30.0) + 3.0, 0.0)

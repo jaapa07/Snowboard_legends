@@ -8,7 +8,7 @@ TRACKS = {}
 
 TRACKS["vale_pinheiros"] = dict(
     name="Vale dos Pinheiros", name_en="Pine Valley", theme="day", snow="snow_day", rock="rock_grey",
-    sky=("#5aa8ff", "#d8ecff"), fog="#dceaff", sun=(-50, 35), trees=["tree_pine_a", "tree_pine_b", "tree_birch"], tree_density=1.0,
+    sky=("#5aa8ff", "#d8ecff"), fog="#dceaff", sun=(-34, 40), trees=["tree_pine_a", "tree_pine_b", "tree_birch", "tree_pine_a"], tree_density=1.0,
     segments=[(40, 0, 5, 22, 0), (110, 0, 9, 18, 0), (70, 40, 11, 16, 8), (70, -55, 11, 16, 8), (60, 15, 12, 20, 0),
               (90, 30, 12, 22, 6), (100, 75, 13, 16, 16), (60, 0, 11, 18, 0), (170, -25, 10, 18, 4), (80, 0, 4, 24, 0)],
     features=[
@@ -30,7 +30,7 @@ TRACKS["vale_pinheiros"] = dict(
 
 TRACKS["lago_cristal"] = dict(
     name="Lago Cristal", name_en="Crystal Lake", theme="ice", snow="snow_soft", rock="rock_blue",
-    sky=("#7ac8ff", "#eaf6ff"), fog="#e0f2ff", sun=(-40, 120), trees=["tree_pine_a", "tree_dead"], tree_density=0.7,
+    sky=("#7ac8ff", "#eaf6ff"), fog="#e0f2ff", sun=(-30, 118), trees=["tree_pine_a", "tree_frost", "tree_dead", "tree_frost"], tree_density=0.7,
     segments=[(40, 0, 5, 20, 0), (90, -20, 10, 18, 4), (110, 60, 9, 16, 12), (80, 0, 6, 20, 0), (120, -70, 8, 15, 14),
               (90, 20, 11, 16, 4), (110, 50, 12, 14, 10), (100, -30, 10, 18, 6), (180, 10, 9, 18, 0), (80, 0, 4, 24, 0)],
     features=[
@@ -43,7 +43,7 @@ TRACKS["lago_cristal"] = dict(
         dict(type="items", s=280), dict(type="items", s=760),
         dict(type="coins", s=100, lat=0, n=6), dict(type="coins", s=700, lat=-4, n=6),
         dict(type="landmark", s=250, lat=-30, kind="frozen_lake"), dict(type="landmark", s=640, lat=28, kind="ice_castle"),
-        dict(type="landmark", s=900, lat=-22, kind="ice_bridge"),
+        dict(type="landmark", s=862, lat=0, kind="ice_bridge"),
         dict(type="hazard", s=350, lat=4, kind="rock_ice"), dict(type="hazard", s=820, lat=-5, kind="rock_ice"),
     ])
 
@@ -61,7 +61,7 @@ TRACKS["pico_vulcanico"] = dict(
         dict(type="coins", s=80, lat=0, n=6), dict(type="coins", s=470, lat=-5, n=7), dict(type="coins", s=760, lat=3, n=6),
         dict(type="rail", s=560, lat=-6, len=16),
         dict(type="landmark", s=300, lat=40, kind="volcano"), dict(type="landmark", s=600, lat=-26, kind="lava_falls"),
-        dict(type="landmark", s=1000, lat=24, kind="obsidian_arch"),
+        dict(type="landmark", s=1000, lat=0, kind="obsidian_arch"),
         dict(type="hazard", s=300, lat=-4, kind="rock_dark"), dict(type="hazard", s=700, lat=-5, kind="rock_dark"), dict(type="hazard", s=950, lat=5, kind="rock_dark"),
     ])
 
@@ -86,7 +86,7 @@ TRACKS["festival_boreal"] = dict(
 
 TRACKS["floresta_gigante"] = dict(
     name="Floresta Gigante", name_en="Giant Forest", theme="forest", snow="snow_soft", rock="rock_grey",
-    sky=("#6ab0e8", "#e0f0e0"), fog="#cfe0d8", sun=(-55, 300), trees=["tree_giant", "tree_pine_b", "tree_pine_a"], tree_density=1.3,
+    sky=("#6ab0e8", "#e0f0e0"), fog="#cfe0d8", sun=(-36, 296), trees=["tree_giant", "tree_pine_b", "tree_pine_a"], tree_density=1.3,
     segments=[(40, 0, 5, 20, 0), (110, 15, 10, 18, 0), (100, -45, 11, 16, 10), (120, 40, 12, 22, 8), (90, 0, 11, 18, 0),
               (130, -60, 12, 16, 14), (110, 30, 12, 22, 6), (110, 0, 11, 18, 0), (110, 35, 10, 16, 8), (100, -15, 9, 18, 0), (100, 20, 9, 18, 0), (80, 0, 4, 24, 0)],
     features=[
@@ -101,12 +101,12 @@ TRACKS["floresta_gigante"] = dict(
         dict(type="items", s=420), dict(type="items", s=820),
         dict(type="coins", s=80, lat=0, n=6), dict(type="coins", s=980, lat=-3, n=6),
         dict(type="landmark", s=230, lat=30, kind="treehouse"), dict(type="landmark", s=560, lat=-28, kind="mushroom_ring"),
-        dict(type="landmark", s=1000, lat=26, kind="hollow_trunk"),
+        dict(type="landmark", s=1000, lat=0, kind="hollow_trunk"),
     ])
 
 TRACKS["estacao_abandonada"] = dict(
     name="Estação Abandonada", name_en="Abandoned Station", theme="station", snow="snow_storm", rock="rock_grey",
-    sky=("#8aa0b8", "#e0e6ee"), fog="#c8d0dc", sun=(-35, 150), trees=["tree_dead", "tree_pine_a"], tree_density=0.5,
+    sky=("#8aa0b8", "#e0e6ee"), fog="#c8d0dc", sun=(-35, 150), trees=["tree_dead", "tree_pine_a", "tree_frost"], tree_density=0.5,
     segments=[(40, 0, 5, 22, 0), (100, 0, 10, 18, 0), (110, 50, 11, 16, 12), (100, 0, 12, 20, 0), (90, -55, 11, 16, 12),
               (120, 0, 10, 22, 0), (100, 40, 12, 16, 10), (120, -30, 11, 18, 6), (140, 10, 10, 18, 0), (100, -20, 9, 18, 0), (80, 0, 4, 24, 0)],
     features=[
@@ -121,12 +121,12 @@ TRACKS["estacao_abandonada"] = dict(
         dict(type="hazard", s=600, lat=-5, kind="wagon"), dict(type="hazard", s=640, lat=5, kind="wagon"),
         dict(type="coins", s=60, lat=0, n=6), dict(type="coins", s=700, lat=0, n=6),
         dict(type="landmark", s=150, lat=-26, kind="water_tower"), dict(type="landmark", s=420, lat=30, kind="station_hall"),
-        dict(type="landmark", s=900, lat=-24, kind="signal_bridge"),
+        dict(type="landmark", s=900, lat=0, kind="signal_bridge"),
     ])
 
 TRACKS["tempestade_polar"] = dict(
     name="Tempestade Polar", name_en="Polar Storm", theme="storm", snow="snow_storm", rock="rock_blue",
-    sky=("#9ab0c8", "#f0f4f8"), fog="#dde6ee", sun=(-30, 90), trees=["tree_pine_a", "tree_dead"], tree_density=0.6,
+    sky=("#9ab0c8", "#f0f4f8"), fog="#dde6ee", sun=(-30, 90), trees=["tree_pine_a", "tree_frost", "tree_dead"], tree_density=0.6,
     segments=[(40, 0, 5, 22, 0), (120, 10, 10, 18, 0), (110, -40, 11, 18, 8), (130, 30, 12, 20, 6), (120, -60, 12, 16, 14),
               (120, 0, 11, 22, 0), (110, 50, 12, 16, 12), (130, -20, 11, 18, 4), (150, 15, 10, 18, 0), (110, -5, 8, 20, 0), (80, 10, 9, 18, 0), (80, 0, 4, 24, 0)],
     features=[
@@ -145,7 +145,7 @@ TRACKS["tempestade_polar"] = dict(
 
 TRACKS["cume_celestial"] = dict(
     name="Cume Celestial", name_en="Celestial Summit", theme="sky", snow="snow_sky", rock="rock_blue",
-    sky=("#4a3ab0", "#ffc8e8"), fog="#e8d8f8", sun=(-20, 240), trees=["tree_pine_a", "tree_birch"], tree_density=0.6,
+    sky=("#4a3ab0", "#ffc8e8"), fog="#e8d8f8", sun=(-24, 236), trees=["tree_frost", "tree_pine_a", "tree_birch"], tree_density=0.6,
     segments=[(40, 0, 6, 22, 0), (100, 0, 11, 18, 0), (90, 55, 12, 15, 14), (90, -55, 12, 15, 14), (120, 0, 13, 20, 0),
               (110, 70, 12, 14, 18), (120, -30, 13, 20, 6), (110, -50, 12, 15, 14), (130, 35, 13, 18, 8), (120, 0, 12, 20, 0),
               (130, -25, 11, 18, 6), (140, 10, 9, 18, 0), (120, -15, 9, 18, 0), (80, 0, 4, 24, 0)],
@@ -161,13 +161,13 @@ TRACKS["cume_celestial"] = dict(
         dict(type="zone", s0=560, s1=620, lat0=-8, lat1=8, kind="boost"),
         dict(type="coins", s=80, lat=0, n=6), dict(type="coins", s=600, lat=0, n=8), dict(type="coins", s=1010, lat=6, n=8), dict(type="coins", s=1300, lat=-3, n=6),
         dict(type="landmark", s=250, lat=-32, kind="sky_temple"), dict(type="landmark", s=720, lat=30, kind="floating_isles"),
-        dict(type="landmark", s=1350, lat=-26, kind="star_gate"),
+        dict(type="landmark", s=1350, lat=0, kind="star_gate"),
         dict(type="hazard", s=300, lat=4, kind="rock_ice"), dict(type="hazard", s=1260, lat=-5, kind="rock_ice"),
     ])
 
 TRACKS["parque_manobras"] = dict(
     name="Parque de Manobras", name_en="Trick Park", theme="day", snow="snow_day", rock="rock_grey",
-    sky=("#4a9aff", "#e0f0ff"), fog="#e0eeff", sun=(-55, 20), trees=["tree_pine_a", "tree_birch"], tree_density=0.6,
+    sky=("#4a9aff", "#e0f0ff"), fog="#e0eeff", sun=(-36, 66), trees=["tree_pine_a", "tree_birch", "tree_frost"], tree_density=0.6,
     segments=[(40, 0, 6, 28, 0), (120, 0, 12, 28, 0), (90, 30, 12, 26, 6), (120, -30, 12, 28, 6), (70, 0, 10, 28, 0), (80, 0, 4, 28, 0)],
     features=[
         dict(type="zone", s0=269, s1=276, lat0=-5.0, lat1=5.0, kind="pit"),   # jumpable gap after the ramp at s=260 (safe lane kept)

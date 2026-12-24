@@ -13,13 +13,15 @@ Estados: `missing` (arquivo ausente), `in_progress` (presente mas reprovado na v
 | item_library | 1 | 0 | 0 | 1 | 0 | validação de arquivo/formato |
 | item_icon | 13 | 0 | 0 | 0 | 13 | tests/run_all content check |
 | ui_sprite | 17 | 0 | 0 | 17 | 0 | validação de arquivo/formato |
-| prop_library | 1 | 0 | 0 | 1 | 0 | validação de arquivo/formato |
+| prop_library | 2 | 0 | 0 | 2 | 0 | validação de arquivo/formato |
+| texture | 25 | 0 | 0 | 25 | 0 | validação de arquivo/formato |
+| shader | 10 | 0 | 0 | 10 | 0 | validação de arquivo/formato |
+| light_map | 9 | 0 | 0 | 9 | 0 | validação de arquivo/formato |
 | track_scene | 9 | 0 | 0 | 0 | 9 | tests/run_all AI races on every course; docs/screenshots/tracks |
 | track_data | 9 | 0 | 0 | 0 | 9 | tests/run_all checkpoint spacing + AI races |
 | map | 9 | 0 | 0 | 0 | 9 | tests/run_all content check; menu captures |
 | music | 12 | 0 | 0 | 0 | 12 | tests/run_all content check (course music) |
 | sfx | 45 | 0 | 0 | 45 | 0 | validação de arquivo/formato |
-| texture | 23 | 0 | 0 | 23 | 0 | validação de arquivo/formato |
 | sky_panorama | 8 | 0 | 0 | 8 | 0 | validação de arquivo/formato |
 | sky_metadata | 1 | 0 | 0 | 1 | 0 | validação de arquivo/formato |
 | fx_sprite | 6 | 0 | 0 | 6 | 0 | validação de arquivo/formato |
@@ -84,40 +86,61 @@ Estados: `missing` (arquivo ausente), `in_progress` (presente mas reprovado na v
 | ui:special_bigcoin | `assets/sprites/items/special_bigcoin.png` | integrated | Cycles render of the model (tools/blender/render_objects.py item) | project-original | 256x256 |
 | ui:snowman | `assets/sprites/items/snowman.png` | integrated | Cycles render of the model (tools/blender/render_objects.py item) | project-original | 256x256 |
 | item_icon:coin | `assets/sprites/items/coin.png` | verified | Cycles render (tools/blender/render_objects.py item) | project-original | 256x256 |
-| props | `assets/models/props/props.glb` | integrated | scripted modelling in Blender (tools/blender/build_props.py) | project-original | 64 meshes |
-| track_scene:vale_pinheiros | `assets/models/tracks/vale_pinheiros.glb` | verified | authored course built in Blender from the course definition (tools/blender/build_tracks.py) | project-original | 36 meshes |
+| props | `assets/models/props/props.glb` | integrated | scripted modelling in Blender (tools/blender/build_props.py) | project-original | 65 meshes |
+| life | `assets/models/props/life.glb` | integrated | scripted modelling in Blender (tools/blender/build_life.py): spectators, animals, balloons, arches, boards, flags | project-original | 12 meshes |
+| life:banners | `assets/textures/life/banners.png` | integrated | drawn with Pillow (tools/gen_banners.py); every brand on the boards is fictional | project-original | 1024x1024 |
+| shader:aurora | `assets/shaders/aurora.gdshader` | integrated | hand-written Godot shader | project-original |  |
+| shader:boost | `assets/shaders/boost.gdshader` | integrated | hand-written Godot shader | project-original |  |
+| shader:cloth | `assets/shaders/cloth.gdshader` | integrated | hand-written Godot shader | project-original |  |
+| shader:dust | `assets/shaders/dust.gdshader` | integrated | hand-written Godot shader | project-original |  |
+| shader:firework | `assets/shaders/firework.gdshader` | integrated | hand-written Godot shader | project-original |  |
+| shader:halo | `assets/shaders/halo.gdshader` | integrated | hand-written Godot shader | project-original |  |
+| shader:ice | `assets/shaders/ice.gdshader` | integrated | hand-written Godot shader | project-original |  |
+| shader:life | `assets/shaders/life.gdshader` | integrated | hand-written Godot shader | project-original |  |
+| shader:smoke | `assets/shaders/smoke.gdshader` | integrated | hand-written Godot shader | project-original |  |
+| shader:snow | `assets/shaders/snow.gdshader` | integrated | hand-written Godot shader | project-original |  |
+| track_shade:vale_pinheiros | `assets/textures/shade/vale_pinheiros.png` | integrated | sun and contact shading of the course traced from its own models (tools/blender/bake_shade.py) | project-original | 804x839 |
+| track_scene:vale_pinheiros | `assets/models/tracks/vale_pinheiros.glb` | verified | authored course built in Blender from the course definition (tools/blender/build_tracks.py) | project-original | 37 meshes |
 | track_data:vale_pinheiros | `assets/data/tracks/vale_pinheiros.json` | verified | exported with the course (spline, widths, checkpoints, zones, lift) | project-original |  |
 | map:vale_pinheiros | `assets/sprites/maps/vale_pinheiros.png` | verified | top-down Cycles render of the authored course (tools/blender/render_maps.py) + overlay from course data (tools/gen_maps.py) | project-original | 768x512 |
 | music:vale_pinheiros | `assets/audio/music/track_vale_pinheiros.ogg` | verified | original composition played with CC0 instrument samples (see ASSET_LICENSES.md) plus synthesis, seamless loop, 44.1 kHz stereo Vorbis q4 (tools/gen_audio.py) | project-original |  |
+| track_shade:lago_cristal | `assets/textures/shade/lago_cristal.png` | integrated | sun and contact shading of the course traced from its own models (tools/blender/bake_shade.py) | project-original | 454x1503 |
 | track_scene:lago_cristal | `assets/models/tracks/lago_cristal.glb` | verified | authored course built in Blender from the course definition (tools/blender/build_tracks.py) | project-original | 36 meshes |
 | track_data:lago_cristal | `assets/data/tracks/lago_cristal.json` | verified | exported with the course (spline, widths, checkpoints, zones, lift) | project-original |  |
 | map:lago_cristal | `assets/sprites/maps/lago_cristal.png` | verified | top-down Cycles render of the authored course (tools/blender/render_maps.py) + overlay from course data (tools/gen_maps.py) | project-original | 768x512 |
 | music:lago_cristal | `assets/audio/music/track_lago_cristal.ogg` | verified | original composition played with CC0 instrument samples (see ASSET_LICENSES.md) plus synthesis, seamless loop, 44.1 kHz stereo Vorbis q4 (tools/gen_audio.py) | project-original |  |
+| track_shade:pico_vulcanico | `assets/textures/shade/pico_vulcanico.png` | integrated | sun and contact shading of the course traced from its own models (tools/blender/bake_shade.py) | project-original | 836x1495 |
 | track_scene:pico_vulcanico | `assets/models/tracks/pico_vulcanico.glb` | verified | authored course built in Blender from the course definition (tools/blender/build_tracks.py) | project-original | 34 meshes |
 | track_data:pico_vulcanico | `assets/data/tracks/pico_vulcanico.json` | verified | exported with the course (spline, widths, checkpoints, zones, lift) | project-original |  |
 | map:pico_vulcanico | `assets/sprites/maps/pico_vulcanico.png` | verified | top-down Cycles render of the authored course (tools/blender/render_maps.py) + overlay from course data (tools/gen_maps.py) | project-original | 768x512 |
 | music:pico_vulcanico | `assets/audio/music/track_pico_vulcanico.ogg` | verified | original composition played with CC0 instrument samples (see ASSET_LICENSES.md) plus synthesis, seamless loop, 44.1 kHz stereo Vorbis q4 (tools/gen_audio.py) | project-original |  |
-| track_scene:festival_boreal | `assets/models/tracks/festival_boreal.glb` | verified | authored course built in Blender from the course definition (tools/blender/build_tracks.py) | project-original | 38 meshes |
+| track_shade:festival_boreal | `assets/textures/shade/festival_boreal.png` | integrated | sun and contact shading of the course traced from its own models (tools/blender/bake_shade.py) | project-original | 459x1432 |
+| track_scene:festival_boreal | `assets/models/tracks/festival_boreal.glb` | verified | authored course built in Blender from the course definition (tools/blender/build_tracks.py) | project-original | 39 meshes |
 | track_data:festival_boreal | `assets/data/tracks/festival_boreal.json` | verified | exported with the course (spline, widths, checkpoints, zones, lift) | project-original |  |
 | map:festival_boreal | `assets/sprites/maps/festival_boreal.png` | verified | top-down Cycles render of the authored course (tools/blender/render_maps.py) + overlay from course data (tools/gen_maps.py) | project-original | 768x512 |
 | music:festival_boreal | `assets/audio/music/track_festival_boreal.ogg` | verified | original composition played with CC0 instrument samples (see ASSET_LICENSES.md) plus synthesis, seamless loop, 44.1 kHz stereo Vorbis q4 (tools/gen_audio.py) | project-original |  |
+| track_shade:floresta_gigante | `assets/textures/shade/floresta_gigante.png` | integrated | sun and contact shading of the course traced from its own models (tools/blender/bake_shade.py) | project-original | 422x1801 |
 | track_scene:floresta_gigante | `assets/models/tracks/floresta_gigante.glb` | verified | authored course built in Blender from the course definition (tools/blender/build_tracks.py) | project-original | 38 meshes |
 | track_data:floresta_gigante | `assets/data/tracks/floresta_gigante.json` | verified | exported with the course (spline, widths, checkpoints, zones, lift) | project-original |  |
 | map:floresta_gigante | `assets/sprites/maps/floresta_gigante.png` | verified | top-down Cycles render of the authored course (tools/blender/render_maps.py) + overlay from course data (tools/gen_maps.py) | project-original | 768x512 |
 | music:floresta_gigante | `assets/audio/music/track_floresta_gigante.ogg` | verified | original composition played with CC0 instrument samples (see ASSET_LICENSES.md) plus synthesis, seamless loop, 44.1 kHz stereo Vorbis q4 (tools/gen_audio.py) | project-original |  |
+| track_shade:estacao_abandonada | `assets/textures/shade/estacao_abandonada.png` | integrated | sun and contact shading of the course traced from its own models (tools/blender/bake_shade.py) | project-original | 521x1635 |
 | track_scene:estacao_abandonada | `assets/models/tracks/estacao_abandonada.glb` | verified | authored course built in Blender from the course definition (tools/blender/build_tracks.py) | project-original | 40 meshes |
 | track_data:estacao_abandonada | `assets/data/tracks/estacao_abandonada.json` | verified | exported with the course (spline, widths, checkpoints, zones, lift) | project-original |  |
 | map:estacao_abandonada | `assets/sprites/maps/estacao_abandonada.png` | verified | top-down Cycles render of the authored course (tools/blender/render_maps.py) + overlay from course data (tools/gen_maps.py) | project-original | 768x512 |
 | music:estacao_abandonada | `assets/audio/music/track_estacao_abandonada.ogg` | verified | original composition played with CC0 instrument samples (see ASSET_LICENSES.md) plus synthesis, seamless loop, 44.1 kHz stereo Vorbis q4 (tools/gen_audio.py) | project-original |  |
-| track_scene:tempestade_polar | `assets/models/tracks/tempestade_polar.glb` | verified | authored course built in Blender from the course definition (tools/blender/build_tracks.py) | project-original | 34 meshes |
+| track_shade:tempestade_polar | `assets/textures/shade/tempestade_polar.png` | integrated | sun and contact shading of the course traced from its own models (tools/blender/bake_shade.py) | project-original | 808x1826 |
+| track_scene:tempestade_polar | `assets/models/tracks/tempestade_polar.glb` | verified | authored course built in Blender from the course definition (tools/blender/build_tracks.py) | project-original | 38 meshes |
 | track_data:tempestade_polar | `assets/data/tracks/tempestade_polar.json` | verified | exported with the course (spline, widths, checkpoints, zones, lift) | project-original |  |
 | map:tempestade_polar | `assets/sprites/maps/tempestade_polar.png` | verified | top-down Cycles render of the authored course (tools/blender/render_maps.py) + overlay from course data (tools/gen_maps.py) | project-original | 768x512 |
 | music:tempestade_polar | `assets/audio/music/track_tempestade_polar.ogg` | verified | original composition played with CC0 instrument samples (see ASSET_LICENSES.md) plus synthesis, seamless loop, 44.1 kHz stereo Vorbis q4 (tools/gen_audio.py) | project-original |  |
-| track_scene:cume_celestial | `assets/models/tracks/cume_celestial.glb` | verified | authored course built in Blender from the course definition (tools/blender/build_tracks.py) | project-original | 71 meshes |
+| track_shade:cume_celestial | `assets/textures/shade/cume_celestial.png` | integrated | sun and contact shading of the course traced from its own models (tools/blender/bake_shade.py) | project-original | 713x2130 |
+| track_scene:cume_celestial | `assets/models/tracks/cume_celestial.glb` | verified | authored course built in Blender from the course definition (tools/blender/build_tracks.py) | project-original | 75 meshes |
 | track_data:cume_celestial | `assets/data/tracks/cume_celestial.json` | verified | exported with the course (spline, widths, checkpoints, zones, lift) | project-original |  |
 | map:cume_celestial | `assets/sprites/maps/cume_celestial.png` | verified | top-down Cycles render of the authored course (tools/blender/render_maps.py) + overlay from course data (tools/gen_maps.py) | project-original | 768x512 |
 | music:cume_celestial | `assets/audio/music/track_cume_celestial.ogg` | verified | original composition played with CC0 instrument samples (see ASSET_LICENSES.md) plus synthesis, seamless loop, 44.1 kHz stereo Vorbis q4 (tools/gen_audio.py) | project-original |  |
-| track_scene:parque_manobras | `assets/models/tracks/parque_manobras.glb` | verified | authored course built in Blender from the course definition (tools/blender/build_tracks.py) | project-original | 48 meshes |
+| track_shade:parque_manobras | `assets/textures/shade/parque_manobras.png` | integrated | sun and contact shading of the course traced from its own models (tools/blender/bake_shade.py) | project-original | 249x902 |
+| track_scene:parque_manobras | `assets/models/tracks/parque_manobras.glb` | verified | authored course built in Blender from the course definition (tools/blender/build_tracks.py) | project-original | 49 meshes |
 | track_data:parque_manobras | `assets/data/tracks/parque_manobras.json` | verified | exported with the course (spline, widths, checkpoints, zones, lift) | project-original |  |
 | map:parque_manobras | `assets/sprites/maps/parque_manobras.png` | verified | top-down Cycles render of the authored course (tools/blender/render_maps.py) + overlay from course data (tools/gen_maps.py) | project-original | 768x512 |
 | music:parque_manobras | `assets/audio/music/track_parque_manobras.ogg` | verified | original composition played with CC0 instrument samples (see ASSET_LICENSES.md) plus synthesis, seamless loop, 44.1 kHz stereo Vorbis q4 (tools/gen_audio.py) | project-original |  |
@@ -169,6 +192,7 @@ Estados: `missing` (arquivo ausente), `in_progress` (presente mas reprovado na v
 | sfx:unlock | `assets/audio/sfx/unlock.wav` | integrated | layered synthesis plus CC0 percussion samples, 44.1 kHz mono (tools/gen_audio.py) | project-original |  |
 | sfx:wave | `assets/audio/sfx/wave.wav` | integrated | layered synthesis plus CC0 percussion samples, 44.1 kHz mono (tools/gen_audio.py) | project-original |  |
 | sfx:wind_loop | `assets/audio/sfx/wind_loop.wav` | integrated | layered synthesis plus CC0 percussion samples, 44.1 kHz mono (tools/gen_audio.py) | project-original |  |
+| texture:rock_face | `assets/textures/rock_face.png` | integrated | stylised rock drawn with numpy (tools/gen_rock.py) | project-original | 512x512 |
 | texture:snow_piste_albedo | `assets/textures/snow_piste_albedo.png` | integrated | procedural PBR texture synthesis (tools/gen_snow.py) | project-original | 512x512 |
 | texture:snow_piste_normal | `assets/textures/snow_piste_normal.png` | integrated | procedural PBR texture synthesis (tools/gen_snow.py) | project-original | 512x512 |
 | texture_cc0:metal_plate_albedo | `assets/textures/cc0/metal_plate_albedo.jpg` | integrated | CC0 photo texture, converted by tools/fetch_cc0.py | CC0-1.0 |  |
