@@ -157,7 +157,7 @@ func _build_podium() -> void:
 		podium.add_child(num)
 
 func _build_riders() -> void:
-	var side_x := [-4.3, 4.4, -5.6, 5.8]
+	var side_x := [-3.45, 4.4, -5.6, 5.8]
 	var k := 0
 	for row in summary.rows:
 		var p := int(row.place)
@@ -180,7 +180,7 @@ func _build_riders() -> void:
 				post.rotation = Vector3(deg_to_rad(82), 0, deg_to_rad(-7))
 				post.add_child(bn)
 		else:
-			target = Vector3(side_x[k % 4], 0, 0.9)
+			target = Vector3(side_x[k % 4], 0, 1.55 if k == 0 else 0.9)
 			target.y = _ground(target.x, target.z)
 			k += 1
 			if bn:
@@ -225,11 +225,15 @@ func _build_confetti() -> void:
 func _place_cam() -> void:
 	## Slow sway in front of the podium, which is kept in the free part of the screen (left of the panel, above the missions).
 	var a := sin(_t * 0.25) * 0.2
-	var dist := 9.8 if summary.rows.size() > 1 else 7.0
-	cam.global_position = podium.to_global(Vector3(sin(a) * dist, 2.7, cos(a) * dist))
-	cam.look_at(podium.to_global(Vector3(0, 1.45, 0)), Vector3.UP)
 	var vs := get_viewport().get_visible_rect().size
-	var tall := 2.0 * tan(deg_to_rad(cam.fov * 0.5)) * dist
+	var solo: bool = summary.rows.size() == 1
+	var mid := -0.5 if summary.rows.size() > 3 else 0.0      # fourth place stands beside the blocks, on the left
+	var wide := 9.4 if summary.rows.size() > 3 else 7.0       # metres that have to fit in the free part, sway included
+	var k := 2.0 * tan(deg_to_rad(cam.fov * 0.5))
+	var dist := 7.0 if solo else clampf(wide / (k * vs.x / vs.y * _free_w), 9.4, 13.0)
+	cam.global_position = podium.to_global(Vector3(mid + sin(a) * dist, 2.7, cos(a) * dist))
+	cam.look_at(podium.to_global(Vector3(mid, 1.45, 0)), Vector3.UP)
+	var tall := k * dist
 	cam.h_offset = tall * vs.x / vs.y * (0.5 - _free_w * 0.5)
 	cam.v_offset = -tall * 0.07
 
@@ -291,6 +295,19 @@ func _build_ui() -> void:
 	_buttons(v, inner)
 
 func _headline(safe: Rect2, w: float) -> void:
+	# soft shade under the title: the finish banner behind it has letters too
+	var g := Gradient.new()
+	g.set_color(0, Color(0.03, 0.07, 0.2, 0.86)); g.set_color(1, Color(0.03, 0.07, 0.2, 0.0))
+	g.add_point(0.5, Color(0.03, 0.07, 0.2, 0.62))
+	var gt := GradientTexture2D.new()
+	gt.gradient = g; gt.fill_to = Vector2(0, 1); gt.width = 4; gt.height = 128
+	var shade := TextureRect.new()
+	shade.texture = gt
+	shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	shade.stretch_mode = TextureRect.STRETCH_SCALE
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	shade.size = Vector2(get_viewport().get_visible_rect().size.x, safe.position.y + 250.0)
+	root.add_child(shade)
 	var box := UiKit.hbox(18)
 	box.position = safe.position
 	root.add_child(box)

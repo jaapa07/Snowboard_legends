@@ -61,6 +61,7 @@ func _fit_text() -> void:
 		while fs > 15 and f.get_string_size(String(l[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > room:
 			fs -= 1
 		(l[0] as Control).add_theme_font_size_override("font_size", fs)
+	queue_redraw.call_deferred()   # this runs while drawing, when a normal request to draw again is ignored
 
 func with_glyph(g: int, size: float = 58.0) -> MenuCard:
 	var d := Panel.new()   # coloured badge behind the icon
