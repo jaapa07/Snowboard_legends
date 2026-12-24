@@ -207,6 +207,7 @@ func _unit() -> void:
 	_u_rng()
 	_u_progression()
 	_u_missions()
+	await _u_audio()
 	_u_results_money()
 	_u_content()
 
@@ -628,6 +629,30 @@ func _u_content() -> void:
 		if td.campaign:
 			check(near(float(data.length), td.length_m, 1.0), "course %s length %d m" % [tid, int(td.length_m)])
 
+func _u_audio() -> void:
+	## Buses in the order the players use, one bed per course, the song faster only on the last run.
+	begin("unit: sound")
+	check(AudioServer.get_bus_index("Master") == 0, "audio: master bus first")
+	for i in Audio.BUSES.size():
+		check(AudioServer.get_bus_name(i) == Audio.BUSES[i], "audio: bus %d is %s" % [i, Audio.BUSES[i]])
+		if i > 0:
+			check(String(AudioServer.get_bus_send(i)) == "Master", "audio: %s goes to the master" % Audio.BUSES[i])
+	for id in Registry.tracks:
+		var st: AudioStream = load("res://assets/audio/ambience/%s.ogg" % id)
+		check(st != null and st.get_length() > 12.0, "audio: %s has its ambience" % id)
+		Audio.play_ambience(StringName(id))
+		check(Audio.ambience.playing and Audio.ambience.stream == st, "audio: ambience of %s plays" % id)
+	var bed := Audio.ambience.stream
+	Audio.play_ambience(&"")
+	Audio.play_ambience(StringName(bed.resource_path.get_file().get_basename()))
+	await get_tree().create_timer(1.4).timeout
+	check(Audio.ambience.playing and Audio.ambience.volume_db > -10.0, "audio: the same course again right after leaving keeps its ambience", str(Audio.ambience.volume_db))
+	Audio.music_tempo(1.08, 0.0)
+	check(absf(Audio.music.pitch_scale - 1.08) < 0.001, "audio: last run speeds the song up")
+	Audio.play_music("res://assets/audio/music/menu.ogg")
+	check(absf(Audio.music.pitch_scale - 1.0) < 0.001, "audio: another song starts at normal speed")
+	Audio.play_ambience(&"")
+
 func _u_missions() -> void:
 	begin("unit: missions and ranks")
 	var p := {}
@@ -712,6 +737,7 @@ func _i_race_stats() -> void:
 	begin("integration: numbers for the missions")
 	_fresh_save()
 	Game.set_meta("show_results", true)   # the first AI stands in for the player
+	Game.results_processed = false   # as Game.goto_race() does; another test may have left it on
 	var race := _new_race(&"vale_pinheiros", 2, Game.Mode.QUICK_RACE, 41)
 	Game.remove_meta("show_results")
 	var rm := _rm(race)

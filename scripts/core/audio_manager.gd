@@ -7,6 +7,9 @@ var music: AudioStreamPlayer
 var _pool: Array[AudioStreamPlayer] = []
 var _cache: Dictionary = {}
 var _current_music: String = ""
+var ambience: AudioStreamPlayer          # quiet bed of the course (wind, birds, crowd...), under music and effects
+var _amb_tween: Tween
+var _tempo_tween: Tween
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -24,6 +27,9 @@ func _ready() -> void:
 	music = AudioStreamPlayer.new()
 	music.bus = "Music"
 	add_child(music)
+	ambience = AudioStreamPlayer.new()
+	ambience.bus = "SFX"
+	add_child(ambience)
 	for i in 10:
 		var p := AudioStreamPlayer.new()
 		p.bus = "SFX"
@@ -51,6 +57,7 @@ func play_music(path: String, fade: float = 0.6) -> void:
 	if path == _current_music and music.playing:
 		return
 	_current_music = path
+	music_tempo(1.0, 0.0)
 	if not ResourceLoader.exists(path):
 		push_warning("Audio: missing music " + path)
 		music.stop()
@@ -66,6 +73,40 @@ func play_music(path: String, fade: float = 0.6) -> void:
 func stop_music() -> void:
 	_current_music = ""
 	music.stop()
+
+func music_tempo(rate: float, seconds: float = 1.2) -> void:
+	## Speeds the song up (tempo and pitch together): the last run feels faster.
+	if _tempo_tween:
+		_tempo_tween.kill()
+	if seconds <= 0.0:
+		music.pitch_scale = rate
+		return
+	_tempo_tween = create_tween()
+	_tempo_tween.tween_property(music, "pitch_scale", rate, seconds)
+
+func play_ambience(track_id: StringName, volume_db: float = -7.0) -> void:
+	## Sound bed of a course, faded in. Another id (or &"") fades the present one out.
+	var path := "res://assets/audio/ambience/%s.ogg" % track_id
+	var st: AudioStream = load(path) if track_id != &"" and ResourceLoader.exists(path) else null
+	if _amb_tween:
+		_amb_tween.kill()
+	if st != null and st == ambience.stream and ambience.playing:   # already on, or on its way out: back to full
+		_amb_tween = create_tween()
+		_amb_tween.tween_property(ambience, "volume_db", volume_db, 0.8)
+		return
+	if st == null:
+		if ambience.playing:
+			_amb_tween = create_tween()
+			_amb_tween.tween_property(ambience, "volume_db", -50.0, 0.8)
+			_amb_tween.tween_callback(ambience.stop)
+		return
+	if st is AudioStreamOggVorbis:
+		(st as AudioStreamOggVorbis).loop = true
+	ambience.stream = st
+	ambience.volume_db = -40.0
+	ambience.play()
+	_amb_tween = create_tween()
+	_amb_tween.tween_property(ambience, "volume_db", volume_db, 1.8)
 
 func ui(name: String = "ui_move") -> void:
 	play(name)

@@ -25,6 +25,7 @@ circularly (periodic noise, LFOs with whole periods), so they loop without a cro
 """
 import bisect
 import json
+import math
 import os
 import re
 import subprocess
@@ -39,6 +40,7 @@ from audio_samples import Bank
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 SFX_DIR = os.path.join(ROOT, "assets", "audio", "sfx")
+AMB_DIR = os.path.join(ROOT, "assets", "audio", "ambience")
 MUS_DIR = os.path.join(ROOT, "assets", "audio", "music")
 SRC_DIR = os.path.join(ROOT, "source_art", "audio")
 SR = 44100
@@ -1587,7 +1589,7 @@ LOUD = {"coin": -6.5, "buy": -7.5, "buy_fail": -8.0, "count": -6.0, "count_go": 
         "magnet": -9.0, "repair": -8.0, "penguin": -6.5, "grind": -10.0, "throw": -9.0, "shield": -8.5, "shield_break": -9.0,
         "ice_burst": -8.5, "mine_drop": -8.5, "fog": -9.0, "boost": -7.0, "jump": -9.0,
         "land": -9.0, "hit": -6.5, "spring": -7.5, "tick": -10.5, "overtake": -8.5, "turbo": -7.5, "cheer": -9.0,
-        "mission": -7.5, "firework": -8.0, "thunder": -8.0}
+        "mission": -7.5, "last_lap": -7.0, "firework": -8.0, "thunder": -8.0}
 
 
 LOOP_RMS = {"crowd_loop": -16.0, "wind_loop": -14.3, "carve_loop": -13.8, "snow_loop": -13.8, "ice_loop": -13.8}
@@ -2007,6 +2009,16 @@ def make_sfx():
     place(ms, rec("crash", 0, 1.1, hp=900), 0.27, 0.25)
     place(ms, rec("timpani", 1, 0.8), 0.27, 0.4)
     S("mission", ms)
+    ll = np.zeros(ns(1.7))      # last run: snare roll into three rising brass hits
+    for i in range(13):
+        place(ll, rec("snare_soft" if i < 7 else "snare_mid", i, 0.22), 0.036 * i, 0.22 + 0.05 * i)
+    for i, (t0, d, ch_) in enumerate(((0.50, 0.10, (67, 71, 74)), (0.68, 0.10, (69, 73, 76)), (0.86, 0.55, (71, 75, 78, 83)))):
+        for q in ch_:
+            place(ll, INSTR["brass"](midi_f(q), ns(d), seeded("ll", i, q)).mean(1), t0, 0.42)
+        place(ll, rec("kick", i, 0.4), t0, 0.7)
+        place(ll, rec("snare", i, 0.4), t0, 0.5)
+    place(ll, rec("crash", 1, 0.8, hp=700), 0.86, 0.35)
+    S("last_lap", ll)
     fw = np.zeros(ns(1.6))
     place(fw, thump(0.6, 110, 38, 0.02, 0.16, "fw"), 0, 1.0)
     place(fw, rec("bigdrum", 2, 0.8, lp=300), 0, 0.8)
@@ -2025,6 +2037,223 @@ def make_sfx():
     for name, x in out.items():
         write_wav(os.path.join(SFX_DIR, name + ".wav"), x)
     return out
+
+
+# ============================================================================ ambience of the courses
+AMB_SECONDS = 16.0
+
+
+def make_ambience(names=()):
+    """One quiet stereo bed per course: 16 s, seamless (every sound is added circularly, every filter wraps round)."""
+    n = ns(AMB_SECONDS)
+    os.makedirs(AMB_DIR, exist_ok=True)
+
+    def put(buf, x, t0, g=1.0, p=0.0):
+        """Mono sound at t0 seconds, panned -1..1, folded round the loop."""
+        a = (p + 1) * math.pi / 4
+        i = (np.arange(len(x)) + int(t0 * SR)) % n
+        np.add.at(buf, (i, 0), x * g * math.cos(a) * 1.414)
+        np.add.at(buf, (i, 1), x * g * math.sin(a) * 1.414)
+
+    def air(name, fc, q=0.5, g=1.0, k=4, lo=0.35, power=1.0, kind="bp", wide=0.7):
+        """Moving air: filtered noise with slow swells, partly different in each ear."""
+        c = _noise("amb_" + name, n)
+        out_ = np.zeros((n, 2))
+        for ch in (0, 1):
+            x = filt(c * (1 - wide) + _noise("amb_%s%d" % (name, ch), n) * wide, kind, fc, q, circular=True)
+            sw = lo + (1 - lo) * (0.6 * slow_rand(n, name, k) + 0.4 * slow_rand(n, "%s%d" % (name, ch), k + 1)) ** power
+            out_[:, ch] = x / (np.sqrt(np.mean(x ** 2)) + 1e-12) * sw * g
+        return out_
+
+    def room(x, tail, lp, mix, name):
+        """Open-air echo: circular convolution with a decaying stereo noise."""
+        m = min(n, ns(tail * 3))
+        out_ = np.zeros_like(x)
+        for ch in (0, 1):
+            ir = filt(seeded("room", name, ch).normal(0, 1, m), "lp", lp) * np.exp(-tarr(m) / tail)
+            ir /= np.sqrt(np.sum(ir ** 2))
+            out_[:, ch] = np.fft.irfft(np.fft.rfft(x[:, ch]) * np.fft.rfft(np.pad(ir, (0, n - m))), n)
+        return x * (1 - mix) + out_ * mix
+
+    def tone(freq, env, vibr=0.0):
+        m = len(env)
+        f = np.broadcast_to(np.asarray(freq, float), (m,)) * (1 + vibr * np.sin(2 * np.pi * 5.5 * tarr(m)))
+        return np.sin(2 * np.pi * np.cumsum(f) / SR) * env
+
+    def hump(d, a=0.2):
+        t = tarr(ns(d)) / d
+        return np.minimum(t / a, 1) * np.minimum((1 - t) / (1 - a), 1)
+
+    def birds(buf, name, count, g):
+        r = seeded("birds", name)
+        for i in range(count):
+            t0, p, gg, kind = r.uniform(0, AMB_SECONDS), r.uniform(-0.9, 0.9), g * r.uniform(0.35, 1.0), r.integers(0, 3)
+            if kind == 0:         # two whistled notes, the second one lower
+                f = r.uniform(3300, 4100)
+                put(buf, tone(f, hump(0.32), 0.002), t0, gg, p)
+                put(buf, tone(f * 0.84, hump(0.42, 0.1), 0.002), t0 + 0.42, gg * 0.8, p)
+            elif kind == 1:       # trill of short falling chirps
+                f, c = r.uniform(4200, 5400), int(r.integers(6, 12))
+                for q_ in range(c):
+                    m = ns(0.05)
+                    put(buf, tone(f * (1.12 - 0.34 * tarr(m) / 0.05), hump(0.05)), t0 + q_ * 0.074, gg * 0.7 * math.sin(math.pi * (q_ + 0.6) / (c + 0.2)), p)
+            else:                 # loose chips
+                f = r.uniform(4600, 6000)
+                for q_ in range(int(r.integers(2, 5))):
+                    m = ns(0.045)
+                    put(buf, tone(f * (0.8 + 0.4 * tarr(m) / 0.045), hump(0.045, 0.3)), t0 + q_ * r.uniform(0.16, 0.3), gg * 0.6, p)
+
+    def creak(name, d, f0, f1, res):
+        """Wood or metal under load: irregular stick-slip pulses ringing in a few resonances."""
+        r = seeded("creak", name)
+        m = ns(d)
+        x = np.zeros(m)
+        t_ = 0.0
+        while t_ < d - 0.02:
+            x[int(t_ * SR)] = r.uniform(0.4, 1.0)
+            t_ += 1 / (f0 + (f1 - f0) * t_ / d) * r.uniform(0.75, 1.3)
+        return norm(sum(filt(x, "bp", f, q) * g for f, q, g in res)) * hump(d, 0.3)
+
+    def vale():
+        b = air("vale", 480, 0.5, 1.0, 4) + air("vale_n", 3100, 0.6, 0.20, 5, 0.1, 1.6)
+        w = np.zeros((n, 2))
+        birds(w, "vale", 11, 3.4)
+        for i, t0 in enumerate((2.2, 2.9, 9.4, 11.3)):    # herd far down the valley
+            put(w, rec("cowbell", i, 0.5, lp=2200, speed=0.62 + 0.05 * i), t0, 0.7, -0.6 + 0.1 * i)
+        return b + room(w, 0.5, 5200, 0.35, "vale")
+
+    def lago():
+        b = air("lago", 640, 0.6, 0.8, 3) + air("lago_h", 2300, 0.8, 0.22, 4, 0.1, 1.5)
+        w = np.zeros((n, 2))
+        r = seeded("lago")
+        for i in range(7):        # the plate of ice sings: every crack arrives as a falling chirp
+            m = ns(0.7)
+            t_ = tarr(m)
+            f = r.uniform(240, 420) + r.uniform(2600, 4600) * np.exp(-t_ / r.uniform(0.035, 0.07))
+            put(w, tone(f, np.exp(-t_ / 0.13) * np.minimum(t_ / 0.002, 1)), (i + r.uniform(0, 0.8)) * AMB_SECONDS / 7, 4.2 * r.uniform(0.3, 1), r.uniform(-0.9, 0.9))
+        for i in range(16):       # small crystals
+            m = ns(0.9)
+            f = r.uniform(2400, 5200)
+            put(w, sum(tone(f * k_, np.exp(-tarr(m) / (0.22 / k_))) / k_ for k_ in (1.0, 2.32, 3.9)), r.uniform(0, AMB_SECONDS), 0.55 * r.uniform(0.3, 1), r.uniform(-1, 1))
+        return b + room(w, 1.3, 4600, 0.6, "lago")
+
+    def pico():
+        b = air("pico", 70, 0.7, 2.6, 6, 0.4, kind="lp", wide=0.3) + air("pico_m", 360, 0.6, 0.9, 7, 0.2) + air("pico_s", 4200, 0.7, 0.30, 5, 0.0, 3.0)
+        w = np.zeros((n, 2))
+        r = seeded("pico")
+        for i in range(46):       # lava bubbles in bursts
+            d = r.uniform(0.07, 0.17)
+            f = r.uniform(120, 330)
+            t0 = (int(r.integers(0, 6)) + r.uniform(0, 0.45)) * AMB_SECONDS / 6
+            put(w, tone(f * (1 + 1.5 * tarr(ns(d)) / d), hump(d, 0.15)), t0, 2.8 * r.uniform(0.3, 1), r.uniform(-0.7, 0.7))
+        em = np.stack([snow_grains(n, "ember%d" % c_, 9, [(2600, 1.0), (4300, 0.7)], True, 2.5) for c_ in (0, 1)], 1)
+        return b + room(w, 0.35, 1500, 0.4, "pico") + em * 0.16
+
+    def festival():
+        cr = read_audio(os.path.join(SFX_DIR, "crowd_loop.wav")).mean(1)
+        far = np.stack([filt(np.interp(np.arange(n) * (len(cr) * 4 / n) % len(cr), np.arange(len(cr)), np.roll(cr, int(c_ * 0.37 * len(cr)))), "lp", 1500, circular=True) for c_ in (0, 1)], 1)
+        b = far / np.sqrt(np.mean(far ** 2)) * 0.8 + air("fest", 520, 0.5, 0.45, 4) + air("fest_h", 6200, 0.9, 0.16, 3, 0.0, 2.0)
+        w = np.zeros((n, 2))
+        r = seeded("fest")
+        fw = filt(read_audio(os.path.join(SFX_DIR, "firework.wav")).mean(1), "lp", 900)
+        for i, t0 in enumerate((1.6, 6.3, 7.1, 12.4)):
+            put(w, fw, t0, 1.6 * r.uniform(0.5, 1), r.uniform(-0.8, 0.8))
+        for i in range(26):       # sleigh bells passing by
+            put(w, rec("sleigh", i, 0.4, hp=1800), 3.0 + i * 0.27, 0.9 * math.sin(math.pi * (i + 0.5) / 26), -0.9 + 1.8 * i / 25)
+        return b + room(w, 0.9, 3000, 0.45, "fest")
+
+    def floresta():
+        b = air("flor", 260, 0.5, 1.1, 3) + air("flor_c", 1300, 0.6, 0.42, 5, 0.15, 1.5)
+        w = np.zeros((n, 2))
+        r = seeded("flor")
+        for t0, p, g in ((1.2, -0.7, 1.0), (9.6, 0.5, 0.6)):          # owl: one long call and two short ones
+            for dt, d in ((0.0, 0.55), (0.95, 0.24), (1.30, 0.42)):
+                e = hump(d, 0.25)
+                put(w, tone(372 - 14 * np.linspace(0, 1, len(e)), e, 0.004) + 0.16 * tone(744, e) + 0.05 * filt(r.normal(0, 1, len(e)), "bp", 380, 3) * e, t0 + dt, 1.9 * g, p)
+        for t0, p, c, g in ((5.4, 0.8, 15, 1.0), (13.2, -0.3, 11, 0.6)):       # woodpecker
+            m = ns(0.03)
+            for i in range(c):
+                k_ = filt(r.normal(0, 1, m) * np.exp(-tarr(m) / 0.0035), "bp", 1500, 1.6) * 3 + tone(880, np.exp(-tarr(m) / 0.006))
+                put(w, k_, t0 + i * 0.056 * (1 - 0.012 * i), 1.5 * g * (1 - 0.045 * i), p)
+        for i, t0 in enumerate((3.4, 11.7)):           # the giant trunks lean on each other
+            put(w, creak("flor%d" % i, 1.3, 16, 34, [(330, 8, 1.0), (760, 9, 0.6), (1450, 10, 0.25)]), t0, 1.3, 0.4 - 0.9 * i)
+        birds(w, "flor", 5, 1.3)
+        return b + room(w, 1.1, 3400, 0.55, "flor")
+
+    def estacao():
+        b = np.zeros((n, 2))
+        for i, (f, q, g) in enumerate(((138, 9, 1.1), (216, 12, 0.9), (331, 14, 0.7), (472, 16, 0.45))):   # wind over open pipes
+            b += air("est%d" % i, f, q, g, 4 + i, 0.05, 1.8)
+        b += air("est_w", 900, 0.4, 0.42, 5, 0.2)
+        t = tarr(n)
+        hum = sum(np.sin(2 * np.pi * 100 * k_ * t) / k_ ** 1.2 for k_ in (1, 2, 3, 5, 7)) * (slow_rand(n, "est_hum", 9) > 0.35).astype(float)   # dying transformer
+        hum = filt(hum, "lp", 1800, circular=True) * 0.10
+        w = np.zeros((n, 2))
+        for i, (t0, d, f0, f1) in enumerate(((0.9, 1.5, 38, 92), (6.6, 1.0, 80, 44), (12.1, 1.8, 30, 74))):
+            put(w, creak("est%d" % i, d, f0, f1, [(910, 14, 1.0), (1630, 18, 0.8), (2480, 20, 0.5)]), t0, 1.2, -0.7 + 0.7 * i)
+        for i, t0 in enumerate((3.3, 3.9, 8.8, 10.2, 14.6)):      # a loose cable against a mast
+            put(w, rec("clank", i, 0.8, lp=2600, speed=0.62 + 0.09 * (i % 3)), t0, 0.9 - 0.12 * i, 0.8 - 0.35 * i)
+        return b + hum[:, None] + room(w, 1.6, 3000, 0.6, "est")
+
+    def tempestade():
+        b = air("temp", 700, 0.4, 1.3, 7, 0.25, 1.4) + air("temp_l", 110, 0.8, 1.3, 14, 0.2, 1.2, kind="lp", wide=0.4) + air("temp_h", 5200, 0.6, 0.45, 8, 0.1, 1.8)
+        for i, (lo, hi, g) in enumerate(((430, 880, 0.75), (690, 1250, 0.45))):       # howl: the pitch follows the gusts
+            fc = lo + (hi - lo) * slow_rand(n, "howl%d" % i, 5)
+            ext = np.concatenate([fc, fc[:SR]])
+            x = tvfilt(np.concatenate([_noise("howl%d" % i, n), _noise("howl%d" % i, n)[:SR]]), ext, 14, "bp")
+            k_ = np.linspace(0, 1, SR)
+            y = x[:n].copy()
+            y[:SR] = x[n:n + SR] * (1 - k_) + x[:SR] * k_              # crossfade the ends: tvfilt does not wrap round
+            y = y / np.sqrt(np.mean(y ** 2)) * slow_rand(n, "howl_g%d" % i, 6) ** 1.5 * g
+            b += np.stack([y * (0.9 - 0.5 * i), y * (0.4 + 0.5 * i)], 1)
+        return b
+
+    def cume():
+        b = air("cume", 820, 0.5, 0.7, 3, 0.3) + air("cume_h", 3200, 0.7, 0.26, 4, 0.05, 1.6) + air("cume_l", 200, 0.6, 0.4, 3, 0.3)
+        w = np.zeros((n, 2))
+        r = seeded("cume")
+        for i in range(13):       # chimes in the key of the song (E flat pentatonic)
+            f = midi_f(int(r.choice([87, 89, 91, 94, 96, 99])))
+            m = ns(2.2)
+            put(w, sum(tone(f * k_, np.exp(-tarr(m) / d_)) * g_ for k_, d_, g_ in ((1.0, 0.7, 1.0), (2.76, 0.28, 0.35), (5.4, 0.1, 0.12))), (i + r.uniform(0, 0.9)) * AMB_SECONDS / 13, 0.75 * r.uniform(0.3, 1), r.uniform(-0.9, 0.9))
+        put(w, rec("chimes", 0, 3.0, hp=1500), 5.0, 0.35, 0.5)
+        put(w, rec("chimes", 1, 3.0, hp=1500), 13.0, 0.25, -0.5)
+        return b + room(w, 1.8, 6500, 0.6, "cume")
+
+    def parque():
+        cr = read_audio(os.path.join(SFX_DIR, "crowd_loop.wav")).mean(1)
+        near = np.stack([np.interp(np.arange(n) * (len(cr) * 4 / n) % len(cr), np.arange(len(cr)), np.roll(cr, int(c_ * 0.41 * len(cr)))) for c_ in (0, 1)], 1)
+        b = near / np.sqrt(np.mean(near ** 2)) * 0.9 + air("parq", 560, 0.5, 0.4, 4)
+        w = np.zeros((n, 2))
+        r = seeded("parque")
+        for i in range(5):        # fingers-in-the-mouth whistles
+            f, t0, p = r.uniform(1900, 2500), (i + r.uniform(0, 0.7)) * AMB_SECONDS / 5, r.uniform(-0.9, 0.9)
+            for dt, d, a_, z_ in ((0.0, 0.22, 0.85, 1.25), (0.30, 0.42, 1.28, 0.80)):
+                e = hump(d, 0.2)
+                put(w, tone(f * np.linspace(a_, z_, len(e)), e, 0.004) + 0.12 * filt(r.normal(0, 1, len(e)), "bp", f, 5) * e, t0 + dt, 1.0 * r.uniform(0.5, 1), p)
+        for i in range(12):
+            put(w, rec("cowbell", i, 0.35, hp=400, speed=0.8 + 0.1 * (i % 4)), 4.0 + i * 0.31 + (6 if i > 6 else 0), 0.5, 0.6 - 0.1 * i)
+        return b + room(w, 0.6, 4200, 0.4, "parque")
+
+    beds = {"vale_pinheiros": (vale, -24), "lago_cristal": (lago, -24), "pico_vulcanico": (pico, -22), "festival_boreal": (festival, -24),
+            "floresta_gigante": (floresta, -24), "estacao_abandonada": (estacao, -23), "tempestade_polar": (tempestade, -19),
+            "cume_celestial": (cume, -24), "parque_manobras": (parque, -23)}
+    for name in names or beds:
+        fn, tgt = beds[name]
+        x = fn()
+        x = x - x.mean(0)
+        for ch in (0, 1):
+            x[:, ch] = filt(x[:, ch], "hp", 32, circular=True)
+        x *= 10 ** ((tgt - rms_db(x)) / 20)
+        x, _gr = limiter(x, 0.5)                                 # circular as well
+        with tempfile.TemporaryDirectory() as td:
+            wav = os.path.join(td, name + ".wav")
+            write_wav(wav, x.ravel(), channels=2)
+            ogg = os.path.join(AMB_DIR, name + ".ogg")
+            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", wav, "-c:a", "libvorbis", "-q:a", "2",
+                            "-fflags", "+bitexact", "-flags:a", "+bitexact", "-map_metadata", "-1", ogg], check=True)
+        y = read_audio(ogg)
+        print("ambience %-20s %5.2f s peak %.2f rms %.1f dB lufs %.1f seam %.4f %4.0f KB" % (name, len(y) / SR, np.abs(y).max(), rms_db(y), lufs(y), np.abs(y[0] - y[-1]).max(), os.path.getsize(ogg) / 1024))
 
 
 # ============================================================================ verification
@@ -2076,6 +2305,9 @@ if __name__ == "__main__":
     args = sys.argv[1:]
     if "--verify" in args:
         sys.exit(0 if verify() else 1)
+    if "--ambience" in args:
+        make_ambience([a for a in args if not a.startswith("--")])
+        sys.exit(0)
     do_sfx = not args or "--sfx" in args
     do_music = not args or "--music" in args
     names = [a for a in args if not a.startswith("--")] or list(SONGS)
@@ -2084,3 +2316,5 @@ if __name__ == "__main__":
     if do_music:
         for nm in names:
             build_song(nm, SONGS[nm])
+    if not args:
+        make_ambience()

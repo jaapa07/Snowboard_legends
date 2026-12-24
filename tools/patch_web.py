@@ -8,7 +8,7 @@ What the engine does out of the box, measured with tools/audio_web.js:
   * looping sounds are rebuilt from scratch at the end of every turn: another copy, a gap, and the pitch falls back to 1;
   * a bus added while the game runs lands in the wrong place and cuts the master bus from the speakers (total silence);
   * bus effects do not exist, so nothing limits the sum of music and effects.
-After the patch one decoded buffer is shared by everything that plays it, only the current song stays in memory and loops
+After the patch one decoded buffer is shared by everything that plays it, only the current song and ambience stay in memory and loops
 are done by the browser itself; a compressor in front of the speakers stands in for the limiter. The script is safe to run twice and stops if the engine's code is not the one it knows."""
 import sys
 
@@ -26,9 +26,10 @@ EDITS = [
      "this.pauseTime=((GodotAudio.ctx.currentTime-this._sourceStartTime)/this.getPlaybackRate())%this._source.buffer.duration;"),
     ("_unpause(){this._restart();this.isPaused=false;this.pauseTime=0}",
      "_unpause(){this._restart();this._sourceStartTime=GodotAudio.ctx.currentTime-this.pauseTime;this.isPaused=false;this.pauseTime=0}"),
-    # a new song releases the previous one (anything longer than 20 s is a song)
+    # a new song releases the previous one (longer than 20 s), a new ambience the previous ambience (10 to 20 s)
     ("const audioBuffer=GodotAudio.ctx.createBuffer(numberOfChannels,framesTotal,sampleRate);",
-     "if(framesTotal>20*sampleRate){for(const s of Array.from(GodotAudio.samples.values())){if(s.id!==streamObjectId&&s._audioBuffer!=null&&s._audioBuffer.duration>20)s.clear()}}"
+     "const kind=d=>d>20?2:d>10?1:0,mine=kind(framesTotal/sampleRate);if(mine>0){for(const s of Array.from(GodotAudio.samples.values())){"
+     "if(s.id!==streamObjectId&&s._audioBuffer!=null&&kind(s._audioBuffer.duration)===mine)s.clear()}}"
      "const audioBuffer=GodotAudio.ctx.createBuffer(numberOfChannels,framesTotal,sampleRate);"),
     # AudioServer.add_bus() asks for position -1 = at the end, where create() has already put it
     ("if(index!==newBus.getId()){GodotAudio.Bus.move(newBus.getId(),index)}", "if(index>=0&&index!==newBus.getId()){GodotAudio.Bus.move(newBus.getId(),index)}"),

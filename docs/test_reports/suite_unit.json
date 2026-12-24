@@ -9,8 +9,8 @@
 	"engine": "4.4.1-stable (official)",
 	"failed": 0,
 	"failures": [],
-	"passed": 207,
-	"seconds": 6.8,
+	"passed": 249,
+	"seconds": 5.7,
 	"sections": {
 		"unit: automatic quality": {
 			"fail": 0,
@@ -44,6 +44,10 @@
 			"fail": 0,
 			"pass": 4
 		},
+		"unit: missions and ranks": {
+			"fail": 0,
+			"pass": 12
+		},
 		"unit: physics integration": {
 			"fail": 0,
 			"pass": 4
@@ -52,6 +56,10 @@
 			"fail": 0,
 			"pass": 2
 		},
+		"unit: results add up": {
+			"fail": 0,
+			"pass": 1
+		},
 		"unit: save / migration": {
 			"fail": 0,
 			"pass": 13
@@ -59,6 +67,10 @@
 		"unit: seeded RNG": {
 			"fail": 0,
 			"pass": 4
+		},
+		"unit: sound": {
+			"fail": 0,
+			"pass": 29
 		},
 		"unit: speed limits": {
 			"fail": 0,

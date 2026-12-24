@@ -80,6 +80,7 @@ func _ready() -> void:
 	root.add_child(toast)
 	stage = PreviewStage.new()
 	Audio.play_music("res://assets/audio/music/menu.ogg")
+	Audio.play_ambience(&"")
 	var start: String = String(Game.get_meta("menu_screen", "title")) if Game.has_meta("menu_screen") else "title"
 	if start in ["participants", "rider", "board", "track", "cup"]:
 		# direct entry (evidence captures / tests): prepare a race-setup flow with the default slots

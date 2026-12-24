@@ -33,6 +33,7 @@ var rng := RandomNumberGenerator.new()
 var _rank_t: float = 0.0
 var _count_t: float = 0.0
 var _last_count: int = 4
+var _last_run := false
 var _first_finish_t: float = -1.0
 var _finish_order: int = 0
 var _riding_cabins: Dictionary = {}
@@ -120,6 +121,7 @@ func _load() -> void:
 		Engine.max_fps = 0
 	var music := def.music_path
 	Audio.play_music(music)
+	Audio.play_ambience(Game.track_id)
 	phase = Phase.COUNTDOWN
 	_count_t = 3.6
 	await Game.cover_step(0.88)
@@ -592,7 +594,11 @@ func _lift_tick(delta: float) -> void:
 		var p := track.point_at(10.0 + (r.index / 2) * 3.0, lane * 3.0, 0.4)
 		r.exit_lift(p, track.fwd[track.idx_at(10.0)])
 		lap_changed.emit(r)
-		if r.is_human:
+		if r.is_human and r.lap == laps - 1 and not _last_run:   # the song runs faster until the finish
+			_last_run = true
+			Audio.play("last_lap")
+			Audio.music_tempo(1.08)
+		elif r.is_human:
 			Audio.play("lap")
 
 # ---------------------------------------------------------------- ranking / finish

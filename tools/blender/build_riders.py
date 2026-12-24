@@ -40,7 +40,7 @@ def build_mesh(rid, s):
 def build_armature(rid, j):
     global LEG_K
     k = j["k"]
-    LEG_K = j["H"].z / (0.60 * k) if j.get("arm") else 1.0   # crouches are authored for legs of 0.60 m
+    LEG_K = j["H"].z / 0.60 if j.get("arm") else 1.0         # crouches are authored for legs of 0.60 m
     arm_d = bpy.data.armatures.new(rid + "_rig")
     ob = bpy.data.objects.new(rid + "_rig", arm_d)
     bpy.context.scene.collection.objects.link(ob)
