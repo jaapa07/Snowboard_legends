@@ -8,7 +8,7 @@ import bpy
 from mathutils import Vector, Quaternion, Matrix
 from lib import *
 import mixamo_retarget as mixr
-from rider_mesh import build_mesh
+import rider_mesh, tripo_rider
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 P = math.pi
@@ -32,8 +32,15 @@ RIDERS = {
 }
 
 
+def build_mesh(rid, s):
+    """Generated body (tools/tripo) when the project has one, else the scripted sculpt."""
+    return tripo_rider.build_mesh(rid, s) if tripo_rider.available(rid) else rider_mesh.build_mesh(rid, s)
+
+
 def build_armature(rid, j):
+    global LEG_K
     k = j["k"]
+    LEG_K = j["H"].z / (0.60 * k) if j.get("arm") else 1.0   # crouches are authored for legs of 0.60 m
     arm_d = bpy.data.armatures.new(rid + "_rig")
     ob = bpy.data.objects.new(rid + "_rig", arm_d)
     bpy.context.scene.collection.objects.link(ob)
@@ -47,13 +54,16 @@ def build_armature(rid, j):
         return b
     bone("root", (0, 0, 0), (0, 0.3, 0))
     H, chest, neck, hc, hr = j["H"], j["chest"], j["neck"], j["head_c"], j["hr"]
-    bone("hips", H, H + U * 0.14 * k, "root")
-    bone("spine", H + U * 0.14 * k, neck, "hips")
+    waist = H + U * 0.14 * k if not j.get("arm") else H.lerp(neck, 0.26)
+    bone("hips", H, waist, "root")
+    bone("spine", waist, neck, "hips")
     bone("head", neck, hc + U * hr, "spine")
     for side, sn in ((1, "R"), (-1, "L")):
         sh = chest + R * side * 0.24 * j["bw"] * k + U * 0.1 * k
         el = sh + R * side * 0.08 * k - U * 0.2 * k + F * 0.03 * k
         wr = el + R * side * 0.03 * k - U * 0.18 * k + F * 0.06 * k
+        if j.get("arm"):
+            sh, el, wr = j["arm"][sn]
         bone(f"upperarm.{sn}", sh, el, "spine")
         bone(f"forearm.{sn}", el, wr, f"upperarm.{sn}")
         bone(f"hand.{sn}", wr, wr + (wr - el).normalized() * 0.1, f"forearm.{sn}")
@@ -92,6 +102,7 @@ def loc_local(rig, bname, v):
 
 
 BASE = {"hips_loc": (0, 0, -0.06)}
+LEG_K = 1.0
 
 
 def P_(**kw):
@@ -246,7 +257,7 @@ def apply_pose(rig, pose):
         pb.location = Vector()
     for bn, v in pose.items():
         if bn == "hips_loc":
-            rig.pose.bones["hips"].location = loc_local(rig, "hips", Vector(v))
+            rig.pose.bones["hips"].location = loc_local(rig, "hips", Vector(v) * LEG_K)
             continue
         if bn.endswith("_loc"):
             ib = bn[:-4]
@@ -295,14 +306,19 @@ def char_q(p=0, y=0, r=0):
     return axis_q(R, -p) @ axis_q(U, y) @ axis_q(F, r)
 
 
+def own_scale(keys):
+    """Captured hip moves already fit this body: cancel the scaling apply_pose gives to the authored ones."""
+    return [(fr, {**p, "hips_loc": tuple(x / LEG_K for x in p["hips_loc"])} if "hips_loc" in p else p) for fr, p in keys]
+
+
 def mocap_clips(rig):
     base = {b: char_q(*GLIDE.get(b, (0, 0, 0))) for b in mixr.ORDER}
     leg_scale = rig.data.bones["hips"].head_local.z / 0.85
     out = []
     for name, frames in MIX.items():
         _fn, ref, gain, foot, lb = MOCAP[name]
-        out.append((name, True, mixr.transfer(frames, base, GLIDE["hips_loc"], ref=ref, gain=gain,
-                                              leg_scale=leg_scale, move_back_foot=foot, loop_blend=lb)))
+        out.append((name, True, own_scale(mixr.transfer(frames, base, GLIDE["hips_loc"], ref=ref, gain=gain,
+                                                        leg_scale=leg_scale, move_back_foot=foot, loop_blend=lb))))
     return out
 
 
@@ -369,10 +385,10 @@ def abs_clip(rig, clip, rid):
     kw = {}
     if base is not None:
         kw = dict(base_q={b: char_q(*base.get(b, (0, 0, 0))) for b in mixr.ORDER}, base_hips_loc=base["hips_loc"])
-    return mixr.transfer_abs(smp, win, our_dir, F, leg_scale, loop_blend=10 if opt.get("loop", True) else 0,
-                             hips_clamp=opt.get("hips_clamp", 0.1), z_range=opt.get("z_range", (-0.3, 0.08)),
-                             speed=opt.get("speed", 1.0), upper_only=opt.get("upper_only", False),
-                             z_bias=opt.get("z_bias", 0.0), **kw)
+    return own_scale(mixr.transfer_abs(smp, win, our_dir, F, leg_scale, loop_blend=10 if opt.get("loop", True) else 0,
+                                       hips_clamp=opt.get("hips_clamp", 0.1), z_range=opt.get("z_range", (-0.3, 0.08)),
+                                       speed=opt.get("speed", 1.0), upper_only=opt.get("upper_only", False),
+                                       z_bias=opt.get("z_bias", 0.0), **kw))
 
 
 def make_actions(rig, victory_kind, rid=""):
