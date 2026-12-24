@@ -9,9 +9,11 @@ Capturas reais: `docs/screenshots/`.
 ## Revisão completa (v3)
 Relatórios desta revisão: `docs/test_reports/`; capturas: `docs/screenshots/v3/`.
 - ✅ **Pilotos novos (TripoSG)**: os 9 refeitos a partir de desenhos originais, com esqueleto, 27 clips, cerca de 10 mil triângulos e textura própria (rosto com nitidez 2,5× maior), retratos do menu e ícone do app tirados dos modelos — passo a passo em `tools/tripo/README.md`, licenças em `ASSET_LICENSES.md`; capturas `elenco.jpg`, `poses.jpg`, `menu_pilotos.jpg`, `web_corrida.jpg`.
+- ✅ **Poderes refeitos** (`scripts/fx/power_fx.gd`, `assets/shaders/{fog_bank,snow_wave,whirl,shield,halo}.gdshader`): a Névoa cobria a tela inteira de quem a usava e a Onda tampava a pista; os brilhos eram cortados pela neve em linha reta. Agora a névoa se abre em volta da câmera, a onda é uma crista baixa em anel, o escudo é transparente no meio, a mina brilha em vermelho. 12 ícones desenhados (`tools/gen_power_icons.py`) — captura `poderes.jpg`, visualizador `tests/view_powers.tscn`.
+- ✅ **HUD**: nomes dos adversários não se sobrepõem, aviso de poder abaixo do piloto, velocidade zerada no teleférico.
 - ✅ **Câmera mais perto em velocidade**: a suavização ficava 2,4 m para trás do ponto pedido (`LAG_LEAD` em `scripts/camera/chase_camera.gd`); distância real de ~7,8 → ~6 m (a spec permite 5 a 8 m).
 - ✅ **Testes**: 595 passaram, 0 falharam (unit 249, integração 180, e2e 130, IA 36 com 18 corridas nas 9 pistas).
-- ✅ **Desempenho da versão publicada** (`tools/perf_web.js`, sem GPU real): Vale 7,2–8 ms de CPU por quadro (mediana), pior quadro no meio da corrida 30 ms; Festival 7,9–8,9 ms, pior 28 ms; 0 efeitos compilados durante a corrida; 129–289 desenhos e 75–159 mil triângulos por quadro. ❌ FPS em iPhone real ainda não medido.
+- ✅ **Desempenho da versão publicada** (`tools/perf_web.js`, sem GPU real): Vale 6,5–7,7 ms de CPU por quadro (mediana), pior quadro no meio da corrida 29 ms (medido com os poderes novos); Festival 7,9–8,9 ms, pior 28 ms (medido antes deles); 0 efeitos compilados durante a corrida; 129–289 desenhos e 75–159 mil triângulos por quadro. ❌ FPS em iPhone real ainda não medido.
 - ✅ **Pacote web** 50 → 60,8 MB (texturas dos pilotos, fotos das pistas, som de fundo) — conferir com `python3 -I tools/pck_sizes.py novo.pck [antigo.pck]`.
 - ✅ **Fotos das pistas** de corridas reais, um piloto diferente em cada (`tools/gen_postcards.sh`).
 - ✅ **Linux**: corrida completa a partir do ZIP em pasta limpa. 🟡 **Windows**: exportado, `.exe` não executado (sem Windows aqui).
