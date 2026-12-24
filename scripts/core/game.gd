@@ -218,11 +218,29 @@ func goto_menu(screen: String = "main") -> void:
 	get_tree().change_scene_to_file("res://scenes/menus/main_menu.tscn")
 	_hide_cover_soon()
 
+var _course: Dictionary = {}   ## {track, life} of the race just finished: the podium stands on the same course
+
+func take_course() -> Dictionary:
+	## Hands the kept course over; the caller owns the nodes from here on.
+	var c := _course
+	_course = {}
+	return c
+
+func _keep_course() -> void:
+	take_course().values().filter(func(n): return is_instance_valid(n)).map(func(n): (n as Node).queue_free())
+	var rm := get_tree().get_first_node_in_group("race_manager") as RaceManager
+	if rm == null or rm.track == null or rm.life == null:
+		return
+	for n in [rm.life, rm.track]:
+		n.get_parent().remove_child(n)
+	_course = {"track": rm.track, "life": rm.life}
+
 func goto_results() -> void:
 	if _test_intercept("results"):
 		return
 	get_tree().paused = false
 	await show_cover()
+	_keep_course()
 	get_tree().change_scene_to_file("res://scenes/menus/results.tscn")
 	_hide_cover_soon()
 

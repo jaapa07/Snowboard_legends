@@ -32,8 +32,9 @@ if __name__ == "__main__":
     own = vnormals(v, f); bad = (nrm * own).sum(1) < 0.2; nrm[bad] = own[bad]
     seg = segment(v, f, M)
     # UVs: more texture for the face, which is what menus and portraits show large
-    sc = np.ones(len(v)); fz = M["neck_z"] + 0.35 * (M["head_top"] - M["neck_z"]); face = (v[:, 1] < M["neck"][1] - 0.03 * M["h"]) & (np.abs(v[:, 2] - fz) < 0.36 * (M["head_top"] - M["neck_z"])) & (seg == 1)
-    at = xatlas.Atlas(); at.add_mesh(v.astype(np.float32), f.astype(np.uint32), nrm.astype(np.float32)); co = xatlas.ChartOptions(); co.max_iterations = 4; co.max_cost = 4.0; co.normal_deviation_weight = 1.6; co.roundness_weight = 0.02; co.straightness_weight = 4.0
+    fz = M["neck_z"] + 0.42 * (M["head_top"] - M["neck_z"]); hh = M["head_top"] - M["neck_z"]; c = np.array([0.0, M["neck"][1], M["neck_z"]]); up = np.clip((v[:, 2] - M["neck_z"]) / (0.12 * M["h"]), 0, 1) * (seg == 1); g = c + (v - c) * (1 + 0.3 * up)[:, None]
+    r = np.hypot(v[:, 0], v[:, 2] - fz) / (0.42 * hh); front = (seg == 1) & (v[:, 1] < M["neck"][1]); b = np.exp(-r ** 4) * front; fc = c + (np.array([0.0, c[1], fz]) - c) * 1.3; g[:, 0] += (g[:, 0] - fc[0]) * 0.4 * b; g[:, 2] += (g[:, 2] - fc[2]) * 0.4 * b; face = b > 0.5
+    at = xatlas.Atlas(); at.add_mesh(g.astype(np.float32), f.astype(np.uint32), nrm.astype(np.float32)); co = xatlas.ChartOptions(); co.max_iterations = 4; co.max_cost = 4.0; co.normal_deviation_weight = 1.6; co.roundness_weight = 0.02; co.straightness_weight = 4.0
     po = xatlas.PackOptions(); po.resolution = 1024; po.padding = 4; po.bilinear = True; po.blockAlign = False; at.generate(co, po); vm, fi, uv = at[0]
     np.savez_compressed(D + "lo.npz", v=v.astype(np.float32), f=f.astype(np.int32), n=nrm.astype(np.float32), seg=seg, vm=vm.astype(np.int32), fi=fi.astype(np.int32), uv=uv.astype(np.float32), face=face)
     print(rid, "tris", len(f), "verts", len(v), "uv verts", len(vm), "charts", at.chart_count, "atlas %dx%d util %.2f" % (at.width, at.height, at.utilization), "seg", np.bincount(seg, minlength=6).tolist())

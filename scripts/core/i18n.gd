@@ -99,6 +99,10 @@ const S := {
 	"riders_n": ["Pilotos liberados", "Riders unlocked"], "boards_n": ["Pranchas na garagem", "Boards owned"],
 	"coach": ["Dicas durante a corrida", "Tips during the race"], "coach_again": ["Mostrar as dicas de novo", "Show the tips again"], "coach_reset": ["As dicas voltam na próxima corrida", "Tips are back in the next race"],
 	"hit_rival": ["ACERTOU %s!", "YOU HIT %s!"], "total": ["Total", "Total"], "new_missions": ["Novas missões no menu", "New missions in the menu"],
+	"win_big": ["VITÓRIA!", "VICTORY!"], "place_big": ["%s LUGAR", "%s PLACE"], "cup_win": ["CAMPEÃO DA COPA!", "CUP CHAMPION!"], "cup_place": ["%s NA COPA", "%s IN THE CUP"],
+	"finished_big": ["CHEGOU!", "FINISHED!"], "did_not_finish": ["NÃO TERMINOU", "DID NOT FINISH"], "race_word": ["corrida", "race"], "points_short": ["pts", "pts"],
+	"earn_race": ["Colocação", "Finishing place"], "earn_tricks": ["Manobras", "Tricks"], "earn_rank": ["Subida de posto", "Rank bonus"], "unlocked_short": ["LIBERADO", "UNLOCKED"],
+	"other_course": ["Outra pista", "Other course"], "other_event": ["Outra prova", "Other event"], "menu_word": ["Menu", "Menu"],
 	"credits_screen": ["Créditos do jogo", "Game credits"], "press_start": ["Pressione ENTER / START", "Press ENTER / START"],
 }
 

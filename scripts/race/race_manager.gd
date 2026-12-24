@@ -92,7 +92,7 @@ func _load() -> void:
 		world.add_child(life)
 		life.setup(track, self)
 	for r in riders:
-		if r.is_human and stats == null:
+		if (r.is_human or Game.has_meta("show_results")) and stats == null:   # captures of the results: the first AI stands in for the player
 			stats = RaceStats.new()
 			stats.setup(self, r)
 	_build_screens()
@@ -681,7 +681,7 @@ func _end_race() -> void:
 func build_results() -> Array:
 	var out: Array = []
 	for r in riders:
-		out.append({"index": r.index, "rider": String(r.def.id), "board": String(r.board.id), "human": r.is_human, "place": r.place,
+		out.append({"index": r.index, "rider": String(r.def.id), "board": String(r.board.id), "human": r.is_human or (stats and stats.rider == r), "place": r.place,
 			"time": r.finish_time, "tricks": r.trick_points_total, "coins": r.race_coins, "laps_done": r.lap,
 			"gates": gates_passed, "missed": gates_missed, "landings": landings_clean, "targets": targets_hit, "targets_total": targets.size(), "snowmen": snowmen_hit,
 			"flakes": specials.flakes_of(r).size() if specials else 0, "flake_ids": specials.flakes_of(r) if specials else [],

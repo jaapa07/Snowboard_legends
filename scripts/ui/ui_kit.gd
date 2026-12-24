@@ -106,6 +106,12 @@ static func flat(bg: Color, radius: int = 14, border: Color = Color.TRANSPARENT,
 	sb.skew = Vector2(skew, 0)
 	return sb
 
+static func glass(alpha: float = 0.88) -> StyleBoxFlat:
+	## Dark translucent panel that sits over a 3D scene.
+	var s := flat(Color(NAVY.r, NAVY.g, NAVY.b, alpha), 18, Color(0.5, 0.78, 1, 0.45), 2)
+	s.content_margin_left = 24; s.content_margin_right = 24; s.content_margin_top = 14; s.content_margin_bottom = 16
+	return s
+
 static func glyph(g: int, size: float, col: Color = Color.WHITE) -> TextureRect:
 	var r := TextureRect.new()
 	r.texture = UiShapes.icon(g)
