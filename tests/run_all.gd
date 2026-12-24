@@ -206,6 +206,8 @@ func _unit() -> void:
 	_u_save()
 	_u_rng()
 	_u_progression()
+	_u_missions()
+	_u_results_money()
 	_u_content()
 
 func _u_physics() -> void:
@@ -626,8 +628,75 @@ func _u_content() -> void:
 		if td.campaign:
 			check(near(float(data.length), td.length_m, 1.0), "course %s length %d m" % [tid, int(td.length_m)])
 
+func _u_missions() -> void:
+	begin("unit: missions and ranks")
+	var p := {}
+	var m := Missions.state(p)
+	check(m.active.map(func(a): return int(a.i)) == [0, 1, 2] and int(m.done) == 0, "a new profile starts with the first three missions", str(m))
+	var rep := Missions.apply(p, {"finish": 1, "tricks": 2, "coins": 50})
+	check(int(rep.credits) == 80 and rep.rows.filter(func(r): return r.done).size() == 2, "finished missions pay their reward", str(rep))
+	check(p.missions.active.size() == 3 and int(p.missions.done) == 2 and int(p.missions.active[0].have) == 2, "unfinished progress is kept and the list is refilled", str(p))
+	rep = Missions.apply(p, {"tricks": 1})
+	check(int(rep.credits) == 40 + Missions.RANK_BONUS and int(rep.rank_before) == 0 and int(rep.rank_after) == 1, "third mission promotes and pays the rank bonus", str(rep))
+	var q := {"missions": {"active": [{"i": 13, "have": 0}], "next": 14, "done": 0}}   # "one trick of 500 points"
+	rep = Missions.apply(q, {"best_trick": 480})
+	check(not bool(rep.rows[0].done) and int(q.missions.active[0].have) == 0, "single-race goals start over in the next race", str(q))
+	rep = Missions.apply(q, {"best_trick": 520})
+	check(bool(rep.rows[0].done), "single-race goal met")
+	var bad := []
+	for i in 160:
+		var e := Missions.entry(i)
+		for l in ["pt", "en"]:
+			var tx := Missions.text(i, l)
+			if tx == "" or tx.contains("%"):
+				bad.append([i, tx])
+		if int(e.need) < 1 or int(e.reward) < 40 or int(e.reward) > 200 or (Missions.BEST_CAP.has(e.stat) and int(e.need) > int(Missions.BEST_CAP[e.stat])):
+			bad.append([i, e])
+	check(bad.is_empty(), "160 missions: readable text, sane numbers", str(bad.slice(0, 4)))
+	var walk := {}
+	var twins := 0
+	for r in 300:   # a long career: every race fulfils everything
+		var st := {}
+		for k in Missions.KINDS: st[k] = 720 if k in ["spin", "points", "best_trick"] else 1
+		Missions.apply(walk, st)
+		var kinds: Array = walk.missions.active.map(func(a): return Missions.entry(int(a.i)).stat)
+		for k in kinds: twins += 1 if kinds.count(k) > 1 else 0
+	check(twins == 0 and walk.missions.active.size() == Missions.ACTIVE, "never two active missions about the same thing")
+	var top := Missions.rank(999)
+	check(bool(top.last) and int(top.index) == Missions.RANKS.size() - 1 and Missions.rank(999, "en").name == "Legend", "last rank")
+	for broken in [{"missions": 5}, {"missions": {"active": "x", "next": -4}}, {"missions": {"active": [{"i": 2}, {"x": 1}, 7], "next": 1}}]:
+		var fixed := Missions.state(broken)
+		check(fixed.active.size() == Missions.ACTIVE and int(fixed.next) >= 0, "damaged mission record is repaired", str(broken))
+
+func _u_results_money() -> void:
+	begin("unit: results add up")
+	var bad := []
+	var n := 0
+	for md in [Game.Mode.GRAND_PRIX, Game.Mode.QUICK_RACE, Game.Mode.TIME_TRIAL, Game.Mode.TRICK_ATTACK]:
+		for place in [1, 2, 4]:
+			for tricks in [0, 130, 990, 5000]:
+				_fresh_save()
+				Game.mode = md; Game.track_id = &"vale_pinheiros"; Game.cup_index = 0; Game.cup_race = 0; Game.cup_points.clear()
+				Game.last_results = [{"index": 0, "rider": "niko", "board": "starter", "human": true, "place": place, "time": 60.0, "tricks": tricks, "coins": 10, "laps_done": 4,
+					"gates": 0, "missed": 0, "landings": 0, "flake_ids": ["vale_pinheiros:0", "vale_pinheiros:3"], "stats": {"finish": 1, "tricks": 3, "coins": 50}}]
+				Game.results_processed = false
+				var before := Save.credits()
+				var rs := ResultsScreen.new()
+				rs.summary = Game.process_results()
+				var sum := 0
+				for e in rs.earnings(): sum += int(e[1])
+				rs.free()
+				n += 1
+				if sum != Save.credits() - before:
+					bad.append([md, place, tricks, sum, Save.credits() - before])
+				Game.process_results()
+				if sum != Save.credits() - before:
+					bad.append(["paid twice", md])
+	check(bad.is_empty(), "the lines on the screen are exactly what was paid, once (%d cases)" % n, str(bad.slice(0, 3)))
+	_fresh_save()
+
 # ================================================================ INTEGRATION
-const INTEGRATION := ["_i_full_race", "_i_turbo_in_race", "_i_never_stuck", "_i_items_and_stations", "_i_recovery_and_reset", "_i_pit_respawn", "_i_routes", "_i_progression_persist", "_i_modes", "_i_split_screen"]
+const INTEGRATION := ["_i_full_race", "_i_turbo_in_race", "_i_never_stuck", "_i_items_and_stations", "_i_recovery_and_reset", "_i_pit_respawn", "_i_routes", "_i_progression_persist", "_i_modes", "_i_split_screen", "_i_race_stats"]
 
 func _integration() -> void:
 	# --part 1/3 runs one third of the list, so that the slowest suite can run in parallel processes
@@ -638,6 +707,38 @@ func _integration() -> void:
 		var t := Time.get_ticks_msec()
 		await call(INTEGRATION[i])
 		print("  (%s %.1f s)" % [INTEGRATION[i], (Time.get_ticks_msec() - t) / 1000.0])
+
+func _i_race_stats() -> void:
+	begin("integration: numbers for the missions")
+	_fresh_save()
+	Game.set_meta("show_results", true)   # the first AI stands in for the player
+	var race := _new_race(&"vale_pinheiros", 2, Game.Mode.QUICK_RACE, 41)
+	Game.remove_meta("show_results")
+	var rm := _rm(race)
+	var r := rm.riders[0]
+	check(rm.stats != null and rm.stats.rider == r, "the race counts for the first player")
+	var seen := {"tricks": 0, "falls": 0, "coins": 0}
+	r.trick_landed.connect(func(_a, _b, _c, _d, q): seen.tricks += 0 if q == "sloppy" else 1)
+	r.crashed.connect(func(_a): seen.falls += 1)
+	var hud: RaceHUD = rm.huds[0] if not rm.huds.is_empty() else null
+	var toasts := [0]
+	var done := [{}]
+	rm.race_done.connect(func(s): done[0] = s)
+	while done[0].is_empty():
+		await get_tree().physics_frame
+		if hud and hud.toast: toasts[0] = 1
+	var row: Dictionary = Game.last_results.filter(func(x): return int(x.index) == 0)[0]
+	var st: Dictionary = row.stats
+	check(bool(row.human) and int(st.finish) == 1 and int(st.top2) == (1 if int(row.place) <= 2 else 0) and int(st.wins) == (1 if int(row.place) == 1 else 0), "place counted", str(st))
+	check(int(st.tricks) == seen.tricks and int(st.falls) == seen.falls and int(st.clean) == (1 if seen.falls == 0 else 0), "tricks and falls counted", str([seen, st]))
+	check(int(st.coins) > 0 and int(st.coins) >= int(row.coins), "coins counted even when spent", str(st.coins))
+	var met: bool = Missions.state(Save.profile()).active.any(func(a): return int(a.i) != 0 and Missions.progress(a, rm.stats.v) >= int(Missions.entry(int(a.i)).need))
+	check(hud == null or not met or toasts[0] == 1, "a mission met during the race is announced on the HUD", str(met))
+	var before := Save.credits()
+	var s := Game.process_results()
+	check(s.has("missions") and Save.credits() == before + int(s.credits) + int(s.missions.credits), "missions are paid with the results", str(s.get("missions", {}).get("credits", -1)))
+	await _end_race(race)
+	_fresh_save()
 
 func _i_full_race() -> void:
 	begin("integration: 5-run race, 4 riders, lift")
@@ -1436,7 +1537,13 @@ func _e2e() -> void:
 	await _press("ui_cancel")
 	check(not get_tree().paused, "Esc/B resumes")
 	await _press("pause")
-	await _press("ui_down")
+	var vol := float(Save.settings().music)
+	check(await _walk(Game.t("music_on")), "arrows reach the music switch")
+	await _press("ui_accept")
+	check(float(Save.settings().music) == 0.0 and (_focus() as Button).text == Game.t("music_off"), "music switched off from the pause menu")
+	await _press("ui_accept")
+	check(near(float(Save.settings().music), vol, 0.001), "and back to the volume it had", str(Save.settings().music))
+	check(await _walk(Game.t("sfx_on")) and await _walk(Game.t("to_menu")) and await _walk(Game.t("restart")), "every pause card can be reached")
 	await _press("ui_accept")
 	check(String(Game.get_meta("requested_scene", "")) == "race", "Restart requested from pause")
 	Game.remove_meta("requested_scene")
@@ -1655,6 +1762,32 @@ func _e2e_grand_prix() -> void:
 	res.queue_free()
 	await _frames(2)
 	Game.remove_meta("requested_scene")
+	_fresh_save()
+	# quick race: three ways out, all reachable
+	Game.mode = Game.Mode.QUICK_RACE
+	Game.last_results = rows.call([2, 0, 1, 3])
+	Game.results_processed = false
+	res = (load("res://scenes/menus/results.tscn") as PackedScene).instantiate()
+	add_child(res)
+	await _frames(5)
+	check(_focus() is Button and (_focus() as Button).text == Game.t("retry"), "quick race: 'Retry' focused")
+	check(await _walk(Game.t("menu_word")) and await _walk(Game.t("other_course")), "every way out can be reached")
+	await _press("ui_accept")
+	check(String(Game.get_meta("requested_scene", "")) == "menu:track", "'Other course' opens the course list", str(Game.get_meta("requested_scene", "")))
+	res.queue_free()
+	await _frames(2)
+	Game.remove_meta("requested_scene")
+	# loading cover: opens with the course, follows the steps, gets out of the way
+	var cover := LoadingCover.new()
+	add_child(cover)
+	await cover.open(&"lago_cristal", "x")
+	await cover.step(0.5)
+	check(cover.is_open() and near(cover._bar.value, 0.5, 0.001), "loading cover shows the progress")
+	cover.close()
+	check(cover.root.mouse_filter == Control.MOUSE_FILTER_IGNORE, "a closing cover does not swallow taps")
+	await get_tree().create_timer(0.5).timeout
+	check(not cover.is_open(), "loading cover closes")
+	cover.queue_free()
 	_fresh_save()
 
 # ================================================================ AI RACES

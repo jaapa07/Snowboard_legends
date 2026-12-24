@@ -2,6 +2,7 @@ extends Node
 ## Mix buses (Master/Music/SFX/Voice + limiter), music player with loop, pooled SFX voices.
 
 const MAX_VOICES := 24
+const BUSES: Array[String] = ["Master", "Music", "SFX", "Voice"]
 var music: AudioStreamPlayer
 var _pool: Array[AudioStreamPlayer] = []
 var _cache: Dictionary = {}
@@ -9,12 +10,13 @@ var _current_music: String = ""
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	for b in ["Music", "SFX", "Voice"]:
-		if AudioServer.get_bus_index(b) == -1:
-			AudioServer.add_bus()
-			var i := AudioServer.bus_count - 1
-			AudioServer.set_bus_name(i, b)
-			AudioServer.set_bus_send(i, "Master")
+	# All buses in one go: in the web version of Godot 4.4.1 add_bus() inserts the new bus in the wrong place, the master bus
+	# loses its way to the speakers and the whole game is silent (checked with tools/audio_level.js).
+	if AudioServer.bus_count < BUSES.size():
+		AudioServer.bus_count = BUSES.size()
+	for i in range(1, BUSES.size()):
+		AudioServer.set_bus_name(i, BUSES[i])
+		AudioServer.set_bus_send(i, &"Master")
 	if AudioServer.get_bus_effect_count(0) == 0:
 		var lim := AudioEffectHardLimiter.new()
 		lim.ceiling_db = -0.5
