@@ -289,9 +289,11 @@ func _desc_panel(parent: Control, w: float = 480.0) -> Label:
 func _choice(b: Button, show_it: Callable, confirm: Callable) -> void:
 	## A card with details. Focus shows them and accept confirms; on a touch screen the first tap only shows.
 	b.focus_entered.connect(func():
+		if b.is_queued_for_deletion():   # another screen was opened in the same frame
+			return
 		if _shown != b and not TouchControls.enabled():
 			_show_choice(b, show_it, confirm)
-		elif _shown == null:
+		elif not is_instance_valid(_shown):
 			_show_choice(b, show_it, confirm))
 	b.pressed.connect(func():
 		if TouchControls.enabled() and _shown != b:
@@ -302,7 +304,7 @@ func _choice(b: Button, show_it: Callable, confirm: Callable) -> void:
 		confirm.call())
 
 func _show_choice(b: Button, show_it: Callable, confirm: Callable) -> void:
-	if _shown is MenuCard and is_instance_valid(_shown):
+	if is_instance_valid(_shown) and _shown is MenuCard:   # (in this order: the card may be gone with its screen)
 		(_shown as MenuCard).picked = false
 	_shown = b
 	if b is MenuCard:

@@ -1541,6 +1541,7 @@ func _e2e() -> void:
 	await _frames(2)
 	await _e2e_garage()
 	await _e2e_grand_prix()
+	await _e2e_phone_menus()
 	await _e2e_touch()
 	# pause -> restart / menu in a live race (human slot)
 	begin("e2e: race pause / restart / quit")
@@ -1575,6 +1576,105 @@ func _e2e() -> void:
 	Game.remove_meta("requested_scene")
 	get_tree().paused = false
 	await _end_race(race)
+
+func _hover(c: Control) -> Control:
+	## The control a finger would really meet at the middle of c (null: nothing there).
+	var at := c.get_global_transform_with_canvas() * (c.size * 0.5)
+	var m := InputEventMouseMotion.new(); m.position = at; m.global_position = at
+	get_viewport().push_input(m, true)
+	return get_viewport().gui_get_hovered_control()
+
+func _tap(c: Control) -> void:
+	## A tap as the game gets it on a phone (Godot turns touches into mouse clicks): lands on whatever is on top at that point.
+	_hover(c)
+	var at := c.get_global_transform_with_canvas() * (c.size * 0.5)
+	for down in [true, false]:
+		var e := InputEventMouseButton.new(); e.button_index = MOUSE_BUTTON_LEFT; e.position = at; e.global_position = at; e.pressed = down
+		get_viewport().push_input(e, true)
+	await _frames(3)
+
+func _button(root: Node, text: String) -> Button:
+	for n in root.find_children("*", "Button", true, false):
+		if (n as Button).text == text and (n as Button).is_visible_in_tree():
+			return n
+	return null
+
+func _e2e_phone_menus() -> void:
+	begin("e2e: phone menus by tapping")
+	_fresh_save()
+	Save.settings()["lang_chosen"] = true
+	Save.settings()["touch_controls"] = "on"
+	Save.profile().cups_unlocked = 4
+	var win := get_window().size
+	get_window().size = Vector2i(1946, 900)   # iPhone 13 on its side
+	if Game.has_meta("requested_scene"):
+		Game.remove_meta("requested_scene")
+	var menu := (load("res://scenes/menus/main_menu.tscn") as PackedScene).instantiate() as MainMenu
+	add_child(menu)
+	await _frames(6)
+	# every button of every screen is on the screen and nothing invisible lies over it
+	var view := Rect2(Vector2.ZERO, get_viewport().get_visible_rect().size)
+	for scr in ["main", "rider", "board", "track", "cup", "challenges", "garage", "profile", "options", "controls", "credits"]:
+		if scr != "main":
+			menu._begin(Game.Mode.QUICK_RACE)
+			menu._start_picks()
+		menu.go(scr, false)
+		await _frames(4)
+		var bad := []; var n := 0
+		for b in menu.find_children("*", "Button", true, false):
+			if not (b as Button).is_visible_in_tree():
+				continue
+			var clip: ScrollContainer = null
+			var up: Node = b.get_parent()
+			while up != null and clip == null:
+				clip = up as ScrollContainer; up = up.get_parent()
+			var mid: Vector2 = (b as Control).get_global_rect().get_center()
+			if clip != null and not clip.get_global_rect().has_point(mid):
+				continue   # further down the list: comes into view by scrolling
+			n += 1
+			var top := _hover(b)
+			if not view.has_point(mid) or top == null or not (top == b or b.is_ancestor_of(top)):
+				bad.append("%s <- %s" % [(b as Button).text, top])
+			elif (b as Control).get_global_rect().size.y < 52.0:
+				bad.append("%s only %d high" % [(b as Button).text, int((b as Control).get_global_rect().size.y)])
+		check(bad.is_empty() and n > 0, "%s: each button in view can be tapped (%d)" % [scr, n], str(bad))
+		check(scr == "main" or (menu._back_btn != null and menu._back_btn.is_visible_in_tree()), "%s has its back button" % scr)
+	# main -> quick race goes straight to the courses with the rider shown; the chip swaps the rider and comes back
+	menu.history.clear()
+	menu.go("main", false)
+	await _frames(3)
+	await _tap(_button(menu, Game.t("quick_race")))
+	check(menu.screen == "track", "quick race opens the courses in one tap", menu.screen)
+	var niko: String = Registry.rider(&"niko").display_name; var mika: String = Registry.rider(&"mika").display_name
+	check(_button(menu, niko) != null, "the course screen shows who is riding")
+	await _tap(_button(menu, niko))
+	check(menu.screen == "rider", "tapping the rider opens the picker", menu.screen)
+	await _tap(_button(menu, mika))
+	check(menu.screen == "rider" and menu._shown == _button(menu, mika), "the first tap only shows another rider")
+	await _tap(_button(menu, Game.t("choose")))
+	await get_tree().create_timer(1.4).timeout
+	check(menu.screen == "board", "choosing goes on to the board", menu.screen)
+	await _tap(_button(menu, Game.t("choose")))
+	await get_tree().create_timer(1.3).timeout
+	check(menu.screen == "track" and _button(menu, mika) != null and String(Save.profile().equipped.rider) == "mika", "back on the courses with the new rider, saved", "%s %s" % [menu.screen, Save.profile().equipped])
+	await _tap(menu._back_btn)
+	check(menu.screen == "main", "the back button leaves the courses", menu.screen)
+	await _tap(_button(menu, Game.t("grand_prix")))
+	check(menu.screen == "cup", "grand prix opens the cups in one tap", menu.screen)
+	await _tap(menu._back_btn)
+	# and a race really starts with two taps on a course
+	await _tap(_button(menu, Game.t("quick_race")))
+	await _tap(_button(menu, Registry.track(&"lago_cristal").display_name))
+	await _tap(_button(menu, Game.t("race_now")))
+	for k in 3000:
+		await get_tree().process_frame
+		if Game.has_meta("requested_scene"):
+			break
+	check(String(Game.get_meta("requested_scene", "")) == "race" and Game.track_id == &"lago_cristal" and String(Game.participants[0].rider) == "mika" and String(Game.participants[0].device) == "touch", "the chosen course starts with the chosen rider on touch", str([Game.track_id, Game.participants[0]]))
+	menu.queue_free()
+	await _frames(2)
+	get_window().size = win
+	_fresh_save()
 
 func _e2e_touch() -> void:
 	begin("e2e: touch controls (handler level)")

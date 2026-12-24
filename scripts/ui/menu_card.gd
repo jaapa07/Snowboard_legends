@@ -42,7 +42,8 @@ static func make(title: String, sub: String, accent_: Color, min_size: Vector2, 
 		c.add_child(c._sub)
 	c.focus_entered.connect(c._on_focus.bind(true))
 	c.focus_exited.connect(c._on_focus.bind(false))
-	c.mouse_entered.connect(func(): c.grab_focus())
+	c.mouse_entered.connect(func():
+		if c.focus_mode != Control.FOCUS_NONE: c.grab_focus())
 	c.draw.connect(c._fit_text)
 	c._paint()
 	return c

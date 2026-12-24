@@ -16,6 +16,23 @@ func _ready() -> void:
 		"pause":
 			add_child(PauseMenu.new())
 			get_tree().paused = true
+		"toast":   # mission card over the HUD of a real race
+			Game.mode = Game.Mode.QUICK_RACE
+			Game.laps = 2
+			Game.headless_autoplay = true
+			Game.default_participants("niko", "starter")
+			Game.set_meta("show_results", true)
+			var race := (load("res://scenes/race/race.tscn") as PackedScene).instantiate()
+			RenderingServer.render_loop_enabled = false
+			add_child(race)
+			var rm := race.get_node("RaceManager") as RaceManager
+			while rm.race_time < 12.0:
+				await get_tree().process_frame
+			RenderingServer.render_loop_enabled = true
+			(rm.huds[0] as RaceHUD)._toasts.append(int(_arg("--mission", "1")))
+			(rm.huds[0] as RaceHUD)._next_toast()
+			for i in 26:
+				await get_tree().process_frame
 	for i in 12:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
