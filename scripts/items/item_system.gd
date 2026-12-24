@@ -3,7 +3,8 @@ extends Node3D
 ## Purchasing at stations, position-weighted rolls, and the runtime behaviour of all 10 items.
 ## Projectiles expire after 4 s, never pass through walls (ray test), are telegraphed visually and audibly.
 
-signal item_event(rider: RiderController, kind: String, item: StringName)
+signal item_event(rider: RiderController, kind: String, item: StringName)   ## kind: bought, used, hit (last_victim)
+var last_victim: RiderController
 
 const PRICE := 20
 const PROJECTILE_LIFE := 4.0
@@ -141,7 +142,7 @@ func use_item(r: RiderController, id: StringName) -> bool:
 				if o != r and o.global_position.distance_to(r.global_position) < 12.0:
 					var away: Vector3 = (o.global_position - r.global_position)
 					away.y = 0
-					if o.apply_hit("wave"):
+					if _strike(r, o, &"wave"):
 						o.push(away.normalized() * 7.0)
 			Audio.play_3d("wave", r)
 		&"comet":
@@ -188,6 +189,14 @@ func use_item(r: RiderController, id: StringName) -> bool:
 	item_event.emit(r, "used", id)
 	return true
 
+func _strike(from: RiderController, o: RiderController, id: StringName) -> bool:
+	## A power touched rider o: applies it and credits the player who used it.
+	var landed := o.apply_hit(String(id))
+	if landed and from != o:
+		last_victim = o
+		item_event.emit(from, "hit", id)
+	return landed
+
 func _nearest_ahead(r: RiderController, max_d: float) -> RiderController:
 	var best: RiderController = null
 	var bd := max_d
@@ -229,7 +238,7 @@ func _physics_process(delta: float) -> void:
 					if done:
 						break
 					if o != pj.owner and o.global_position.distance_to(nxt - Vector3.UP * 0.6) < 1.3:
-						o.apply_hit("snowball")
+						_strike(pj.owner, o, &"snowball")
 						_burst(nxt)
 						done = true
 						break
@@ -248,7 +257,7 @@ func _physics_process(delta: float) -> void:
 						done = true; _burst(np)
 				for o in race.riders:
 					if o != pj.owner and o.global_position.distance_to(np) < 1.4:
-						o.apply_hit("penguin")
+						_strike(pj.owner, o, &"penguin")
 						_burst(np)
 						done = true
 						break
@@ -270,7 +279,7 @@ func _physics_process(delta: float) -> void:
 					(pj.node as Node3D).global_position = pj.p
 					(pj.node as Node3D).look_at((pj.p as Vector3) + (tgt.global_position - (pj.p as Vector3)).normalized() + Vector3(0.001, 0, 0), Vector3.UP)
 					if tgt.global_position.distance_to(pj.p) < 1.8:
-						tgt.apply_hit("comet")
+						_strike(pj.owner, tgt, &"comet")
 						_burst(pj.p)
 						done = true
 			"whirl":
@@ -292,7 +301,7 @@ func _physics_process(delta: float) -> void:
 					done = true
 				for o in race.riders:
 					if o != pj.owner and o.global_position.distance_to(nxt) < 2.2:
-						if o.apply_hit("whirl"):
+						if _strike(pj.owner, o, &"whirl"):
 							o.offense_item = &""
 							o.utility_item = &""
 							o.items_changed.emit(o)
@@ -315,7 +324,7 @@ func _physics_process(delta: float) -> void:
 		if m.armed:
 			for o in race.riders:
 				if o.state == RiderController.State.GROUND and o.global_position.distance_to(m.p) < 1.4:
-					o.apply_hit("icemine")
+					_strike(m.owner, o, &"icemine")
 					_burst(m.p)
 					gone = true
 					break

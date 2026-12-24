@@ -346,6 +346,14 @@ func process_results() -> Dictionary:
 				album[fid] = true
 				s.unlocks.append("flake:" + String(fid))
 		Save.profile()["flake_album"] = album
+	# missions: progress of the save's owner; paid on top of the race credits
+	var stats := {}
+	for row in rows:   # split screen: always the first human, whoever finished ahead
+		if stats.is_empty():
+			stats = row.get("stats", {})
+	if not stats.is_empty():
+		s["missions"] = Missions.apply(Save.profile(), stats)
+		Save.add_credits(int(s.missions.credits))
 	Save.add_credits(int(s.credits))
 	Save.write()
 	pending_unlocks.assign(s.unlocks)

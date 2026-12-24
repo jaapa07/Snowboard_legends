@@ -1,9 +1,11 @@
 class_name MainMenu
 extends Node
-## Front end: title over a live 3D course, modes, 4-slot participant setup with device choice, rider select
-## (rotating rigged model + confirm animation), board select, course select with illustrated map, cup select,
+## Front end: title over a live 3D course, main menu with the player's rider and missions, 4-slot participant setup,
+## rider select (rigged model + confirm animation), board select, course select with pictures and map, cup select,
 ## skill games, garage/shop, profile/save, options with remapping. Fully keyboard/gamepad navigable
-## (ui_* actions; the theme draws a visible focus ring). ui_cancel goes back one screen.
+## (ui_* actions; the cards draw a visible focus ring). ui_cancel goes back one screen.
+## Touch: the first tap on a card shows its details, a second tap (or the big button) confirms; solo modes use the
+## rider and board shown on the main menu instead of asking again.
 
 const KEY_ACTIONS := ["steer_left", "steer_right", "tuck", "brake", "jump", "spin_left", "spin_right", "grab", "item_offense", "item_utility", "pause"]
 const ACTION_LABEL := {"jump": "jump_act", "pause": "pause_act"}
@@ -28,9 +30,15 @@ var flow_mode: int = Game.Mode.QUICK_RACE
 var slots: Array[Dictionary] = []      ## {type: "human"/"ai"/"empty", device}
 var pick_index: int = 0                ## which human is choosing
 var picks: Array[Dictionary] = []      ## per human {rider, board}
-var quick := {"laps": 0, "difficulty": 1, "items": true}   ## laps 0 = the course's own number of descents
+var quick := {"laps": 0, "difficulty": int(Save.settings().get("difficulty", 1)), "items": true}   ## laps 0 = the course's own number of descents
 var garage_filter: int = 0
+var equip_return: String = ""          ## screen to come back to after changing rider / board from the main menu
 var _back_btn: Button
+var _confirm: Callable                 ## what the big button of the current screen does with the shown card
+var _shown: Button                     ## card whose details are on screen (touch: a second tap confirms it)
+
+const COL := {"gp": Color(1.0, 0.72, 0.15), "quick": Color(1.0, 0.42, 0.28), "local": Color(0.25, 0.75, 1.0), "tt": Color(0.25, 0.85, 0.5),
+	"trick": Color(0.78, 0.42, 1.0), "skill": Color(1.0, 0.55, 0.75), "garage": Color(0.2, 0.8, 0.8), "plain": Color(0.45, 0.62, 0.95)}
 
 func _safe_inset() -> Vector2:
 	## Top/side inset of the display safe area (notch / Dynamic Island) in viewport units.
@@ -51,16 +59,14 @@ func _ready() -> void:
 	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var g := Gradient.new()
-	g.set_color(0, Color(0.02, 0.05, 0.16, 0.82)); g.set_color(1, Color(0.02, 0.05, 0.16, 0.0))
-	var gt := GradientTexture2D.new(); gt.gradient = g; gt.fill_from = Vector2(0, 0); gt.fill_to = Vector2(0.75, 0)
+	g.set_color(0, Color(0.02, 0.05, 0.18, 0.80)); g.set_color(1, Color(0.02, 0.05, 0.18, 0.55))
+	g.add_point(0.5, Color(0.03, 0.08, 0.24, 0.16))
+	var gt := GradientTexture2D.new(); gt.gradient = g; gt.fill_from = Vector2(0, 0); gt.fill_to = Vector2(1, 0)
 	shade.texture = gt
 	shade.stretch_mode = TextureRect.STRETCH_SCALE
 	root.add_child(shade)
 	content = MarginContainer.new()
 	content.set_anchors_preset(Control.PRESET_FULL_RECT)
-	for side in ["left", "right", "top", "bottom"]:
-		content.add_theme_constant_override("margin_" + side, 56)
-	content.add_theme_constant_override("margin_bottom", 70)
 	root.add_child(content)
 	footer = UiKit.label("", 20, Color(0.8, 0.9, 1))
 	footer.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
@@ -106,6 +112,8 @@ func back() -> void:
 		return
 	Audio.play("ui_back")
 	screen = history.pop_back()
+	if screen == equip_return:
+		equip_return = ""
 	# leaving a per-player pick screen walks back through players
 	_build()
 
@@ -114,33 +122,43 @@ func _build() -> void:
 		stage.get_parent().remove_child(stage)
 	for c in content.get_children():
 		c.queue_free()
+	_confirm = Callable()
+	_shown = null
+	var touch := TouchControls.enabled()
+	footer.visible = not touch
 	footer.text = "↑↓←→ / D-pad: %s    Enter / A: %s    Esc / B: %s" % (["navegar", "confirmar", "voltar"] if Game.lang() != "en" else ["navigate", "confirm", "back"])
-	if TouchControls.enabled():
-		footer.text = t("touch_footer")
 	var ins := _safe_inset()
-	content.add_theme_constant_override("margin_left", int(56 + ins.x))
-	content.add_theme_constant_override("margin_top", int(56 + ins.y))
-	var focus: Control = call("_screen_" + screen)
-	if focus:
-		focus.grab_focus.call_deferred()
+	var m := {"left": 44, "right": 44, "top": 30, "bottom": 58}
+	if touch:   # phones: only the display's own safe area, every unit counts
+		m = {"left": maxi(24, int(ins.x) + 8), "right": maxi(24, int(ins.x) + 8), "top": maxi(14, int(ins.y) + 6), "bottom": maxi(16, int(ins.y) + 14)}
+	for side in m:
+		content.add_theme_constant_override("margin_" + String(side), int(m[side]))
 	if _back_btn:
 		_back_btn.queue_free()
 		_back_btn = null
+	var focus: Control = call("_screen_" + screen)
+	if focus:
+		focus.grab_focus.call_deferred()
 	if screen != "title":
-		# always-visible back button (phones have no Esc / B; mouse users need one too), top-right inside the
-		# safe area. Anchored to the right edge: offsets are relative to that edge (the old absolute position
-		# was added to the right anchor and pushed the button off screen).
-		var big := TouchControls.enabled()
-		var w := 230.0 if big else 190.0
-		var h := 72.0 if big else 56.0
-		_back_btn = UiKit.button("◀ " + t("back"), back, w, h)
+		# always-visible back button (phones have no Esc / B; mouse users need one too), top-right inside the safe area
+		_back_btn = MenuCard.make(t("back"), "", COL.plain, _back_size(), 26).with_glyph(UiShapes.G.BACK, 44)
+		_back_btn.pressed.connect(back)
 		_back_btn.focus_mode = Control.FOCUS_NONE   # keep d-pad/keyboard focus on the screen's own controls
 		_back_btn.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-		_back_btn.offset_right = -(32.0 + ins.x)
-		_back_btn.offset_left = _back_btn.offset_right - w
-		_back_btn.offset_top = 22.0 + ins.y
-		_back_btn.offset_bottom = _back_btn.offset_top + h
+		_back_btn.offset_right = -float(m.right)
+		_back_btn.offset_left = _back_btn.offset_right - _back_size().x
+		_back_btn.offset_top = float(m.top)
+		_back_btn.offset_bottom = _back_btn.offset_top + _back_size().y
 		root.add_child(_back_btn)
+	# short slide-in: the screen changes, it does not blink
+	content.modulate.a = 0.0
+	content.position.x = 46.0
+	var tw := content.create_tween().set_parallel()
+	tw.tween_property(content, "modulate:a", 1.0, 0.16)
+	tw.tween_property(content, "position:x", 0.0, 0.22).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+
+func _back_size() -> Vector2:
+	return Vector2(214, 72) if TouchControls.enabled() else Vector2(178, 58)
 
 func show_toast(msg: String, col: Color = UiKit.GOLD) -> void:
 	toast.text = msg
@@ -187,42 +205,128 @@ func _input(e: InputEvent) -> void:
 		show_toast("%s → %s" % [t(ACTION_LABEL.get(a, a)), OS.get_keycode_string(k)])
 
 # ---------------------------------------------------------------- layout helpers
-func _two_columns(title_text: String, left_w: float = 620.0) -> Array:
-	var v := UiKit.vbox(18)
+func _area() -> Vector2:
+	## Room inside the margins, in interface units (a phone in landscape is much wider than 16:9).
+	var vs := get_viewport().get_visible_rect().size
+	return vs - Vector2(content.get_theme_constant("margin_left") + content.get_theme_constant("margin_right"),
+		content.get_theme_constant("margin_top") + content.get_theme_constant("margin_bottom"))
+
+func _page(title_text: String, chips: Array = []) -> HBoxContainer:
+	## Header (title, chips, room for the back button) over a row that holds the screen's columns.
+	var v := UiKit.vbox(14)
 	content.add_child(v)
-	v.add_child(UiKit.title(title_text))
-	var h := UiKit.hbox(36)
-	h.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var h := UiKit.hbox(16)
+	h.custom_minimum_size = Vector2(0, _back_size().y)
 	v.add_child(h)
-	var left := UiKit.vbox(10)
-	left.custom_minimum_size = Vector2(left_w, 0)
+	if title_text == "":   # main menu: the game's own name
+		h.add_child(UiKit.texture("res://assets/sprites/ui/logo.png", Vector2(_back_size().y * 1.25 * 1200.0 / 420.0, _back_size().y)))
+		(h.get_child(0) as TextureRect).stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	else:
+		var tl := UiKit.title(title_text)
+		tl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(tl)
+	h.add_child(UiKit.gap(true))
+	for c in chips:
+		h.add_child(c)
+	var room := Control.new()
+	room.custom_minimum_size = Vector2(_back_size().x + 8, 0)
+	h.add_child(room)
+	var body := UiKit.hbox(22)
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(body)
+	return body
+
+func _scroll(parent: Control, w: float) -> VBoxContainer:
 	var sc := ScrollContainer.new()
-	sc.custom_minimum_size = Vector2(left_w + 30, 0)
+	sc.custom_minimum_size = Vector2(w + 22, 0)
 	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	sc.follow_focus = true
-	sc.add_child(left)
-	h.add_child(sc)
-	var rp := UiKit.panel()   # dark panel keeps text readable over the bright 3D snow backdrop
-	rp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	rp.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	h.add_child(rp)
-	var right := UiKit.vbox(12)
-	rp.add_child(right)
-	return [left, right]
+	parent.add_child(sc)
+	var mg := MarginContainer.new()   # room for the focus ring, which would be clipped at the scroll border
+	for side in ["left", "right", "top", "bottom"]:
+		mg.add_theme_constant_override("margin_" + side, 8)
+	mg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.add_child(mg)
+	var left := UiKit.vbox(12)
+	left.custom_minimum_size = Vector2(w, 0)
+	mg.add_child(left)
+	return left
 
-func _desc_panel(parent: Control, w: float = 520.0) -> Label:
-	var l := UiKit.label("", 24)
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.custom_minimum_size = Vector2(w, 0)
+func _side(parent: Control, w: float = 0.0, fill: bool = true) -> VBoxContainer:
+	## Dark panel: keeps text readable over the bright 3D snow backdrop.
+	var rp := UiKit.panel()
+	rp.add_theme_stylebox_override("panel", _panel_box())
+	if w > 0.0:
+		rp.custom_minimum_size = Vector2(w, 0)
+	else:
+		rp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rp.size_flags_vertical = Control.SIZE_FILL if fill else Control.SIZE_SHRINK_BEGIN
+	parent.add_child(rp)
+	var right := UiKit.vbox(10)
+	rp.add_child(right)
+	return right
+
+func _panel_box() -> StyleBoxFlat:
+	var sb := UiKit.flat(Color(0.03, 0.07, 0.19, 0.86), 18, Color(0.5, 0.78, 1, 0.4), 2)
+	sb.content_margin_left = 24; sb.content_margin_right = 24; sb.content_margin_top = 18; sb.content_margin_bottom = 18
+	return sb
+
+func _two_columns(title_text: String, left_w: float = 620.0) -> Array:
+	var body := _page(title_text)
+	return [_scroll(body, left_w), _side(body, 0.0, false)]
+
+func _desc_panel(parent: Control, w: float = 480.0) -> Label:
+	var l := UiKit.wrap("", 24, w)
 	parent.add_child(l)
 	return l
 
-func _lock(b: Button, locked: bool) -> void:
-	if locked:
-		b.icon = LOCK_TEX
-		b.expand_icon = false
-		b.add_theme_constant_override("icon_max_width", 34)
+func _choice(b: Button, show_it: Callable, confirm: Callable) -> void:
+	## A card with details. Focus shows them and accept confirms; on a touch screen the first tap only shows.
+	b.focus_entered.connect(func():
+		if _shown != b and not TouchControls.enabled():
+			_show_choice(b, show_it, confirm)
+		elif _shown == null:
+			_show_choice(b, show_it, confirm))
+	b.pressed.connect(func():
+		if TouchControls.enabled() and _shown != b:
+			Audio.play("ui_move")
+			_show_choice(b, show_it, confirm)
+			return
+		Audio.play("ui_ok")
+		confirm.call())
+
+func _show_choice(b: Button, show_it: Callable, confirm: Callable) -> void:
+	if _shown is MenuCard and is_instance_valid(_shown):
+		(_shown as MenuCard).picked = false
+	_shown = b
+	if b is MenuCard:
+		(b as MenuCard).picked = true
+	_confirm = Callable() if b.disabled else confirm
+	show_it.call()
+	if _go_btn and is_instance_valid(_go_btn):
+		_go_btn.disabled = b.disabled
+
+var _go_btn: MenuCard
+
+func _go_button(parent: Control, text: String, glyph: int = UiShapes.G.PLAY, col: Color = Color(0.2, 0.78, 0.35)) -> MenuCard:
+	## Big button at the bottom of the details: does what the shown card does.
+	_go_btn = MenuCard.make(text, "", col, Vector2(0, 86 if TouchControls.enabled() else 72), 34).with_glyph(glyph, 54)
+	_go_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_go_btn.pressed.connect(func():
+		if _confirm.is_valid():
+			Audio.play("ui_ok")
+			_confirm.call())
+	parent.add_child(_go_btn)
+	return _go_btn
+
+func _name_of(d: Resource) -> String:
+	return d.display_name if Game.lang() != "en" or not "display_name_en" in d else d.display_name_en
+
+func _photo(id: StringName) -> Texture2D:
+	## In-game picture of a course (tools/gen_postcards.sh); the drawn map stands in when there is none.
+	var p := "res://assets/sprites/courses/%s.jpg" % id
+	return load(p) if ResourceLoader.exists(p) else load(Registry.track(id).map_path)
 
 # ---------------------------------------------------------------- title
 func _screen_title() -> Control:
@@ -275,32 +379,114 @@ func _os_lang() -> String:
 
 # ---------------------------------------------------------------- main
 func _screen_main() -> Control:
-	var cols := _two_columns(t("play"), 520)
-	var left: VBoxContainer = cols[0]
-	var desc := _desc_panel(cols[1])
-	var prof := UiKit.label("%s: %d" % [t("credits"), Save.credits()], 26, UiKit.GOLD)
-	cols[1].add_child(prof)
-	var entries := [
-		["grand_prix", "gp_desc", func(): _begin(Game.Mode.GRAND_PRIX)],
-		["quick_race", "quick_desc", func(): _begin(Game.Mode.QUICK_RACE)],
-		["local_mp", "local_mp_desc", func(): _begin_multiplayer()],
-		["time_trial", "tt_desc", func(): _begin(Game.Mode.TIME_TRIAL)],
-		["trick_attack", "trick_desc", func(): _begin(Game.Mode.TRICK_ATTACK)],
-		["skill_game", "select_challenge", func(): go("challenges")],
-		["garage", "garage_desc", func(): go("garage")],
-		["profile", "profile_desc", func(): go("profile")],
-		["options", "options_desc", func(): go("options")],
-		["quit", "quit_q", func(): get_tree().quit()],
-	]
-	var first: Button
-	for e in entries:
-		var b := UiKit.button(t(e[0]), e[2], 480)
-		var dk: String = e[1]
-		b.focus_entered.connect(func(): desc.text = t(dk) + ("\n\n" + t("multiplayer_hint") if dk in ["gp_desc", "quick_desc"] else ""))
-		left.add_child(b)
-		if first == null:
-			first = b
+	var prof := Save.profile()
+	var ms := Missions.state(prof)
+	var rk := Missions.rank(int(ms.done), Game.lang())
+	var body := _page("", [UiKit.chip(UiShapes.icon(UiShapes.G.STAR), String(rk.name), UiKit.ICE, UiKit.ICE), UiKit.credits_chip(Save.credits())])
+	var area := _area()
+	# --- modes
+	var cw := clampf(area.x * 0.42, 600.0, 760.0)
+	var left := UiKit.vbox(12)
+	left.custom_minimum_size = Vector2(cw, 0)
+	body.add_child(left)
+	var half := (cw - 12.0) * 0.5
+	var h := clampf((area.y - _back_size().y - 14.0 - 12.0 * 4.0 - 76.0 - 176.0) / 3.0, 96.0, 160.0)
+	var gp := _next_cup()
+	var gp_sub: String = (t("next_cup") % [_name_of_cup(gp), _name_of(Registry.track(Registry.CUPS[gp].tracks[0]))]) if gp >= 0 else t("gp_done")
+	var first := MenuCard.make(t("grand_prix"), gp_sub, COL.gp, Vector2(cw, 176), 40).with_glyph(UiShapes.G.TROPHY, 104)
+	first.pressed.connect(func(): Audio.play("ui_ok"); _begin(Game.Mode.GRAND_PRIX))
+	var medals := UiKit.hbox(4)
+	medals.alignment = BoxContainer.ALIGNMENT_END
+	for c in Registry.CUPS:
+		var md := UiKit.medal_icon(Save.medal(String(c.id)), 40) if Save.medal(String(c.id)) > 0 else UiKit.glyph(UiShapes.G.TROPHY, 30, Color(1, 1, 1, 0.25))
+		medals.add_child(md)
+	first.add_child(medals)
+	medals.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	medals.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	medals.offset_left = -200; medals.offset_right = -18; medals.offset_top = 14; medals.offset_bottom = 54
+	left.add_child(first)
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 12)
+	left.add_child(grid)
+	for e in [["quick_race", "quick_short", COL.quick, UiShapes.G.FLAG, func(): _begin(Game.Mode.QUICK_RACE)],
+			["local_mp", "local_short", COL.local, UiShapes.G.PEOPLE, func(): _begin_multiplayer()],
+			["time_trial", "tt_short", COL.tt, UiShapes.G.CLOCK, func(): _begin(Game.Mode.TIME_TRIAL)],
+			["tricks_card", "trick_short", COL.trick, UiShapes.G.STAR, func(): _begin(Game.Mode.TRICK_ATTACK)],
+			["skill_game", "skill_short", COL.skill, UiShapes.G.TARGET, func(): go("challenges")],
+			["garage", "garage_desc", COL.garage, UiShapes.G.BOARD, func(): go("garage")]]:
+		var b := MenuCard.make(t(e[0]), t(e[1]), e[2], Vector2(half, h), 27).with_glyph(e[3], 62)
+		var cb: Callable = e[4]
+		b.pressed.connect(func(): Audio.play("ui_ok"); cb.call())
+		grid.add_child(b)
+	var low := UiKit.hbox(12)
+	left.add_child(low)
+	var small := [["profile", UiShapes.G.PERSON, func(): go("profile")], ["options", UiShapes.G.GEAR, func(): go("options")]]
+	if not (OS.has_feature("web") or OS.has_feature("mobile")):   # a browser tab or a phone app is closed by the system
+		small.append(["quit", UiShapes.G.BACK, func(): get_tree().quit()])
+	for e in small:
+		var b := MenuCard.make(t(e[0]), "", COL.plain, Vector2((cw - 12.0 * (small.size() - 1)) / small.size(), 76), 26).with_glyph(e[1], 46)
+		var cb: Callable = e[2]
+		b.pressed.connect(func(): Audio.play("ui_ok"); cb.call())
+		low.add_child(b)
+	# --- the player's rider
+	var mid := UiKit.vbox(6)
+	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_child(mid)
+	stage.custom_minimum_size = Vector2(240, 300)
+	stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	mid.add_child(stage)
+	var rd := Registry.rider(StringName(prof.equipped.rider))
+	var bd := Registry.board(StringName(prof.equipped.board))
+	stage.show_rider(rd, bd)
+	var swap := MenuCard.make(rd.display_name, "%s  ·  %s" % [bd.display_name, t("swap")], rd.color, Vector2(240, 96), 32).with_icon(load(rd.portrait_path), 80)
+	swap.pressed.connect(func(): Audio.play("ui_ok"); _change_rider())
+	mid.add_child(swap)
+	# --- missions
+	var right := _side(body, clampf(area.x * 0.27, 390.0, 480.0), false)
+	_missions_box(right, ms, rk, clampf(area.x * 0.27, 390.0, 480.0) - 48.0)
 	return first
+
+func _missions_box(parent: Control, ms: Dictionary, rk: Dictionary, w: float) -> void:
+	var hd := UiKit.hbox(10)
+	parent.add_child(hd)
+	hd.add_child(UiKit.label(t("missions"), 32, UiKit.GOLD, true))
+	hd.add_child(UiKit.gap(true))
+	hd.add_child(UiKit.label(String(rk.name), 26, UiKit.ICE, true))
+	var from := int(rk.from); var to := int(rk.to)
+	var pr := UiKit.hbox(10)
+	parent.add_child(pr)
+	var pb := UiKit.bar(int(ms.done) - from if not rk.last else 1, maxi(1, to - from), Vector2(80, 16), UiKit.GOLD)
+	pb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	pr.add_child(pb)
+	pr.add_child(UiKit.label(t("rank_max") if rk.last else "%d/%d" % [int(ms.done) - from, to - from], 20, Color(0.8, 0.9, 1)))
+	if not rk.last:
+		parent.add_child(UiKit.wrap(t("rank_next") % [to - int(ms.done), String(Missions.rank(to, Game.lang()).name)], 20, w, Color(0.75, 0.86, 1)))
+	for a in ms.active:
+		parent.add_child(MissionRow.make(int(a.i), int(a.have), w))
+
+func _next_cup() -> int:
+	## First open cup still without a gold medal (-1: all gold).
+	for i in Registry.CUPS.size():
+		if i < int(Save.profile().cups_unlocked) and Save.medal(String(Registry.CUPS[i].id)) < 3:
+			return i
+	return -1
+
+func _name_of_cup(i: int) -> String:
+	return Registry.CUPS[i].name if Game.lang() != "en" else Registry.CUPS[i].name_en
+
+func _equipped_pick() -> Dictionary:
+	return {"rider": String(Save.profile().equipped.rider), "board": String(Save.profile().equipped.board)}
+
+func _change_rider() -> void:
+	## Rider + board picker opened from the main menu or from a course screen; comes back where it started.
+	equip_return = screen
+	slots = [{"type": "human", "device": "touch" if TouchControls.enabled() else "kb"}]
+	pick_index = 0
+	picks = [_equipped_pick()]
+	go("rider")
 
 func _begin(mode: int) -> void:
 	flow_mode = mode
@@ -308,7 +494,11 @@ func _begin(mode: int) -> void:
 	slots.append({"type": "human", "device": "touch" if TouchControls.enabled() else "kb"})
 	for i in 3:
 		slots.append({"type": "ai" if mode in [Game.Mode.GRAND_PRIX, Game.Mode.QUICK_RACE] else "empty", "device": ""})
-	if mode in [Game.Mode.GRAND_PRIX, Game.Mode.QUICK_RACE]:
+	if TouchControls.enabled():   # phone: straight to the course with the rider shown on the main menu
+		pick_index = 0
+		picks = [_equipped_pick()]
+		_after_picks()
+	elif mode in [Game.Mode.GRAND_PRIX, Game.Mode.QUICK_RACE]:
 		go("participants")
 	else:
 		_start_picks()
@@ -366,7 +556,7 @@ func _screen_participants() -> Control:
 	for i in 4:
 		var row := UiKit.hbox(14)
 		left.add_child(row)
-		var tag := UiKit.label("%s %d" % [t("slot"), i + 1], 28, [Color(1, 0.5, 0.4), Color(0.4, 0.75, 1), Color(0.5, 1, 0.55), Color(1, 0.85, 0.3)][i], true)
+		var tag := UiKit.label("%s %d" % [t("slot"), i + 1], 28, PLAYER_COLORS[i], true)
 		tag.custom_minimum_size = Vector2(130, 0)
 		row.add_child(tag)
 		var types := PackedStringArray([t("human"), t("cpu"), t("empty")]) if i > 0 else PackedStringArray([t("human")])
@@ -437,72 +627,86 @@ func _rider_taken(id: String) -> bool:
 	return false
 
 func _screen_rider() -> Control:
-	var cols := _two_columns(t("choose_rider_p") % (pick_index + 1), 560)
-	var left: VBoxContainer = cols[0]
+	var area := _area()
+	var body := _page(t("choose_rider_p") % (pick_index + 1) if picks.size() > 1 else t("select_rider"), [UiKit.credits_chip(Save.credits())])
+	var ch := clampf((area.y - _back_size().y - 14.0 - 2.0 * 12.0) / 3.0, 180.0, 240.0)
+	var cw := ch * 0.86
 	var grid := GridContainer.new()
 	grid.columns = 3
-	grid.add_theme_constant_override("h_separation", 14)
-	grid.add_theme_constant_override("v_separation", 14)
-	left.add_child(grid)
-	var right: VBoxContainer = cols[1]
-	stage.custom_minimum_size = Vector2(560, 430)
-	right.add_child(stage)
-	var name_l := UiKit.label("", 40, Color.WHITE, true)
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 12)
+	body.add_child(grid)
+	stage.custom_minimum_size = Vector2(260, 300)
+	stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_child(stage)
+	var iw := clampf(area.x * 0.31, 440.0, 540.0)
+	var right := _side(body, iw)
+	var name_l := UiKit.label("", 46, Color.WHITE, true)
 	right.add_child(name_l)
-	var tag_l := UiKit.label("", 22, Color(0.85, 0.92, 1))
-	tag_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	tag_l.custom_minimum_size = Vector2(560, 0)
+	var tag_l := UiKit.wrap("", 23, iw - 48.0)
 	right.add_child(tag_l)
 	var stats := UiKit.vbox(6)
 	right.add_child(stats)
+	var sig := UiKit.vbox(2)
+	right.add_child(sig)
+	right.add_child(UiKit.gap())
+	_go_button(right, t("choose"), UiShapes.G.CHECK)
 	var focus: Control
 	for rid in Registry.RIDER_IDS:
 		var def := Registry.rider(rid)
 		var owned := Save.has_rider(String(rid))
 		var secret := rid == &"kaito" and not owned
-		var b := Button.new()
-		b.custom_minimum_size = Vector2(170, 170)
-		b.focus_mode = Control.FOCUS_ALL
-		b.icon = load(def.portrait_path) if ResourceLoader.exists(def.portrait_path) and not secret else null
-		b.expand_icon = true
-		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
-		b.text = ("???" if secret else def.display_name)
-		if not owned and not secret:
-			b.add_child(_corner_lock())
-		b.disabled = not owned or _rider_taken(String(rid))
-		if not owned:
-			b.modulate = Color(0.55, 0.6, 0.75)
-		b.focus_mode = Control.FOCUS_ALL  # locked riders stay focusable so players can read the requirement
+		var b := MenuCard.make("???" if secret else def.display_name, "", def.color, Vector2(cw, ch), 25)
+		b.with_picture(null if secret else load(def.portrait_path), 46.0)
+		b.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var back_ := ColorRect.new()   # the rider's own colour behind the portrait
+		back_.color = def.color.darkened(0.35 if owned else 0.7)
+		back_.show_behind_parent = true
+		back_.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		back_.set_anchors_preset(Control.PRESET_FULL_RECT)
+		back_.offset_left = 5; back_.offset_right = -5; back_.offset_top = 5; back_.offset_bottom = -5
+		b.add_child(back_)
+		b.move_child(back_, 0)
+		(b.get_node("Picture") as TextureRect).offset_bottom = -44
+		if secret:
+			var q := UiKit.label("?", 96, Color(1, 1, 1, 0.5), true)
+			q.set_anchors_preset(Control.PRESET_FULL_RECT)
+			q.offset_bottom = -40
+			q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			q.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			q.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			b.add_child(q)
+		b.locked(not owned)
+		if owned and _rider_taken(String(rid)):
+			b.disabled = true
 		var d := def
-		b.focus_entered.connect(func():
-			Audio.play("ui_move", -6.0)
+		_choice(b, func():
 			stage.show_rider(d, Registry.board(StringName(picks[pick_index].board if picks[pick_index].board != "" else "starter")), secret)
 			name_l.text = "???" if secret else d.display_name
-			tag_l.text = (t("secret") + " — " + _unlock_text(d.unlock)) if secret else ((d.tagline_pt if Game.lang() != "en" else d.tagline_en)
-				+ "\n%s: %s (%d)  ·  %s" % [t("signature"), SignatureTricks.label(String(d.id), Game.lang()), int(SignatureTricks.of(String(d.id)).points), t("signature_hint")] + ("" if owned else "\n%s — %s" % [t("locked"), _unlock_text(d.unlock)]))
-			for c in stats.get_children():
-				c.queue_free()
+			name_l.add_theme_color_override("font_color", Color.WHITE if secret else d.color.lightened(0.55))
+			tag_l.text = (t("secret") if secret else (d.tagline_pt if Game.lang() != "en" else d.tagline_en)) + ("" if owned else "\n%s — %s" % [t("locked"), _unlock_text(d.unlock)])
+			_clear(stats); _clear(sig)
 			for st in [["speed", d.speed], ["control", d.control], ["jump", d.jump], ["accel", d.accel], ["resist", d.resist]]:
-				stats.add_child(UiKit.stat_bar(t(st[0]), 0 if secret else st[1], 5, d.color.lightened(0.2), 300)))
-		b.pressed.connect(func():
-			Audio.play("ui_ok")
-			picks[pick_index].rider = String(d.id)
-			stage.confirm()
-			Audio.play("unlock", -4.0)
-			_lock_input(1.1, func(): go("board")))
-		b.mouse_entered.connect(func(): b.grab_focus())
+				stats.add_child(UiKit.pips(t(st[0]), 0 if secret else int(st[1]), 5, d.color.lightened(0.15)))
+			if not secret:
+				var so := SignatureTricks.of(String(d.id))
+				sig.add_child(UiKit.label("%s: %s" % [t("signature"), SignatureTricks.label(String(d.id), Game.lang())], 23, UiKit.GOLD))
+				sig.add_child(UiKit.wrap(t("signature_touch") if TouchControls.enabled() else t("signature_hint"), 20, iw - 48.0, Color(0.78, 0.88, 1)))
+				sig.add_child(UiKit.label("%d %s" % [int(so.points), t("points").to_lower()], 20, Color(0.78, 0.88, 1))),
+			func():
+				picks[pick_index].rider = String(d.id)
+				stage.confirm()
+				Audio.play("unlock", -4.0)
+				_lock_input(1.1, func(): go("board")))
 		grid.add_child(b)
 		if String(rid) == picks[pick_index].rider or (focus == null and owned and not b.disabled):
 			focus = b
 	return focus
 
-func _corner_lock() -> TextureRect:
-	var lk := UiKit.texture("res://assets/sprites/ui/lock.png", Vector2(44, 44))
-	lk.position = Vector2(118, 8)
-	lk.size = Vector2(44, 44)
-	lk.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return lk
+func _clear(box: Control) -> void:
+	for c in box.get_children():
+		c.queue_free()
 
 func _unlock_text(u: String) -> String:
 	if u == "start":
@@ -526,39 +730,53 @@ func _lock_input(sec: float, then: Callable) -> void:
 		then.call())
 
 # ---------------------------------------------------------------- board select
+func _board_card(bd: BoardDefinition, sub: String, sz: Vector2) -> MenuCard:
+	var tint: Color = {"speed": COL.quick, "carving": COL.tt, "freestyle": COL.trick}.get(bd.category, COL.local)
+	return MenuCard.make(bd.display_name, sub, tint, sz, 26).with_icon(load("res://assets/sprites/boards/board_%s.png" % bd.id), sz.y - 16.0)
+
 func _screen_board() -> Control:
-	var cols := _two_columns(t("choose_board_p") % (pick_index + 1), 520)
-	var left: VBoxContainer = cols[0]
-	var right: VBoxContainer = cols[1]
-	stage.custom_minimum_size = Vector2(560, 360)
-	right.add_child(stage)
-	var info := UiKit.label("", 34, Color.WHITE, true)
+	var area := _area()
+	var body := _page(t("choose_board_p") % (pick_index + 1) if picks.size() > 1 else t("select_board"), [UiKit.credits_chip(Save.credits())])
+	var lw := clampf(area.x * 0.32, 440.0, 560.0)
+	var left := _scroll(body, lw)
+	stage.custom_minimum_size = Vector2(260, 300)
+	stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_child(stage)
+	var iw := clampf(area.x * 0.33, 480.0, 580.0)
+	var right := _side(body, iw)
+	var info := UiKit.label("", 40, Color.WHITE, true)
 	right.add_child(info)
-	var desc := UiKit.label("", 22)
-	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	desc.custom_minimum_size = Vector2(560, 0)
+	var desc := UiKit.wrap("", 23, iw - 48.0)
 	right.add_child(desc)
-	var stats := UiKit.vbox(6)
+	var stats := UiKit.vbox(8)
 	right.add_child(stats)
+	right.add_child(UiKit.gap())
+	_go_button(right, t("choose"), UiShapes.G.CHECK)
 	var focus: Control
 	var rdef := Registry.rider(StringName(picks[pick_index].rider))
 	for bid in Registry.BOARD_IDS:
 		if not Save.has_board(String(bid)):
 			continue
 		var bd := Registry.board(bid)
-		var b := UiKit.button("%s  ·  %s" % [bd.display_name, t(bd.category)], func():
-			picks[pick_index].board = String(bd.id)
-			stage.show_rider(rdef, bd)
-			stage.confirm()
-			_lock_input(0.8, _after_board), 480)
-		b.focus_entered.connect(func():
+		var lv := Save.board_level(String(bid))
+		var b := _board_card(bd, t(bd.category) + ("  ·  %s %d" % [t("upgrade_level"), lv] if lv > 0 else ""), Vector2(lw, 112))
+		_choice(b, func():
 			stage.show_board(bd)
 			info.text = bd.display_name
 			desc.text = bd.description_pt if Game.lang() != "en" else bd.description_en
-			_fill_board_stats(stats, bd, null, Save.board_level(String(bd.id))))
+			_fill_board_stats(stats, bd, null, Save.board_level(String(bd.id))),
+			func():
+				picks[pick_index].board = String(bd.id)
+				stage.show_rider(rdef, bd)
+				stage.confirm()
+				_lock_input(0.8, _after_board))
 		left.add_child(b)
 		if String(bid) == picks[pick_index].board or focus == null:
 			focus = b
+	var more := MenuCard.make(t("more_boards"), "", COL.garage, Vector2(lw, 76), 24).with_glyph(UiShapes.G.BOARD, 48)
+	more.pressed.connect(func(): Audio.play("ui_ok"); go("garage"))
+	left.add_child(more)
 	return focus
 
 func _fill_board_stats(box: VBoxContainer, bd: BoardDefinition, cmp: BoardDefinition, level: int = 0) -> void:
@@ -584,12 +802,23 @@ func _after_board() -> void:
 	if pick_index == 0:
 		Save.profile().equipped = {"rider": picks[0].rider, "board": picks[0].board}
 		Save.write()
+	if equip_return != "":   # only changing the main menu's rider
+		while not history.is_empty() and history.back() != equip_return:
+			history.pop_back()
+		history.pop_back()
+		var to := equip_return
+		equip_return = ""
+		go(to, false)
+		return
 	if pick_index < picks.size() - 1:
 		pick_index += 1
 		history.append("rider")   # back from next player's rider returns to previous board screen
 		screen = "rider"
 		_build()
 		return
+	_after_picks()
+
+func _after_picks() -> void:
 	match flow_mode:
 		Game.Mode.GRAND_PRIX:
 			go("cup")
@@ -599,6 +828,16 @@ func _after_board() -> void:
 		_:
 			go("track")
 
+func _rider_chip() -> Array:
+	## Phones skip the rider screens: the course screens show who is riding and lead to the picker.
+	if not TouchControls.enabled() or picks.is_empty():
+		return []
+	picks[0] = _equipped_pick()
+	var rd := Registry.rider(StringName(picks[0].rider))
+	var b := MenuCard.make(rd.display_name, t("swap"), rd.color, Vector2(250, _back_size().y), 24).with_icon(load(rd.portrait_path), 60)
+	b.pressed.connect(func(): Audio.play("ui_ok"); _change_rider())
+	return [b]
+
 # ---------------------------------------------------------------- course select
 func _track_unlocked(id: StringName) -> bool:
 	if id in Registry.EXTRA_TRACK_IDS:
@@ -607,107 +846,225 @@ func _track_unlocked(id: StringName) -> bool:
 	return cup < int(Save.profile().cups_unlocked)
 
 func _screen_track() -> Control:
-	var cols := _two_columns(t("select_track"), 560)
-	var left: VBoxContainer = cols[0]
-	var right: VBoxContainer = cols[1]
-	var map := UiKit.texture("", Vector2(520, 360))
-	right.add_child(map)
+	var area := _area()
+	var body := _page(t("select_track"), _rider_chip())
+	var iw := clampf(area.x * 0.36, 520.0, 660.0)
+	var lw := area.x - iw - 22.0 - 22.0 - 16.0
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 12)
+	_scroll(body, lw).add_child(grid)
+	var cw := (lw - 24.0) / 3.0
+	var ch := maxf(170.0, (area.y - _back_size().y - 14.0 - 16.0 - 24.0) / 3.0)
+	var right := _side(body, iw)
 	var nm := UiKit.label("", 38, Color.WHITE, true)
 	right.add_child(nm)
-	var desc := _desc_panel(right)
-	var focus: Control
+	var facts := UiKit.hbox(12)
+	right.add_child(facts)
+	var map := UiKit.texture("", Vector2(iw - 48.0, clampf(area.y * 0.26, 170.0, 250.0)))
+	right.add_child(map)
+	var desc := UiKit.wrap("", 22, iw - 48.0)
+	right.add_child(desc)
+	right.add_child(UiKit.gap())
 	if flow_mode == Game.Mode.QUICK_RACE:
 		var lap_opts := PackedStringArray([t("course_default")])
 		for n in range(1, 10):
 			lap_opts.append(str(n))
-		var lc := Cycler.new().setup(t("laps"), lap_opts, int(quick.laps), 540)
+		var opts := UiKit.vbox(8)
+		right.add_child(opts)
+		var lc := Cycler.new().setup(t("laps"), lap_opts, int(quick.laps), iw - 48.0)
 		lc.changed.connect(func(k): quick.laps = k)
-		left.add_child(lc)
-		var dc := Cycler.new().setup(t("difficulty"), PackedStringArray([t("easy"), t("normal"), t("expert")]), int(quick.difficulty), 540)
-		dc.changed.connect(func(k): quick.difficulty = k)
-		left.add_child(dc)
-		var ic := Cycler.new().setup(t("items"), PackedStringArray([t("on"), t("off")]), 0 if quick.items else 1, 540)
+		opts.add_child(lc)
+		opts.add_child(_difficulty_cycler(iw - 48.0))
+		var ic := Cycler.new().setup(t("items"), PackedStringArray([t("on"), t("off")]), 0 if quick.items else 1, iw - 48.0)
 		ic.changed.connect(func(k): quick.items = k == 0)
-		left.add_child(ic)
+		opts.add_child(ic)
+	_go_button(right, t("race_now"), UiShapes.G.FLAG)
+	var focus: Control
 	var ids: Array = Registry.TRACK_IDS.duplicate()
 	if flow_mode in [Game.Mode.QUICK_RACE, Game.Mode.TIME_TRIAL, Game.Mode.SKILL_LANDING, Game.Mode.SKILL_COINS]:
 		ids += Registry.EXTRA_TRACK_IDS
 	for tid in ids:
 		var td := Registry.track(tid)
 		var ok := _track_unlocked(tid)
-		var nm_txt := td.display_name if Game.lang() != "en" else td.display_name_en
-		var b := UiKit.button(nm_txt, func():
-			Game.track_id = td.id
-			_launch(), 540)
-		b.disabled = not ok
-		_lock(b, not ok)
-		b.focus_mode = Control.FOCUS_ALL
-		b.focus_entered.connect(func():
+		var b := MenuCard.make(_name_of(td), "", _track_color(tid), Vector2(cw, ch), 24).with_picture(_photo(tid), 48.0)
+		b.locked(not ok)
+		_choice(b, func():
 			map.texture = load(td.map_path) if ResourceLoader.exists(td.map_path) else null
-			nm.text = nm_txt
-			var rec := ""
-			if flow_mode == Game.Mode.TIME_TRIAL:
-				var board: String = picks[0].board if picks.size() > 0 else "starter"
-				rec = "\n%s (%s): %s" % [t("best"), Registry.board(StringName(board)).display_name, UiKit.fmt_time(Save.record(String(td.id), board))]
-			desc.text = "%s\n%s: %d m  ·  %s: %d%s%s" % [td.description_pt if Game.lang() != "en" else td.description_en, t("length"), int(td.length_m), t("laps"), td.default_laps, rec,
-				"" if ok else "\n%s — %s" % [t("locked"), t("cup_locked")]])
-		left.add_child(b)
+			nm.text = _name_of(td)
+			_clear(facts)
+			facts.add_child(UiKit.chip(UiShapes.icon(UiShapes.G.FLAG), "%d × %d m" % [td.default_laps, int(td.length_m)], UiKit.ICE))
+			var bt := _best_time(String(tid))
+			if bt > 0.0:
+				facts.add_child(UiKit.chip(UiShapes.icon(UiShapes.G.CLOCK), UiKit.fmt_time(bt), UiKit.GOLD))
+			desc.text = (td.description_pt if Game.lang() != "en" else td.description_en) + ("" if ok else "\n%s — %s" % [t("locked"), t("cup_locked")]),
+			func():
+				Game.track_id = td.id
+				_launch())
+		grid.add_child(b)
 		if focus == null and ok:
 			focus = b
 	return focus
 
+func _difficulty_cycler(w: float) -> Cycler:
+	var dc := Cycler.new().setup(t("difficulty"), PackedStringArray([t("easy"), t("normal"), t("expert")]), int(quick.difficulty), w)
+	dc.changed.connect(func(k):
+		quick.difficulty = k
+		Save.settings()["difficulty"] = k   # remembered between sessions
+		Save.write())
+	return dc
+
+func _best_time(tid: String) -> float:
+	## Time trial record: with the board in use when racing the clock, otherwise the best of any board.
+	if flow_mode == Game.Mode.TIME_TRIAL and picks.size() > 0:
+		return Save.record(tid, String(picks[0].board))
+	var best := 0.0
+	for b in Save.data.records.get(tid, {}):
+		var v := float(Save.data.records[tid][b])
+		if best <= 0.0 or v < best:
+			best = v
+	return best
+
+func _track_color(tid: StringName) -> Color:
+	var c := Registry.cup_of(tid)
+	return [COL.local, COL.quick, COL.tt, COL.gp][c] if c >= 0 else COL.trick
+
 # ---------------------------------------------------------------- cup select
 func _screen_cup() -> Control:
-	var cols := _two_columns(t("select_cup"), 560)
-	var left: VBoxContainer = cols[0]
-	var right: VBoxContainer = cols[1]
-	var maps := UiKit.hbox(12)
-	right.add_child(maps)
-	var m1 := UiKit.texture("", Vector2(300, 210)); var m2 := UiKit.texture("", Vector2(300, 210))
-	maps.add_child(m1); maps.add_child(m2)
-	var desc := _desc_panel(right)
-	var dc := Cycler.new().setup(t("difficulty"), PackedStringArray([t("easy"), t("normal"), t("expert")]), int(quick.difficulty), 540)
-	dc.changed.connect(func(k): quick.difficulty = k)
-	left.add_child(dc)
+	var area := _area()
+	var body := _page(t("select_cup"), _rider_chip())
+	var iw := clampf(area.x * 0.34, 480.0, 600.0)
+	var lw := area.x - iw - 22.0
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 14)
+	grid.add_theme_constant_override("v_separation", 14)
+	grid.custom_minimum_size = Vector2(lw, 0)
+	body.add_child(grid)
+	var cw := (lw - 14.0) * 0.5
+	var ch := (area.y - _back_size().y - 14.0 - 14.0) * 0.5
+	var right := _side(body, iw)
+	var nm := UiKit.label("", 42, Color.WHITE, true)
+	right.add_child(nm)
+	var med := UiKit.hbox(12)
+	right.add_child(med)
+	var desc := UiKit.wrap("", 24, iw - 48.0)
+	right.add_child(desc)
+	var prizes := UiKit.vbox(6)
+	right.add_child(prizes)
+	right.add_child(UiKit.gap())
+	right.add_child(_difficulty_cycler(iw - 48.0))
+	_go_button(right, t("start"), UiShapes.G.TROPHY)
 	var focus: Control
+	var want := maxi(0, _next_cup())
 	for i in Registry.CUPS.size():
 		var cup: Dictionary = Registry.CUPS[i]
 		var ok := i < int(Save.profile().cups_unlocked)
 		var md := Save.medal(String(cup.id))
-		var row := UiKit.hbox(10)
-		var cname: String = cup.name if Game.lang() != "en" else cup.name_en
-		var b := UiKit.button(cname, func(): _launch_cup(i), 470)
-		b.disabled = not ok
-		_lock(b, not ok)
-		row.add_child(b)
-		row.add_child(UiKit.medal_icon(md, 52))
-		left.add_child(row)
-		b.focus_entered.connect(func():
-			var t1 := Registry.track(cup.tracks[0]); var t2 := Registry.track(cup.tracks[1])
-			m1.texture = load(t1.map_path); m2.texture = load(t2.map_path)
-			var names := "%s  +  %s" % [t1.display_name, t2.display_name] if Game.lang() != "en" else "%s  +  %s" % [t1.display_name_en, t2.display_name_en]
-			desc.text = "%s\n%s: %s\n%s" % [names, t("medal"), t(["no_medal", "medal_bronze", "medal_silver", "medal_gold"][md]) if md > 0 else t("no_medal"),
-				"" if ok else "%s — %s" % [t("locked"), t("cup_locked")]])
-		if focus == null and ok:
+		var b := MenuCard.make(_name_of_cup(i), "", _track_color(cup.tracks[0]), Vector2(cw, ch), 32).with_picture(_photo(cup.tracks[0]), 62.0)
+		var p1 := b.get_node("Picture") as TextureRect   # the cup's two courses side by side
+		var p2 := p1.duplicate() as TextureRect
+		p2.texture = _photo(cup.tracks[1])
+		b.add_child(p2)
+		b.move_child(p2, 1)
+		p1.anchor_right = 0.5; p1.offset_right = -3
+		p2.anchor_left = 0.5; p2.offset_left = 3
+		b.locked(not ok)
+		if not ok:
+			p2.modulate = p1.modulate
+		elif md > 0:
+			b.with_corner(UiKit.medal_icon(md, 76), 76)
+		_choice(b, func():
+			nm.text = _name_of_cup(i)
+			_clear(med)
+			med.add_child(UiKit.medal_icon(md, 56) if md > 0 else UiKit.glyph(UiShapes.G.TROPHY, 44, Color(1, 1, 1, 0.4)))
+			med.add_child(UiKit.label(t(["no_medal", "medal_bronze", "medal_silver", "medal_gold"][md]), 28, UiKit.GOLD if md > 0 else Color(0.8, 0.88, 1), true))
+			desc.text = "1.  %s\n2.  %s\n%s%s" % [_name_of(Registry.track(cup.tracks[0])), _name_of(Registry.track(cup.tracks[1])), t("cup_points"),
+				"" if ok else "\n%s — %s" % [t("locked"), t("cup_locked")]]
+			_clear(prizes)
+			_cup_prizes(prizes, i),
+			func(): _launch_cup(i))
+		grid.add_child(b)
+		if ok and (focus == null or i == want):
 			focus = b
 	return focus
 
+func _cup_prizes(box: Control, i: int) -> void:
+	## Riders and boards still locked behind this cup's medals.
+	var id := String(Registry.CUPS[i].id)
+	var list: Array = []
+	for rid in Registry.RIDER_IDS:
+		var r := Registry.rider(rid)
+		if String(r.unlock).begins_with(id + ":") and not Save.has_rider(String(rid)):
+			list.append([String(r.unlock).get_slice(":", 1), load(r.portrait_path), "???" if rid == &"kaito" else r.display_name, rid == &"kaito"])
+	for bid in Registry.BOARD_IDS:
+		var bd := Registry.board(bid)
+		if String(bd.unlock).begins_with(id + ":") and not Save.board_unlocked(String(bid)):
+			list.append([String(bd.unlock).get_slice(":", 1), load("res://assets/sprites/boards/board_%s.png" % bid), bd.display_name, false])
+	if list.is_empty():
+		return
+	box.add_child(UiKit.label(t("prizes"), 24, UiKit.GOLD, true))
+	for e in list:
+		var row := UiKit.hbox(10)
+		row.add_child(UiKit.medal_icon(["", "bronze", "silver", "gold"].find(String(e[0])), 34))
+		var pic := UiKit.texture("", Vector2(44, 44))
+		pic.texture = e[1]
+		if e[3]:
+			pic.modulate = Color(0.05, 0.07, 0.15)
+		row.add_child(pic)
+		row.add_child(UiKit.label(String(e[2]), 23))
+		box.add_child(row)
+
 # ---------------------------------------------------------------- challenges
 func _screen_challenges() -> Control:
-	var cols := _two_columns(t("select_challenge"), 520)
-	var left: VBoxContainer = cols[0]
-	var desc := _desc_panel(cols[1])
+	var area := _area()
+	var body := _page(t("select_challenge"), _rider_chip() if not picks.is_empty() else [])
+	var iw := clampf(area.x * 0.36, 480.0, 640.0)
+	var lw := area.x - iw - 22.0 - 22.0 - 16.0
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 12)
+	_scroll(body, lw).add_child(grid)
+	var right := _side(body, iw)
+	var nm := UiKit.label("", 38, Color.WHITE, true)
+	right.add_child(nm)
+	var desc := UiKit.wrap("", 25, iw - 48.0)
+	right.add_child(desc)
+	var goals := UiKit.vbox(8)
+	right.add_child(goals)
+	right.add_child(UiKit.gap())
+	_go_button(right, t("play"), UiShapes.G.PLAY)
 	var first: Control
-	for e in [["slalom", "slalom_desc", Game.Mode.SKILL_SLALOM, "slalom_missed"], ["landing", "landing_desc", Game.Mode.SKILL_LANDING, "landing"],
-			["coin_rush", "coins_desc", Game.Mode.SKILL_COINS, "coins"], ["targets", "targets_desc", Game.Mode.SKILL_TARGETS, "targets"],
-			["snowmen", "snowmen_desc", Game.Mode.SKILL_SNOWMEN, "snowmen"], ["flake_hunt", "flake_hunt_desc", Game.Mode.SKILL_FLAKES, "flakes"],
-			["trick_attack", "trick_desc", Game.Mode.TRICK_ATTACK, "trick"]]:
-		var m: int = e[2]
-		var b := UiKit.button(t(e[0]), func(): _begin(m), 480)
-		var dk: String = e[1]
+	for e in [["trick_attack", "trick_desc", Game.Mode.TRICK_ATTACK, "trick", UiShapes.G.STAR, COL.trick, "points"],
+			["targets", "targets_desc", Game.Mode.SKILL_TARGETS, "targets", UiShapes.G.TARGET, COL.quick, "targets_hit"],
+			["snowmen", "snowmen_desc", Game.Mode.SKILL_SNOWMEN, "snowmen", UiShapes.G.BURST, COL.local, "snowmen_hit"],
+			["flake_hunt", "flake_hunt_desc", Game.Mode.SKILL_FLAKES, "flakes", UiShapes.G.STAR, COL.gp, "golden_flakes"],
+			["coin_rush", "coins_desc", Game.Mode.SKILL_COINS, "coins", UiShapes.G.COIN, COL.gp, "coins"],
+			["slalom", "slalom_desc", Game.Mode.SKILL_SLALOM, "slalom_missed", UiShapes.G.FLAG, COL.tt, "missed_gates"],
+			["landing", "landing_desc", Game.Mode.SKILL_LANDING, "landing", UiShapes.G.CHECK, COL.skill, "landing"]]:
 		var th: Array = Game.SKILL_THRESHOLDS[e[3]]
-		b.focus_entered.connect(func(): desc.text = "%s\n\n%s: %s" % [t(dk), t("thresholds"), " / ".join(th.map(func(x): return str(x)))])
-		left.add_child(b)
+		var md := 0
+		for k in (Save.profile().skill_medals as Dictionary):   # best medal of this challenge on any course
+			if String(k).get_slice(":", 0) == String(e[3]):
+				md = maxi(md, int(Save.profile().skill_medals[k]))
+		var b := MenuCard.make(t(e[0]), t("medal_" + ["", "bronze", "silver", "gold"][md]) if md > 0 else t("no_medal"), e[5], Vector2((lw - 12.0) * 0.5, 126), 27).with_glyph(e[4], 68)
+		if md > 0:
+			b.with_corner(UiKit.medal_icon(md, 52), 52)
+		_choice(b, func():
+			nm.text = t(e[0])
+			desc.text = t(e[1])
+			_clear(goals)
+			for m in 3:
+				var row := UiKit.hbox(12)
+				row.add_child(UiKit.medal_icon(m + 1, 44))
+				row.add_child(UiKit.label(("%s: %s %d" % [t(e[6]), t("up_to"), int(th[m])]) if e[3] == "slalom_missed" else "%s: %d" % [t(e[6]), int(th[m])], 25, UiKit.GOLD if md > m else Color.WHITE))
+				if md > m:
+					row.add_child(UiKit.glyph(UiShapes.G.CHECK, 30, UiKit.GREEN))
+				goals.add_child(row),
+			func(): _begin(int(e[2])))
+		grid.add_child(b)
 		if first == null:
 			first = b
 	return first
@@ -860,11 +1217,20 @@ func _screen_options() -> Control:
 	var tl := Cycler.new().setup(t("tilt_steering"), PackedStringArray([t("off"), t("on")]), 1 if bool(s.get("tilt_steering", false)) else 0, 680)
 	tl.changed.connect(func(k): s.tilt_steering = k == 1; Save.write())
 	left.add_child(tl)
+	var ch := Cycler.new().setup(t("coach"), PackedStringArray([t("on"), t("off")]), 0 if bool(s.get("coach", true)) else 1, 680)
+	ch.changed.connect(func(k): s.coach = k == 0; Save.write())
+	left.add_child(ch)
+	left.add_child(UiKit.button(t("coach_again"), func():
+		Coach.reset()
+		s.coach = true
+		Save.write()
+		_build()
+		show_toast(t("coach_reset")), 680))
 	left.add_child(UiKit.button(t("controls"), func(): go("controls"), 680))
 	left.add_child(UiKit.button(t("about_credits"), func(): go("credits"), 680))
 	var desc := _desc_panel(cols[1])
-	desc.text = ("Qualidade: muda a nitidez, as sombras e os efeitos.\nAjuste automático: se o jogo ficar lento, baixa a resolução 3D até voltar a rodar liso.\nAssistência de IA: quem fica para trás ganha até 5%% de velocidade." if Game.lang() != "en"
-		else "Quality: changes sharpness, shadows and effects.\nAuto adjust: when the game slows down, 3D resolution drops until it runs smoothly again.\nAI assist: riders who fall behind get up to 5%% more speed.").replace("%%", "%")
+	desc.text = ("Qualidade: muda a nitidez, as sombras e os efeitos.\nAjuste automático: se o jogo ficar lento, baixa a resolução 3D até voltar a rodar liso.\nAssistência de IA: quem fica para trás ganha até 5%% de velocidade.\nDicas: explicam os comandos durante as primeiras corridas." if Game.lang() != "en"
+		else "Quality: changes sharpness, shadows and effects.\nAuto adjust: when the game slows down, 3D resolution drops until it runs smoothly again.\nAI assist: riders who fall behind get up to 5%% more speed.\nTips: explain the controls during the first races.").replace("%%", "%")
 	return first
 
 func _screen_controls() -> Control:
@@ -922,102 +1288,129 @@ func _screen_credits() -> Control:
 
 # ---------------------------------------------------------------- garage / shop
 func _screen_garage() -> Control:
-	var cols := _two_columns(t("garage"), 600)
-	var left: VBoxContainer = cols[0]
-	var right: VBoxContainer = cols[1]
+	var area := _area()
+	var body := _page(t("garage"), [UiKit.credits_chip(Save.credits())])
 	var cats := ["all", "balanced", "speed", "freestyle", "carving"]
 	var cat_labels := PackedStringArray()
 	for c in cats:
 		cat_labels.append(t(c))
-	var fc := Cycler.new().setup(t("category"), cat_labels, garage_filter, 580)
+	var lw := clampf(area.x * 0.42, 620.0, 760.0)
+	var lcol := UiKit.vbox(10)
+	body.add_child(lcol)
+	var fc := Cycler.new().setup(t("category"), cat_labels, garage_filter, lw)
 	fc.changed.connect(func(k): garage_filter = k; _build())
-	left.add_child(fc)
-	var credits_l := UiKit.label("%s: %d" % [t("your_credits"), Save.credits()], 30, UiKit.GOLD, true)
-	right.add_child(credits_l)
-	stage.custom_minimum_size = Vector2(560, 330)
-	right.add_child(stage)
-	var nm := UiKit.label("", 34, Color.WHITE, true)
+	lcol.add_child(fc)
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 12)
+	_scroll(lcol, lw).add_child(grid)
+	stage.custom_minimum_size = Vector2(220, 300)
+	stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_child(stage)
+	var iw := clampf(area.x * 0.32, 470.0, 560.0)
+	var right := _side(body, iw)
+	var nm := UiKit.label("", 38, Color.WHITE, true)
 	right.add_child(nm)
-	var st := UiKit.label("", 22)
-	st.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	st.custom_minimum_size = Vector2(560, 0)
+	var st := UiKit.wrap("", 22, iw - 48.0)
 	right.add_child(st)
 	var stats := UiKit.vbox(6)
 	right.add_child(stats)
+	right.add_child(UiKit.gap())
+	var up := MenuCard.make(t("upgrade"), " ", COL.gp, Vector2(iw - 48.0, 84), 27).with_glyph(UiShapes.G.BOLT, 54)
+	right.add_child(up)
+	var act := _go_button(right, t("equip"), UiShapes.G.CHECK)
+	var cur := [null]
+	up.pressed.connect(func():
+		if cur[0] != null:
+			Audio.play("ui_ok")
+			_confirm_upgrade(cur[0]))
 	var equipped := Registry.board(StringName(Save.profile().equipped.board))
-	stage.show_board(equipped)
-	nm.text = "%s — %s" % [equipped.display_name, t("equipped")]
-	_fill_board_stats(stats, equipped, null)
+	var start: MenuCard = null
 	for bid in Registry.BOARD_IDS:
 		var bd := Registry.board(bid)
 		if garage_filter > 0 and bd.category != cats[garage_filter]:
 			continue
 		var state := _board_state(bd)
-		var lbl := "%s   %s" % [bd.display_name, {"equipped": "★ " + t("equipped"), "owned": "✓ " + t("owned"), "buy": "● %d" % bd.price, "locked": ""}[state]]
-		var row := UiKit.hbox(8)
 		var lvl := Save.board_level(String(bd.id))
-		if state in ["owned", "equipped"]:
-			lbl += "   ▲%d" % lvl
-		var b := UiKit.button(lbl, func(): _garage_press(bd), 400 if state in ["owned", "equipped"] else 560)
-		_lock(b, state == "locked")
-		row.add_child(b)
-		if state in ["owned", "equipped"]:
-			var up_txt := ("%s ● %d" % [t("upgrade"), BoardDefinition.upgrade_cost(lvl)]) if lvl < BoardDefinition.MAX_LEVEL else t("max_level")
-			var ub := UiKit.button(up_txt, func(): _confirm_upgrade(bd), 152)
-			ub.add_theme_font_size_override("font_size", 18)
-			ub.disabled = lvl >= BoardDefinition.MAX_LEVEL
-			ub.focus_entered.connect(func():
-				stage.show_board(bd)
-				nm.text = "%s — %s %d/%d" % [bd.display_name, t("upgrade_level"), lvl, BoardDefinition.MAX_LEVEL]
-				st.text = t("upgrade_desc_" + bd.category)
-				_fill_board_stats(stats, bd, null, mini(lvl + 1, BoardDefinition.MAX_LEVEL)))
-			row.add_child(ub)
-		b.focus_entered.connect(func():
+		var note: String = {"equipped": "★ " + t("equipped"), "owned": t("owned"), "buy": "● " + UiKit.thousands(bd.price), "locked": t("locked")}[state]
+		if state in ["owned", "equipped"] and lvl > 0:
+			note += "  ·  %s %d" % [t("upgrade_level"), lvl]
+		var b := _board_card(bd, note, Vector2((lw - 12.0) * 0.5, 116))
+		if state == "locked":
+			b.with_corner(UiKit.texture("res://assets/sprites/ui/lock.png", Vector2(40, 40)), 40)
+			b.modulate = Color(0.72, 0.76, 0.88)
+		elif state == "buy" and Save.credits() >= bd.price:
+			b._sub.add_theme_color_override("font_color", UiKit.GREEN)
+		_choice(b, func():
+			cur[0] = bd
 			stage.show_board(bd)
-			nm.text = "%s — %s" % [bd.display_name, t(bd.category)]
-			var s2 := bd.description_pt if Game.lang() != "en" else bd.description_en
+			nm.text = bd.display_name
+			var s2: String = t(bd.category) + "  ·  " + (bd.description_pt if Game.lang() != "en" else bd.description_en)
 			if state == "locked":
 				s2 += "\n%s — %s" % [t("locked"), _unlock_text(bd.unlock)]
-			elif state == "buy":
-				s2 += "\n%s: %d" % [t("price"), bd.price]
 			st.text = s2
-			_fill_board_stats(stats, bd, equipped, Save.board_level(String(bd.id))))
-		left.add_child(row)
-	left.add_child.call_deferred(Control.new())
-	return fc
+			_fill_board_stats(stats, bd, equipped if state != "equipped" else null, lvl)
+			up.visible = state in ["owned", "equipped"]
+			up.disabled = lvl >= BoardDefinition.MAX_LEVEL
+			up.text = t("max_level") if up.disabled else "%s  ● %d" % [t("upgrade"), BoardDefinition.upgrade_cost(lvl)]
+			up.set_sub(t("upgrade_desc_" + bd.category))
+			act.text = {"equipped": t("equipped"), "owned": t("equip"), "buy": "%s  ● %d" % [t("buy"), bd.price], "locked": t("locked")}[state]
+			act.set_deferred("disabled", state in ["equipped", "locked"]),
+			func(): _garage_press(bd))
+		grid.add_child(b)
+		if start == null or bd == equipped:
+			start = b
+	return start if start else fc
+
+func _dialog(title_text: String, body_text: String, on_yes: Callable) -> void:
+	## Yes / No question over a dimmed screen. The answer runs once however many times it is pressed.
+	var dim := ColorRect.new()
+	dim.color = Color(0.01, 0.02, 0.08, 0.72)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(dim)
+	var dlg := PanelContainer.new()
+	var sb := _panel_box()
+	sb.bg_color = Color(0.05, 0.1, 0.26, 1.0)
+	sb.border_color = UiKit.GOLD
+	dlg.add_theme_stylebox_override("panel", sb)
+	dlg.set_anchors_preset(Control.PRESET_CENTER)
+	dlg.offset_left = -390; dlg.offset_right = 390; dlg.offset_top = -160; dlg.offset_bottom = 160
+	dim.add_child(dlg)
+	var v := UiKit.vbox(18)
+	dlg.add_child(v)
+	v.add_child(UiKit.label(title_text, 36, UiKit.GOLD, true))
+	v.add_child(UiKit.wrap(body_text, 25, 730))
+	v.add_child(UiKit.gap())
+	var h := UiKit.hbox(20)
+	v.add_child(h)
+	var done := [false]
+	var bh := 84.0 if TouchControls.enabled() else 68.0
+	var yes := UiKit.button(t("yes"), func():
+		if done[0]:
+			return   # a second confirm press never charges again
+		done[0] = true
+		dim.queue_free()
+		on_yes.call()
+		_build(), 355, bh)
+	var no := UiKit.button(t("no"), func(): dim.queue_free(); _build(), 355, bh)
+	h.add_child(yes); h.add_child(no)
+	no.grab_focus.call_deferred()
 
 func _confirm_upgrade(bd: BoardDefinition) -> void:
 	var lvl := Save.board_level(String(bd.id))
 	if lvl >= BoardDefinition.MAX_LEVEL:
 		return
 	var cost := BoardDefinition.upgrade_cost(lvl)
-	var dlg := PanelContainer.new()
-	dlg.set_anchors_preset(Control.PRESET_CENTER)
-	dlg.offset_left = -360; dlg.offset_right = 360; dlg.offset_top = -150; dlg.offset_bottom = 150
-	root.add_child(dlg)
-	var v := UiKit.vbox(18)
-	dlg.add_child(v)
-	v.add_child(UiKit.label(t("confirm_upgrade"), 34, UiKit.GOLD, true))
-	v.add_child(UiKit.label("%s ▲%d → ▲%d — %d %s  (%s: %d)" % [bd.display_name, lvl, lvl + 1, cost, t("credits"), t("your_credits"), Save.credits()], 22))
-	var h := UiKit.hbox(20)
-	v.add_child(h)
-	var done := [false]
-	var yes := UiKit.button(t("yes"), func():
-		if done[0]:
-			return   # repeated confirm never charges twice
-		done[0] = true
+	_dialog(t("confirm_upgrade"), "%s  ·  %s %d → %d\n%d %s  (%s: %d)" % [bd.display_name, t("upgrade_level"), lvl, lvl + 1, cost, t("credits").to_lower(), t("your_credits").to_lower(), Save.credits()], func():
 		var r := Save.try_upgrade_board(String(bd.id))
-		dlg.queue_free()
 		if r == "ok":
 			Audio.play("buy")
-			show_toast("%s ▲%d" % [bd.display_name, Save.board_level(String(bd.id))])
+			show_toast("%s: %s %d" % [bd.display_name, t("upgrade_level"), Save.board_level(String(bd.id))])
 		else:
 			Audio.play("buy_fail")
-			show_toast(t("not_enough") if r == "credits" else t("max_level"), Color(1, 0.6, 0.5))
-		_build(), 280)
-	var no := UiKit.button(t("no"), func(): dlg.queue_free(); _build(), 280)
-	h.add_child(yes); h.add_child(no)
-	no.grab_focus.call_deferred()
+			show_toast(t("not_enough") if r == "credits" else t("max_level"), Color(1, 0.6, 0.5)))
 
 func _board_state(bd: BoardDefinition) -> String:
 	if String(Save.profile().equipped.board) == String(bd.id):
@@ -1044,83 +1437,109 @@ func _garage_press(bd: BoardDefinition) -> void:
 			_confirm_buy(bd)
 
 func _confirm_buy(bd: BoardDefinition) -> void:
-	var dlg := PanelContainer.new()
-	dlg.set_anchors_preset(Control.PRESET_CENTER)
-	dlg.offset_left = -330; dlg.offset_right = 330; dlg.offset_top = -150; dlg.offset_bottom = 150
-	root.add_child(dlg)
-	var v := UiKit.vbox(18)
-	dlg.add_child(v)
-	v.add_child(UiKit.label(t("confirm_buy"), 36, UiKit.GOLD, true))
-	v.add_child(UiKit.label("%s — %d %s  (%s: %d)" % [bd.display_name, bd.price, t("credits"), t("your_credits"), Save.credits()], 24))
-	var h := UiKit.hbox(20)
-	v.add_child(h)
-	var done := [false]
-	var yes := UiKit.button(t("yes"), func():
-		if done[0]:
-			return   # guard: a second confirm press never charges again
-		done[0] = true
+	_dialog(t("confirm_buy"), "%s\n%d %s  (%s: %d)" % [bd.display_name, bd.price, t("credits").to_lower(), t("your_credits").to_lower(), Save.credits()], func():
 		var r := Save.try_buy_board(String(bd.id), bd.price)
-		dlg.queue_free()
 		if r == "ok":
 			Audio.play("buy")
 			show_toast(t("bought"))
 		else:
 			Audio.play("buy_fail")
-			show_toast(t("not_enough") if r == "credits" else t(r), Color(1, 0.6, 0.5))
-		_build(), 280)
-	var no := UiKit.button(t("no"), func(): dlg.queue_free(); _build(), 280)
-	h.add_child(yes); h.add_child(no)
-	no.grab_focus.call_deferred()
+			show_toast(t("not_enough") if r == "credits" else t(r), Color(1, 0.6, 0.5)))
 
 # ---------------------------------------------------------------- profile
 func _screen_profile() -> Control:
-	var cols := _two_columns(t("profile"), 640)
-	var left: VBoxContainer = cols[0]
-	var right: VBoxContainer = cols[1]
+	var area := _area()
 	var p: Dictionary = Save.profile()
-	left.add_child(UiKit.label("%s: %d" % [t("credits"), Save.credits()], 32, UiKit.GOLD, true))
+	var ms := Missions.state(p)
+	var rk := Missions.rank(int(ms.done), Game.lang())
+	var body := _page(t("profile"), [UiKit.credits_chip(Save.credits())])
+	var lw := clampf(area.x * 0.40, 560.0, 700.0)
+	var left := _scroll(body, lw)
+	# rank, then what has been collected
+	var top := UiKit.hbox(16)
+	left.add_child(top)
+	top.add_child(UiKit.texture(Registry.rider(StringName(p.equipped.rider)).portrait_path, Vector2(120, 120)))
+	var tv := UiKit.vbox(4)
+	tv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	top.add_child(tv)
+	tv.add_child(UiKit.label(String(rk.name), 40, UiKit.GOLD, true))
+	tv.add_child(UiKit.label("%d %s" % [int(ms.done), t("missions_done")], 24, UiKit.ICE))
+	tv.add_child(UiKit.label(t("rank_max") if rk.last else t("rank_next") % [int(rk.to) - int(ms.done), String(Missions.rank(int(rk.to), Game.lang()).name)], 21))
+	var focus: Control = null
 	for i in Registry.CUPS.size():
-		var cup: Dictionary = Registry.CUPS[i]
-		var row := UiKit.hbox(12)
-		row.add_child(UiKit.medal_icon(Save.medal(String(cup.id)), 44))
-		row.add_child(UiKit.label(cup.name if Game.lang() != "en" else cup.name_en, 26))
-		if i >= int(p.cups_unlocked):
-			row.add_child(UiKit.texture("res://assets/sprites/ui/lock.png", Vector2(30, 30)))
+		var id := String(Registry.CUPS[i].id)
+		var md := Save.medal(id)
+		var ok := i < int(p.cups_unlocked)
+		var c := MenuCard.make(_name_of_cup(i), t(["no_medal", "medal_bronze", "medal_silver", "medal_gold"][md]) if ok else t("cup_locked"), _track_color(Registry.CUPS[i].tracks[0]), Vector2(lw, 88), 27)
+		c.with_glyph(UiShapes.G.TROPHY, 52) if md == 0 else c.with_icon(load(UiKit.MEDAL_TEX[md]), 66)
+		if not ok:
+			c.with_corner(UiKit.texture("res://assets/sprites/ui/lock.png", Vector2(38, 38)), 38)
+		c.pressed.connect(func():
+			Audio.play("ui_ok")
+			_begin(Game.Mode.GRAND_PRIX))
+		left.add_child(c)
+		if focus == null:
+			focus = c
+	for e in [[t("album"), (p.get("flake_album", {}) as Dictionary).size(), (Registry.TRACK_IDS.size() + Registry.EXTRA_TRACK_IDS.size()) * 3, "res://assets/sprites/items/special_flake.png"],
+			[t("riders_n"), p.riders.size(), Registry.RIDER_IDS.size(), "res://assets/sprites/portraits/mika.png"],
+			[t("boards_n"), p.boards_owned.size(), Registry.BOARD_IDS.size(), "res://assets/sprites/boards/board_rocket.png"]]:
+		var row := UiKit.hbox(14)
+		row.add_child(UiKit.texture(String(e[3]), Vector2(46, 46)))
+		var l := UiKit.label(String(e[0]), 24)
+		l.custom_minimum_size = Vector2(lw - 330, 0)
+		row.add_child(l)
+		var pb := UiKit.bar(int(e[1]), int(e[2]), Vector2(150, 16), UiKit.GOLD if int(e[1]) >= int(e[2]) else UiKit.ICE)
+		pb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(pb)
+		row.add_child(UiKit.label("%d/%d" % [int(e[1]), int(e[2])], 22))
 		left.add_child(row)
-	left.add_child(UiKit.label("%s: %d/%d" % [t("album"), (p.get("flake_album", {}) as Dictionary).size(), (Registry.TRACK_IDS.size() + Registry.EXTRA_TRACK_IDS.size()) * 3], 24, UiKit.GOLD))
-	left.add_child(UiKit.label("%s: %d/%d   ·   %s: %d/%d" % [t("participants"), p.riders.size(), Registry.RIDER_IDS.size(), t("garage"), p.boards_owned.size(), Registry.BOARD_IDS.size()], 22))
-	var exp := UiKit.button(t("export_save"), func():
-		var path := OS.get_user_data_dir().path_join("save_export.json")
-		if Save.export_to("user://save_export.json"):
-			show_toast("%s %s" % [t("export_ok"), path])
-		else:
-			show_toast(t("import_fail"), Color(1, 0.5, 0.4)), 600)
-	left.add_child(exp)
-	left.add_child(UiKit.button(t("import_save"), func():
-		if Save.import_from("user://save_export.json"):
-			show_toast(t("import_ok"))
-			_build()
-		else:
-			show_toast("%s: %s" % [t("import_fail"), Save.last_error], Color(1, 0.5, 0.4)), 600))
-	right.add_child(UiKit.label(t("records"), 30, UiKit.ICE, true))
-	var recs := UiKit.vbox(4)
-	right.add_child(recs)
+	if not OS.has_feature("web"):   # a browser keeps its own copy and cannot hand files over
+		left.add_child(UiKit.button(t("export_save"), func():
+			var path := OS.get_user_data_dir().path_join("save_export.json")
+			if Save.export_to("user://save_export.json"):
+				show_toast("%s %s" % [t("export_ok"), path])
+			else:
+				show_toast(t("import_fail"), Color(1, 0.5, 0.4)), lw))
+		left.add_child(UiKit.button(t("import_save"), func():
+			if Save.import_from("user://save_export.json"):
+				show_toast(t("import_ok"))
+				_build()
+			else:
+				show_toast("%s: %s" % [t("import_fail"), Save.last_error], Color(1, 0.5, 0.4)), lw))
+	var rw := area.x - lw - 22.0 - 38.0
+	var side := _side(body)
+	var right := _scroll(side, rw - 90.0)
+	right.add_child(UiKit.label(t("records"), 32, UiKit.GOLD, true))
 	for tid in Registry.TRACK_IDS + Registry.EXTRA_TRACK_IDS:
 		var best := 0.0
 		var best_board := ""
 		for b in Save.data.records.get(String(tid), {}):
-			var tv := float(Save.data.records[String(tid)][b])
-			if best <= 0.0 or tv < best:
-				best = tv; best_board = b
+			var tv2 := float(Save.data.records[String(tid)][b])
+			if best <= 0.0 or tv2 < best:
+				best = tv2; best_board = b
 		var trick := int(p.trick_best.get(String(tid), 0))
-		var td := Registry.track(tid)
-		recs.add_child(UiKit.label("%s:  %s%s%s" % [td.display_name if Game.lang() != "en" else td.display_name_en, UiKit.fmt_time(best),
-			("  (%s)" % Registry.board(StringName(best_board)).display_name) if best_board != "" else "", ("   ·  Trick %d" % trick) if trick > 0 else ""], 20))
+		var row := UiKit.hbox(14)
+		var pic := UiKit.texture("", Vector2(92, 56))
+		pic.texture = _photo(tid)
+		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		row.add_child(pic)
+		var l := UiKit.label(_name_of(Registry.track(tid)), 23)
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(l)
+		if trick > 0:
+			row.add_child(UiKit.label("★ %d" % trick, 23, Color(0.6, 1, 0.9)))
+		row.add_child(UiKit.label(UiKit.fmt_time(best) + ("  (%s)" % Registry.board(StringName(best_board)).display_name if best_board != "" else ""), 23, UiKit.GOLD if best > 0.0 else Color(0.6, 0.68, 0.8)))
+		right.add_child(row)
 	var sk: Dictionary = p.skill_medals
 	if not sk.is_empty():
-		right.add_child(UiKit.label(t("skill_game"), 26, UiKit.ICE, true))
+		right.add_child(UiKit.label(t("skill_game"), 28, UiKit.GOLD, true))
+		var names := {"trick": "trick_attack", "landing": "landing", "coins": "coin_rush", "slalom_missed": "slalom", "targets": "targets", "snowmen": "snowmen", "flakes": "flake_hunt"}
 		var keys := sk.keys()
 		keys.sort()
 		for k in keys:
-			right.add_child(UiKit.label("%s: %s" % [k, t(["no_medal", "medal_bronze", "medal_silver", "medal_gold"][int(sk[k])])], 20))
-	return exp
+			var row := UiKit.hbox(12)
+			row.add_child(UiKit.medal_icon(int(sk[k]), 36))
+			var kind := String(k).get_slice(":", 0)
+			row.add_child(UiKit.label("%s  ·  %s" % [t(String(names.get(kind, kind))), _name_of(Registry.track(StringName(String(k).get_slice(":", 1)))) if Registry.track(StringName(String(k).get_slice(":", 1))) else ""], 22))
+			right.add_child(row)
+	return focus

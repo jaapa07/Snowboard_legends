@@ -53,7 +53,7 @@ func _init() -> void:
 	# snow pedestal (menu stage dressing)
 	ped = MeshInstance3D.new()
 	var cyl := CylinderMesh.new()
-	cyl.top_radius = 1.0; cyl.bottom_radius = 1.12; cyl.height = 0.22; cyl.radial_segments = 48
+	cyl.top_radius = 0.86; cyl.bottom_radius = 0.96; cyl.height = 0.2; cyl.radial_segments = 48
 	ped.mesh = cyl
 	var pm := StandardMaterial3D.new()
 	pm.albedo_color = Color(0.80, 0.87, 0.98)
@@ -63,25 +63,36 @@ func _init() -> void:
 	pm.normal_texture = load("res://assets/textures/cc0/snow_powder_normal.jpg")
 	pm.uv1_scale = Vector3(2, 2, 2)
 	ped.material_override = pm
-	ped.position = Vector3(0, -0.11, 0)
+	ped.position = Vector3(0, -0.1, 0)
 	vp.add_child(ped)
 	turntable = Node3D.new()
 	vp.add_child(turntable)
 	cam = Camera3D.new()
-	cam.fov = 32.0
+	cam.fov = 30.0
 	vp.add_child(cam)
+	resized.connect(_fit)
 	frame_rider()
 
 func frame_rider() -> void:
-	# full body + board, filling ~70 % of the stage height
-	cam.look_at_from_position(Vector3(0, 1.12, 3.95), Vector3(0, 0.82, 0), Vector3.UP)
 	_rider_mode = true
+	_fit()
 	if ped:
 		ped.visible = true
 
 func frame_board() -> void:
 	_rider_mode = false
-	cam.look_at_from_position(Vector3(0, 1.5, 2.6), Vector3(0, 0.45, 0), Vector3.UP)
+	_fit()
+
+func _fit() -> void:
+	## Whole rider + pedestal (or board) in view whatever the shape of the stage.
+	var aspect := size.x / maxf(size.y, 1.0) if size.y > 1.0 else 1.0
+	var half := tan(deg_to_rad(cam.fov * 0.5))
+	if _rider_mode:   # 2.35 m tall, 2.0 m wide
+		var d := maxf(1.18 / half, 1.0 / (half * aspect)) + 0.5
+		cam.look_at_from_position(Vector3(0, 1.16, d), Vector3(0, 0.84, 0), Vector3.UP)
+	else:             # board turning on its axis: 2.4 m across
+		var d := maxf(0.95 / half, 1.2 / (half * aspect))
+		cam.look_at_from_position(Vector3(0, 0.25 + d * 0.38, d * 0.92), Vector3(0, 0.25, 0), Vector3.UP)
 
 func clear() -> void:
 	for c in turntable.get_children():

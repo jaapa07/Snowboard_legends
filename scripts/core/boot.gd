@@ -5,6 +5,7 @@ extends Node
 ## --humans N adds local human slots (split screen) driven by AI when --autoplay is set.
 ## --fast: with --at, runs the clock without drawing and renders only the last frames (menu captures without a GPU).
 ## --lang pt|en sets the interface language for this run (captures); not saved.
+## --nohud hides the HUD; --cam "right,up,behind[,look_ahead[,fov]]" films the rider from there, for pictures (tools/gen_postcards.sh).
 
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
@@ -114,9 +115,15 @@ func _capture_shots(path: String, times: String, spectate: bool) -> void:
 			var cam: ChaseCamera = rm.cameras[0]
 			cam.target = rm.riders[k % rm.riders.size()]
 			cam.snap()
+		if "--nohud" in OS.get_cmdline_user_args():
+			for h in rm.huds:
+				(h as Control).visible = false
+		var film := _str(OS.get_cmdline_user_args(), "--cam", "")
 		RenderingServer.render_loop_enabled = true
 		for f in int(_str(OS.get_cmdline_user_args(), "--settle", "4")):
 			await get_tree().process_frame
+			if film != "":
+				_film(rm, film.split_floats(","))
 		await RenderingServer.frame_post_draw
 		var img := get_viewport().get_texture().get_image()
 		var p := path.replace(".png", "_%s.png" % (String(rm.riders[k % rm.riders.size()].def.id) if spectate else "t%03d" % int(at)))
@@ -124,6 +131,14 @@ func _capture_shots(path: String, times: String, spectate: bool) -> void:
 		print("SCREENSHOT ", p)
 		k += 1
 	get_tree().quit()
+
+func _film(rm: RaceManager, o: PackedFloat64Array) -> void:
+	var cam: ChaseCamera = rm.cameras[0]
+	cam.set_process(false); cam.set_physics_process(false)
+	var r := cam.target as RiderController
+	var fwd := rm.track.fwd[rm.track.idx_at(r.s)]; var right := fwd.cross(Vector3.UP).normalized()
+	cam.fov = o[4] if o.size() > 4 else 55.0
+	cam.look_at_from_position(r.global_position + right * o[0] + Vector3.UP * o[1] - fwd * o[2], rm.track.point_at(r.s + (o[3] if o.size() > 3 else 12.0), r.lat * 0.4, 1.4))
 
 func _benchmark(seconds: float) -> void:
 	## Real-time benchmark of a running race: frame times (wall clock), FPS, p95/p99, memory, hardware.

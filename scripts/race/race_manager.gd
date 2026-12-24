@@ -59,6 +59,7 @@ var pause_menu: Control
 var test_log: Array[String] = []
 var max_race_time: float = 600.0
 ## QA instrumentation (read by tests/run_all): checkpoint skips, non-finite states, longest stall per rider
+var stats: RaceStats   ## what the first human did (missions, results)
 var qa := {"cp_skips": 0, "nan": 0, "max_stall": {}, "resets": 0, "turbo": {}}
 var _stall: Dictionary = {}
 
@@ -90,6 +91,10 @@ func _load() -> void:
 		life = TrackLife.new()
 		world.add_child(life)
 		life.setup(track, self)
+	for r in riders:
+		if r.is_human and stats == null:
+			stats = RaceStats.new()
+			stats.setup(self, r)
 	_build_screens()
 	if mode == Game.Mode.SKILL_SLALOM:
 		_build_slalom()
@@ -101,6 +106,8 @@ func _load() -> void:
 		specials = SpecialPickups.new()
 		world.add_child(specials)
 		specials.setup(self, track, mode == Game.Mode.SKILL_FLAKES)
+		if stats:
+			stats.watch_pickups(specials)
 	if mode == Game.Mode.TIME_TRIAL:
 		_load_ghost()
 	if Game.headless_autoplay or DisplayServer.get_name() == "headless":
@@ -677,7 +684,8 @@ func build_results() -> Array:
 		out.append({"index": r.index, "rider": String(r.def.id), "board": String(r.board.id), "human": r.is_human, "place": r.place,
 			"time": r.finish_time, "tricks": r.trick_points_total, "coins": r.race_coins, "laps_done": r.lap,
 			"gates": gates_passed, "missed": gates_missed, "landings": landings_clean, "targets": targets_hit, "targets_total": targets.size(), "snowmen": snowmen_hit,
-			"flakes": specials.flakes_of(r).size() if specials else 0, "flake_ids": specials.flakes_of(r) if specials else []})
+			"flakes": specials.flakes_of(r).size() if specials else 0, "flake_ids": specials.flakes_of(r) if specials else [],
+			"stats": stats.final() if stats and stats.rider == r else {}})
 	out.sort_custom(func(a, b): return a.place < b.place)
 	return out
 

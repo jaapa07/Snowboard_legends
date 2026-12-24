@@ -236,7 +236,7 @@ func _snow(albedo: Texture2D, normal: Texture2D, tint: Color, uv: float, planar:
 		m.set_shader_parameter("normal_tex", normal)
 	m.set_shader_parameter("normal_depth", depth)
 	m.set_shader_parameter("sun_gain", 1.42 if is_compat() else 1.15)
-	m.set_shader_parameter("real_range", (110.0 if quality >= 2 else 80.0) if quality >= 1 else 0.0)
+	m.set_shader_parameter("real_range", (110.0 if quality >= 2 else 80.0) if real_shadows(quality) else 0.0)
 	return m
 
 func material(key: String, original: Material = null) -> Material:
@@ -312,7 +312,7 @@ func _apply_materials(root: Node) -> void:
 			var rep := material(sm.resource_name, sm)
 			if rep:
 				m.set_surface_override_material(si, rep)
-		if quality == 0:
+		if not real_shadows(quality):
 			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if m.name.begins_with("terrain") or m.name.begins_with("course_surface") or m.name.begins_with("mtn"):
 			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -368,7 +368,7 @@ func _build_environment() -> void:
 	sun.rotation_degrees = Vector3(float(data.sun[0]), float(data.sun[1]), 0)
 	sun.light_energy = 1.25
 	sun.light_color = Color(1.0, 0.97, 0.92)
-	sun.shadow_enabled = quality >= 1
+	sun.shadow_enabled = real_shadows(quality)
 	sun.shadow_blur = 1.4
 	sun.shadow_bias = 0.04
 	sun.shadow_normal_bias = 1.2
@@ -397,6 +397,11 @@ func _build_environment() -> void:
 
 static func is_compat() -> bool:
 	return RenderingServer.get_current_rendering_method() == "gl_compatibility"
+
+static func real_shadows(q: int) -> bool:
+	## The web renderer draws a shadowed sun in a second pass added in display space: the snow burns to white and every
+	## object is drawn twice. There the baked light of the course (shade map) and the rider blobs do the job at any quality.
+	return q >= 1 and not is_compat()
 
 func _compat_light(e: Environment, theme: String) -> void:
 	## The web renderer (Compatibility) adds light in display space, so the desktop light sum burnt the snow to flat
@@ -586,10 +591,10 @@ func _build_props() -> void:
 		var mmi := MultiMeshInstance3D.new()
 		mmi.name = "MM_" + k
 		mmi.multimesh = mm
-		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if (quality >= 1 and is_tree) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if (real_shadows(quality) and is_tree) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mmi.visibility_range_end = 420.0 if quality >= 1 else (170.0 if light else 260.0)
 		add_child(mmi)
-	if quality == 0 and _shade == null:
+	if not real_shadows(quality) and _shade == null:
 		_build_contact_shadows(veg_scale)
 	_build_poles()
 	if (String(data.theme) == "night" or String(data.theme) == "station") and not light:

@@ -66,7 +66,7 @@ func setup(r: RiderController) -> void:
 	if not r.is_human or Game.human_count() > 1:
 		pass
 	blob = MeshInstance3D.new()
-	var bp := PlaneMesh.new(); bp.size = Vector2(1.5, 2.3); bp.material = TrackRuntime.blob_material(0.55 if Game.quality() == 0 else 0.3)
+	var bp := PlaneMesh.new(); bp.size = Vector2(1.5, 2.3); bp.material = TrackRuntime.blob_material(0.3 if TrackRuntime.real_shadows(Game.quality()) else 0.55)
 	blob.mesh = bp; blob.top_level = true
 	blob.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(blob)
