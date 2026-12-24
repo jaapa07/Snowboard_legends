@@ -7,6 +7,7 @@ Estados: `missing` (arquivo ausente), `in_progress` (presente mas reprovado na v
 | Tipo | Qtd | missing | in_progress | integrated | verified | Verificação |
 |---|---:|---:|---:|---:|---:|---|
 | rider_model | 9 | 0 | 0 | 0 | 9 | tests/run_all unit content + races; docs/screenshots/riders |
+| texture | 34 | 0 | 0 | 34 | 0 | validação de arquivo/formato |
 | portrait | 9 | 0 | 0 | 0 | 9 | tests/run_all content check; HUD/results captures |
 | board_library | 1 | 0 | 0 | 1 | 0 | validação de arquivo/formato |
 | board_thumbnail | 12 | 0 | 0 | 12 | 0 | validação de arquivo/formato |
@@ -14,14 +15,15 @@ Estados: `missing` (arquivo ausente), `in_progress` (presente mas reprovado na v
 | item_icon | 13 | 0 | 0 | 0 | 13 | tests/run_all content check |
 | ui_sprite | 17 | 0 | 0 | 17 | 0 | validação de arquivo/formato |
 | prop_library | 2 | 0 | 0 | 2 | 0 | validação de arquivo/formato |
-| texture | 25 | 0 | 0 | 25 | 0 | validação de arquivo/formato |
 | shader | 10 | 0 | 0 | 10 | 0 | validação de arquivo/formato |
 | light_map | 9 | 0 | 0 | 9 | 0 | validação de arquivo/formato |
 | track_scene | 9 | 0 | 0 | 0 | 9 | tests/run_all AI races on every course; docs/screenshots/tracks |
 | track_data | 9 | 0 | 0 | 0 | 9 | tests/run_all checkpoint spacing + AI races |
 | map | 9 | 0 | 0 | 0 | 9 | tests/run_all content check; menu captures |
 | music | 12 | 0 | 0 | 0 | 12 | tests/run_all content check (course music) |
-| sfx | 45 | 0 | 0 | 45 | 0 | validação de arquivo/formato |
+| ambience | 9 | 0 | 0 | 0 | 9 | tests/run_all unit: sound |
+| course_photo | 9 | 0 | 0 | 9 | 0 | validação de arquivo/formato |
+| sfx | 46 | 0 | 0 | 46 | 0 | validação de arquivo/formato |
 | sky_panorama | 8 | 0 | 0 | 8 | 0 | validação de arquivo/formato |
 | sky_metadata | 1 | 0 | 0 | 1 | 0 | validação de arquivo/formato |
 | fx_sprite | 6 | 0 | 0 | 6 | 0 | validação de arquivo/formato |
@@ -35,24 +37,33 @@ Estados: `missing` (arquivo ausente), `in_progress` (presente mas reprovado na v
 
 | id | arquivo | estado | método de produção | licença | observações |
 |---|---|---|---|---|---|
-| rider_model:niko | `assets/models/riders/niko.glb` | verified | scripted modelling + rig + 24 clips in Blender 5.0.1 (tools/blender/build_riders.py) | project-original | 27 clips, 1 meshes |
-| portrait:niko | `assets/sprites/portraits/niko.png` | verified | Cycles render of the rigged model (tools/blender/render_rider.py portrait) | project-original | 256x256 |
-| rider_model:mika | `assets/models/riders/mika.glb` | verified | scripted modelling + rig + 24 clips in Blender 5.0.1 (tools/blender/build_riders.py) | project-original | 27 clips, 1 meshes |
-| portrait:mika | `assets/sprites/portraits/mika.png` | verified | Cycles render of the rigged model (tools/blender/render_rider.py portrait) | project-original | 256x256 |
-| rider_model:taro | `assets/models/riders/taro.glb` | verified | scripted modelling + rig + 24 clips in Blender 5.0.1 (tools/blender/build_riders.py) | project-original | 27 clips, 1 meshes |
-| portrait:taro | `assets/sprites/portraits/taro.png` | verified | Cycles render of the rigged model (tools/blender/render_rider.py portrait) | project-original | 256x256 |
-| rider_model:luna | `assets/models/riders/luna.glb` | verified | scripted modelling + rig + 24 clips in Blender 5.0.1 (tools/blender/build_riders.py) | project-original | 27 clips, 1 meshes |
-| portrait:luna | `assets/sprites/portraits/luna.png` | verified | Cycles render of the rigged model (tools/blender/render_rider.py portrait) | project-original | 256x256 |
-| rider_model:boro | `assets/models/riders/boro.glb` | verified | scripted modelling + rig + 24 clips in Blender 5.0.1 (tools/blender/build_riders.py) | project-original | 27 clips, 1 meshes |
-| portrait:boro | `assets/sprites/portraits/boro.png` | verified | Cycles render of the rigged model (tools/blender/render_rider.py portrait) | project-original | 256x256 |
-| rider_model:yuki | `assets/models/riders/yuki.glb` | verified | scripted modelling + rig + 24 clips in Blender 5.0.1 (tools/blender/build_riders.py) | project-original | 27 clips, 1 meshes |
-| portrait:yuki | `assets/sprites/portraits/yuki.png` | verified | Cycles render of the rigged model (tools/blender/render_rider.py portrait) | project-original | 256x256 |
-| rider_model:zed | `assets/models/riders/zed.glb` | verified | scripted modelling + rig + 24 clips in Blender 5.0.1 (tools/blender/build_riders.py) | project-original | 27 clips, 1 meshes |
-| portrait:zed | `assets/sprites/portraits/zed.png` | verified | Cycles render of the rigged model (tools/blender/render_rider.py portrait) | project-original | 256x256 |
-| rider_model:pippa | `assets/models/riders/pippa.glb` | verified | scripted modelling + rig + 24 clips in Blender 5.0.1 (tools/blender/build_riders.py) | project-original | 27 clips, 1 meshes |
-| portrait:pippa | `assets/sprites/portraits/pippa.png` | verified | Cycles render of the rigged model (tools/blender/render_rider.py portrait) | project-original | 256x256 |
-| rider_model:kaito | `assets/models/riders/kaito.glb` | verified | scripted modelling + rig + 24 clips in Blender 5.0.1 (tools/blender/build_riders.py) | project-original | 27 clips, 1 meshes |
-| portrait:kaito | `assets/sprites/portraits/kaito.png` | verified | Cycles render of the rigged model (tools/blender/render_rider.py portrait) | project-original | 256x256 |
+| rider_model:niko | `assets/models/riders/niko.glb` | verified | shape generated with TripoSG (MIT) from an original character drawing made with FLUX.2 klein 4B (Apache-2.0), then remeshed, rigged and animated by script (tools/tripo, tools/blender/build_riders.py) | project-original | 27 clips, 1 meshes |
+| rider_texture:niko | `assets/textures/riders/niko.png` | integrated | character drawing and its painted back and sides projected onto the model (tools/tripo/tex.py) | project-original | 1024x1024 |
+| portrait:niko | `assets/sprites/portraits/niko.png` | verified | picture of the model in the game (tests/view_models.tscn --portraits) | project-original | 256x256 |
+| rider_model:mika | `assets/models/riders/mika.glb` | verified | shape generated with TripoSG (MIT) from an original character drawing made with FLUX.2 klein 4B (Apache-2.0), then remeshed, rigged and animated by script (tools/tripo, tools/blender/build_riders.py) | project-original | 27 clips, 1 meshes |
+| rider_texture:mika | `assets/textures/riders/mika.png` | integrated | character drawing and its painted back and sides projected onto the model (tools/tripo/tex.py) | project-original | 1024x1024 |
+| portrait:mika | `assets/sprites/portraits/mika.png` | verified | picture of the model in the game (tests/view_models.tscn --portraits) | project-original | 256x256 |
+| rider_model:taro | `assets/models/riders/taro.glb` | verified | shape generated with TripoSG (MIT) from an original character drawing made with FLUX.2 klein 4B (Apache-2.0), then remeshed, rigged and animated by script (tools/tripo, tools/blender/build_riders.py) | project-original | 27 clips, 1 meshes |
+| rider_texture:taro | `assets/textures/riders/taro.png` | integrated | character drawing and its painted back and sides projected onto the model (tools/tripo/tex.py) | project-original | 1024x1024 |
+| portrait:taro | `assets/sprites/portraits/taro.png` | verified | picture of the model in the game (tests/view_models.tscn --portraits) | project-original | 256x256 |
+| rider_model:luna | `assets/models/riders/luna.glb` | verified | shape generated with TripoSG (MIT) from an original character drawing made with FLUX.2 klein 4B (Apache-2.0), then remeshed, rigged and animated by script (tools/tripo, tools/blender/build_riders.py) | project-original | 27 clips, 1 meshes |
+| rider_texture:luna | `assets/textures/riders/luna.png` | integrated | character drawing and its painted back and sides projected onto the model (tools/tripo/tex.py) | project-original | 1024x1024 |
+| portrait:luna | `assets/sprites/portraits/luna.png` | verified | picture of the model in the game (tests/view_models.tscn --portraits) | project-original | 256x256 |
+| rider_model:boro | `assets/models/riders/boro.glb` | verified | shape generated with TripoSG (MIT) from an original character drawing made with FLUX.2 klein 4B (Apache-2.0), then remeshed, rigged and animated by script (tools/tripo, tools/blender/build_riders.py) | project-original | 27 clips, 1 meshes |
+| rider_texture:boro | `assets/textures/riders/boro.png` | integrated | character drawing and its painted back and sides projected onto the model (tools/tripo/tex.py) | project-original | 1024x1024 |
+| portrait:boro | `assets/sprites/portraits/boro.png` | verified | picture of the model in the game (tests/view_models.tscn --portraits) | project-original | 256x256 |
+| rider_model:yuki | `assets/models/riders/yuki.glb` | verified | shape generated with TripoSG (MIT) from an original character drawing made with FLUX.2 klein 4B (Apache-2.0), then remeshed, rigged and animated by script (tools/tripo, tools/blender/build_riders.py) | project-original | 27 clips, 1 meshes |
+| rider_texture:yuki | `assets/textures/riders/yuki.png` | integrated | character drawing and its painted back and sides projected onto the model (tools/tripo/tex.py) | project-original | 1024x1024 |
+| portrait:yuki | `assets/sprites/portraits/yuki.png` | verified | picture of the model in the game (tests/view_models.tscn --portraits) | project-original | 256x256 |
+| rider_model:zed | `assets/models/riders/zed.glb` | verified | shape generated with TripoSG (MIT) from an original character drawing made with FLUX.2 klein 4B (Apache-2.0), then remeshed, rigged and animated by script (tools/tripo, tools/blender/build_riders.py) | project-original | 27 clips, 1 meshes |
+| rider_texture:zed | `assets/textures/riders/zed.png` | integrated | character drawing and its painted back and sides projected onto the model (tools/tripo/tex.py) | project-original | 1024x1024 |
+| portrait:zed | `assets/sprites/portraits/zed.png` | verified | picture of the model in the game (tests/view_models.tscn --portraits) | project-original | 256x256 |
+| rider_model:pippa | `assets/models/riders/pippa.glb` | verified | shape generated with TripoSG (MIT) from an original character drawing made with FLUX.2 klein 4B (Apache-2.0), then remeshed, rigged and animated by script (tools/tripo, tools/blender/build_riders.py) | project-original | 27 clips, 1 meshes |
+| rider_texture:pippa | `assets/textures/riders/pippa.png` | integrated | character drawing and its painted back and sides projected onto the model (tools/tripo/tex.py) | project-original | 1024x1024 |
+| portrait:pippa | `assets/sprites/portraits/pippa.png` | verified | picture of the model in the game (tests/view_models.tscn --portraits) | project-original | 256x256 |
+| rider_model:kaito | `assets/models/riders/kaito.glb` | verified | shape generated with TripoSG (MIT) from an original character drawing made with FLUX.2 klein 4B (Apache-2.0), then remeshed, rigged and animated by script (tools/tripo, tools/blender/build_riders.py) | project-original | 27 clips, 1 meshes |
+| rider_texture:kaito | `assets/textures/riders/kaito.png` | integrated | character drawing and its painted back and sides projected onto the model (tools/tripo/tex.py) | project-original | 1024x1024 |
+| portrait:kaito | `assets/sprites/portraits/kaito.png` | verified | picture of the model in the game (tests/view_models.tscn --portraits) | project-original | 256x256 |
 | boards | `assets/models/boards/boards.glb` | integrated | scripted modelling in Blender (tools/blender/build_boards.py) | project-original | 12 meshes |
 | board_thumb:starter | `assets/sprites/boards/board_starter.png` | integrated | Cycles render (tools/blender/render_objects.py board) | project-original | 256x256 |
 | board_thumb:carver | `assets/sprites/boards/board_carver.png` | integrated | Cycles render (tools/blender/render_objects.py board) | project-original | 256x256 |
@@ -104,46 +115,64 @@ Estados: `missing` (arquivo ausente), `in_progress` (presente mas reprovado na v
 | track_data:vale_pinheiros | `assets/data/tracks/vale_pinheiros.json` | verified | exported with the course (spline, widths, checkpoints, zones, lift) | project-original |  |
 | map:vale_pinheiros | `assets/sprites/maps/vale_pinheiros.png` | verified | top-down Cycles render of the authored course (tools/blender/render_maps.py) + overlay from course data (tools/gen_maps.py) | project-original | 768x512 |
 | music:vale_pinheiros | `assets/audio/music/track_vale_pinheiros.ogg` | verified | original composition played with CC0 instrument samples (see ASSET_LICENSES.md) plus synthesis, seamless loop, 44.1 kHz stereo Vorbis q4 (tools/gen_audio.py) | project-original |  |
+| ambience:vale_pinheiros | `assets/audio/ambience/vale_pinheiros.ogg` | verified | original sound bed made by synthesis, seamless loop, 44.1 kHz stereo Vorbis q2 (tools/gen_audio.py --ambience) | project-original |  |
+| photo:vale_pinheiros | `assets/sprites/courses/vale_pinheiros.jpg` | integrated | picture of a real race on the course (tools/gen_postcards.sh) | project-original |  |
 | track_shade:lago_cristal | `assets/textures/shade/lago_cristal.png` | integrated | sun and contact shading of the course traced from its own models (tools/blender/bake_shade.py) | project-original | 454x1503 |
 | track_scene:lago_cristal | `assets/models/tracks/lago_cristal.glb` | verified | authored course built in Blender from the course definition (tools/blender/build_tracks.py) | project-original | 36 meshes |
 | track_data:lago_cristal | `assets/data/tracks/lago_cristal.json` | verified | exported with the course (spline, widths, checkpoints, zones, lift) | project-original |  |
 | map:lago_cristal | `assets/sprites/maps/lago_cristal.png` | verified | top-down Cycles render of the authored course (tools/blender/render_maps.py) + overlay from course data (tools/gen_maps.py) | project-original | 768x512 |
 | music:lago_cristal | `assets/audio/music/track_lago_cristal.ogg` | verified | original composition played with CC0 instrument samples (see ASSET_LICENSES.md) plus synthesis, seamless loop, 44.1 kHz stereo Vorbis q4 (tools/gen_audio.py) | project-original |  |
+| ambience:lago_cristal | `assets/audio/ambience/lago_cristal.ogg` | verified | original sound bed made by synthesis, seamless loop, 44.1 kHz stereo Vorbis q2 (tools/gen_audio.py --ambience) | project-original |  |
+| photo:lago_cristal | `assets/sprites/courses/lago_cristal.jpg` | integrated | picture of a real race on the course (tools/gen_postcards.sh) | project-original |  |
 | track_shade:pico_vulcanico | `assets/textures/shade/pico_vulcanico.png` | integrated | sun and contact shading of the course traced from its own models (tools/blender/bake_shade.py) | project-original | 836x1495 |
 | track_scene:pico_vulcanico | `assets/models/tracks/pico_vulcanico.glb` | verified | authored course built in Blender from the course definition (tools/blender/build_tracks.py) | project-original | 34 meshes |
 | track_data:pico_vulcanico | `assets/data/tracks/pico_vulcanico.json` | verified | exported with the course (spline, widths, checkpoints, zones, lift) | project-original |  |
 | map:pico_vulcanico | `assets/sprites/maps/pico_vulcanico.png` | verified | top-down Cycles render of the authored course (tools/blender/render_maps.py) + overlay from course data (tools/gen_maps.py) | project-original | 768x512 |
 | music:pico_vulcanico | `assets/audio/music/track_pico_vulcanico.ogg` | verified | original composition played with CC0 instrument samples (see ASSET_LICENSES.md) plus synthesis, seamless loop, 44.1 kHz stereo Vorbis q4 (tools/gen_audio.py) | project-original |  |
+| ambience:pico_vulcanico | `assets/audio/ambience/pico_vulcanico.ogg` | verified | original sound bed made by synthesis, seamless loop, 44.1 kHz stereo Vorbis q2 (tools/gen_audio.py --ambience) | project-original |  |
+| photo:pico_vulcanico | `assets/sprites/courses/pico_vulcanico.jpg` | integrated | picture of a real race on the course (tools/gen_postcards.sh) | project-original |  |
 | track_shade:festival_boreal | `assets/textures/shade/festival_boreal.png` | integrated | sun and contact shading of the course traced from its own models (tools/blender/bake_shade.py) | project-original | 459x1432 |
 | track_scene:festival_boreal | `assets/models/tracks/festival_boreal.glb` | verified | authored course built in Blender from the course definition (tools/blender/build_tracks.py) | project-original | 39 meshes |
 | track_data:festival_boreal | `assets/data/tracks/festival_boreal.json` | verified | exported with the course (spline, widths, checkpoints, zones, lift) | project-original |  |
 | map:festival_boreal | `assets/sprites/maps/festival_boreal.png` | verified | top-down Cycles render of the authored course (tools/blender/render_maps.py) + overlay from course data (tools/gen_maps.py) | project-original | 768x512 |
 | music:festival_boreal | `assets/audio/music/track_festival_boreal.ogg` | verified | original composition played with CC0 instrument samples (see ASSET_LICENSES.md) plus synthesis, seamless loop, 44.1 kHz stereo Vorbis q4 (tools/gen_audio.py) | project-original |  |
+| ambience:festival_boreal | `assets/audio/ambience/festival_boreal.ogg` | verified | original sound bed made by synthesis, seamless loop, 44.1 kHz stereo Vorbis q2 (tools/gen_audio.py --ambience) | project-original |  |
+| photo:festival_boreal | `assets/sprites/courses/festival_boreal.jpg` | integrated | picture of a real race on the course (tools/gen_postcards.sh) | project-original |  |
 | track_shade:floresta_gigante | `assets/textures/shade/floresta_gigante.png` | integrated | sun and contact shading of the course traced from its own models (tools/blender/bake_shade.py) | project-original | 422x1801 |
 | track_scene:floresta_gigante | `assets/models/tracks/floresta_gigante.glb` | verified | authored course built in Blender from the course definition (tools/blender/build_tracks.py) | project-original | 38 meshes |
 | track_data:floresta_gigante | `assets/data/tracks/floresta_gigante.json` | verified | exported with the course (spline, widths, checkpoints, zones, lift) | project-original |  |
 | map:floresta_gigante | `assets/sprites/maps/floresta_gigante.png` | verified | top-down Cycles render of the authored course (tools/blender/render_maps.py) + overlay from course data (tools/gen_maps.py) | project-original | 768x512 |
 | music:floresta_gigante | `assets/audio/music/track_floresta_gigante.ogg` | verified | original composition played with CC0 instrument samples (see ASSET_LICENSES.md) plus synthesis, seamless loop, 44.1 kHz stereo Vorbis q4 (tools/gen_audio.py) | project-original |  |
+| ambience:floresta_gigante | `assets/audio/ambience/floresta_gigante.ogg` | verified | original sound bed made by synthesis, seamless loop, 44.1 kHz stereo Vorbis q2 (tools/gen_audio.py --ambience) | project-original |  |
+| photo:floresta_gigante | `assets/sprites/courses/floresta_gigante.jpg` | integrated | picture of a real race on the course (tools/gen_postcards.sh) | project-original |  |
 | track_shade:estacao_abandonada | `assets/textures/shade/estacao_abandonada.png` | integrated | sun and contact shading of the course traced from its own models (tools/blender/bake_shade.py) | project-original | 521x1635 |
 | track_scene:estacao_abandonada | `assets/models/tracks/estacao_abandonada.glb` | verified | authored course built in Blender from the course definition (tools/blender/build_tracks.py) | project-original | 40 meshes |
 | track_data:estacao_abandonada | `assets/data/tracks/estacao_abandonada.json` | verified | exported with the course (spline, widths, checkpoints, zones, lift) | project-original |  |
 | map:estacao_abandonada | `assets/sprites/maps/estacao_abandonada.png` | verified | top-down Cycles render of the authored course (tools/blender/render_maps.py) + overlay from course data (tools/gen_maps.py) | project-original | 768x512 |
 | music:estacao_abandonada | `assets/audio/music/track_estacao_abandonada.ogg` | verified | original composition played with CC0 instrument samples (see ASSET_LICENSES.md) plus synthesis, seamless loop, 44.1 kHz stereo Vorbis q4 (tools/gen_audio.py) | project-original |  |
+| ambience:estacao_abandonada | `assets/audio/ambience/estacao_abandonada.ogg` | verified | original sound bed made by synthesis, seamless loop, 44.1 kHz stereo Vorbis q2 (tools/gen_audio.py --ambience) | project-original |  |
+| photo:estacao_abandonada | `assets/sprites/courses/estacao_abandonada.jpg` | integrated | picture of a real race on the course (tools/gen_postcards.sh) | project-original |  |
 | track_shade:tempestade_polar | `assets/textures/shade/tempestade_polar.png` | integrated | sun and contact shading of the course traced from its own models (tools/blender/bake_shade.py) | project-original | 808x1826 |
 | track_scene:tempestade_polar | `assets/models/tracks/tempestade_polar.glb` | verified | authored course built in Blender from the course definition (tools/blender/build_tracks.py) | project-original | 38 meshes |
 | track_data:tempestade_polar | `assets/data/tracks/tempestade_polar.json` | verified | exported with the course (spline, widths, checkpoints, zones, lift) | project-original |  |
 | map:tempestade_polar | `assets/sprites/maps/tempestade_polar.png` | verified | top-down Cycles render of the authored course (tools/blender/render_maps.py) + overlay from course data (tools/gen_maps.py) | project-original | 768x512 |
 | music:tempestade_polar | `assets/audio/music/track_tempestade_polar.ogg` | verified | original composition played with CC0 instrument samples (see ASSET_LICENSES.md) plus synthesis, seamless loop, 44.1 kHz stereo Vorbis q4 (tools/gen_audio.py) | project-original |  |
+| ambience:tempestade_polar | `assets/audio/ambience/tempestade_polar.ogg` | verified | original sound bed made by synthesis, seamless loop, 44.1 kHz stereo Vorbis q2 (tools/gen_audio.py --ambience) | project-original |  |
+| photo:tempestade_polar | `assets/sprites/courses/tempestade_polar.jpg` | integrated | picture of a real race on the course (tools/gen_postcards.sh) | project-original |  |
 | track_shade:cume_celestial | `assets/textures/shade/cume_celestial.png` | integrated | sun and contact shading of the course traced from its own models (tools/blender/bake_shade.py) | project-original | 713x2130 |
 | track_scene:cume_celestial | `assets/models/tracks/cume_celestial.glb` | verified | authored course built in Blender from the course definition (tools/blender/build_tracks.py) | project-original | 75 meshes |
 | track_data:cume_celestial | `assets/data/tracks/cume_celestial.json` | verified | exported with the course (spline, widths, checkpoints, zones, lift) | project-original |  |
 | map:cume_celestial | `assets/sprites/maps/cume_celestial.png` | verified | top-down Cycles render of the authored course (tools/blender/render_maps.py) + overlay from course data (tools/gen_maps.py) | project-original | 768x512 |
 | music:cume_celestial | `assets/audio/music/track_cume_celestial.ogg` | verified | original composition played with CC0 instrument samples (see ASSET_LICENSES.md) plus synthesis, seamless loop, 44.1 kHz stereo Vorbis q4 (tools/gen_audio.py) | project-original |  |
+| ambience:cume_celestial | `assets/audio/ambience/cume_celestial.ogg` | verified | original sound bed made by synthesis, seamless loop, 44.1 kHz stereo Vorbis q2 (tools/gen_audio.py --ambience) | project-original |  |
+| photo:cume_celestial | `assets/sprites/courses/cume_celestial.jpg` | integrated | picture of a real race on the course (tools/gen_postcards.sh) | project-original |  |
 | track_shade:parque_manobras | `assets/textures/shade/parque_manobras.png` | integrated | sun and contact shading of the course traced from its own models (tools/blender/bake_shade.py) | project-original | 249x902 |
 | track_scene:parque_manobras | `assets/models/tracks/parque_manobras.glb` | verified | authored course built in Blender from the course definition (tools/blender/build_tracks.py) | project-original | 49 meshes |
 | track_data:parque_manobras | `assets/data/tracks/parque_manobras.json` | verified | exported with the course (spline, widths, checkpoints, zones, lift) | project-original |  |
 | map:parque_manobras | `assets/sprites/maps/parque_manobras.png` | verified | top-down Cycles render of the authored course (tools/blender/render_maps.py) + overlay from course data (tools/gen_maps.py) | project-original | 768x512 |
 | music:parque_manobras | `assets/audio/music/track_parque_manobras.ogg` | verified | original composition played with CC0 instrument samples (see ASSET_LICENSES.md) plus synthesis, seamless loop, 44.1 kHz stereo Vorbis q4 (tools/gen_audio.py) | project-original |  |
+| ambience:parque_manobras | `assets/audio/ambience/parque_manobras.ogg` | verified | original sound bed made by synthesis, seamless loop, 44.1 kHz stereo Vorbis q2 (tools/gen_audio.py --ambience) | project-original |  |
+| photo:parque_manobras | `assets/sprites/courses/parque_manobras.jpg` | integrated | picture of a real race on the course (tools/gen_postcards.sh) | project-original |  |
 | music:menu | `assets/audio/music/menu.ogg` | verified | original composition played with CC0 instrument samples (see ASSET_LICENSES.md) plus synthesis, seamless loop, 44.1 kHz stereo Vorbis q4 (tools/gen_audio.py) | project-original |  |
 | music:results | `assets/audio/music/results.ogg` | verified | original composition played with CC0 instrument samples (see ASSET_LICENSES.md) plus synthesis, seamless loop, 44.1 kHz stereo Vorbis q4 (tools/gen_audio.py) | project-original |  |
 | music:victory | `assets/audio/music/victory.ogg` | verified | original composition played with CC0 instrument samples (see ASSET_LICENSES.md) plus synthesis, seamless loop, 44.1 kHz stereo Vorbis q4 (tools/gen_audio.py) | project-original |  |
@@ -169,6 +198,7 @@ Estados: `missing` (arquivo ausente), `in_progress` (presente mas reprovado na v
 | sfx:land | `assets/audio/sfx/land.wav` | integrated | layered synthesis plus CC0 percussion samples, 44.1 kHz mono (tools/gen_audio.py) | project-original |  |
 | sfx:land_hard | `assets/audio/sfx/land_hard.wav` | integrated | layered synthesis plus CC0 percussion samples, 44.1 kHz mono (tools/gen_audio.py) | project-original |  |
 | sfx:lap | `assets/audio/sfx/lap.wav` | integrated | layered synthesis plus CC0 percussion samples, 44.1 kHz mono (tools/gen_audio.py) | project-original |  |
+| sfx:last_lap | `assets/audio/sfx/last_lap.wav` | integrated | layered synthesis plus CC0 percussion samples, 44.1 kHz mono (tools/gen_audio.py) | project-original |  |
 | sfx:lift | `assets/audio/sfx/lift.wav` | integrated | layered synthesis plus CC0 percussion samples, 44.1 kHz mono (tools/gen_audio.py) | project-original |  |
 | sfx:magnet | `assets/audio/sfx/magnet.wav` | integrated | layered synthesis plus CC0 percussion samples, 44.1 kHz mono (tools/gen_audio.py) | project-original |  |
 | sfx:mine_drop | `assets/audio/sfx/mine_drop.wav` | integrated | layered synthesis plus CC0 percussion samples, 44.1 kHz mono (tools/gen_audio.py) | project-original |  |

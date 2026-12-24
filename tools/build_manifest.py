@@ -32,6 +32,7 @@ VERIFIED_BY = {
     "item_icon": "tests/run_all content check",
     "map": "tests/run_all content check; menu captures",
     "music": "tests/run_all content check (course music)",
+    "ambience": "tests/run_all unit: sound",
 }
 
 
@@ -69,11 +70,15 @@ def collect():
     E = []
     A = "assets/"
     for r in RIDERS:
+        generated = os.path.isfile(os.path.join(ROOT, f"source_art/tripo/{r}.npz"))
         E.append(entry(f"rider_model:{r}", f"{A}models/riders/{r}.glb", "rider_model",
-                       "scripted modelling + rig + 24 clips in Blender 5.0.1 (tools/blender/build_riders.py)",
-                       f"source_art/blend/rider_{r}.blend", [f"portrait:{r}"]))
+                       "shape generated with TripoSG (MIT) from an original character drawing made with FLUX.2 klein 4B (Apache-2.0), then remeshed, rigged and animated by script (tools/tripo, tools/blender/build_riders.py)" if generated
+                       else "scripted modelling + rig + 27 clips in Blender 5.0.1 (tools/blender/build_riders.py)",
+                       f"source_art/blend/rider_{r}.blend", [f"portrait:{r}"] + ([f"rider_texture:{r}"] if generated else [])))
+        if generated:
+            E.append(entry(f"rider_texture:{r}", f"{A}textures/riders/{r}.png", "texture", "character drawing and its painted back and sides projected onto the model (tools/tripo/tex.py)", f"source_art/tripo/{r}.npz"))
         E.append(entry(f"portrait:{r}", f"{A}sprites/portraits/{r}.png", "portrait",
-                       "Cycles render of the rigged model (tools/blender/render_rider.py portrait)", f"source_art/blend/rider_{r}.blend"))
+                       "picture of the model in the game (tests/view_models.tscn --portraits)", f"source_art/blend/rider_{r}.blend"))
     E.append(entry("boards", f"{A}models/boards/boards.glb", "board_library", "scripted modelling in Blender (tools/blender/build_boards.py)", "source_art/blend/boards.blend"))
     for b in BOARDS:
         E.append(entry(f"board_thumb:{b}", f"{A}sprites/boards/board_{b}.png", "board_thumbnail", "Cycles render (tools/blender/render_objects.py board)", "source_art/blend/boards.blend", ["boards"]))
@@ -97,6 +102,8 @@ def collect():
         E.append(entry(f"track_data:{t}", f"{A}data/tracks/{t}.json", "track_data", "exported with the course (spline, widths, checkpoints, zones, lift)", f"source_art/blend/track_{t}.blend"))
         E.append(entry(f"map:{t}", f"{A}sprites/maps/{t}.png", "map", "top-down Cycles render of the authored course (tools/blender/render_maps.py) + overlay from course data (tools/gen_maps.py)", f"source_art/blend/track_{t}.blend"))
         E.append(entry(f"music:{t}", f"{A}audio/music/track_{t}.ogg", "music", "original composition played with CC0 instrument samples (see ASSET_LICENSES.md) plus synthesis, seamless loop, 44.1 kHz stereo Vorbis q4 (tools/gen_audio.py)", f"source_art/audio/track_{t}.json"))
+        E.append(entry(f"ambience:{t}", f"{A}audio/ambience/{t}.ogg", "ambience", "original sound bed made by synthesis, seamless loop, 44.1 kHz stereo Vorbis q2 (tools/gen_audio.py --ambience)", "tools/gen_audio.py"))
+        E.append(entry(f"photo:{t}", f"{A}sprites/courses/{t}.jpg", "course_photo", "picture of a real race on the course (tools/gen_postcards.sh)", f"source_art/blend/track_{t}.blend", [f"track_scene:{t}"]))
     for m in ["menu", "results", "victory"]:
         E.append(entry(f"music:{m}", f"{A}audio/music/{m}.ogg", "music", "original composition played with CC0 instrument samples (see ASSET_LICENSES.md) plus synthesis, seamless loop, 44.1 kHz stereo Vorbis q4 (tools/gen_audio.py)", f"source_art/audio/{m}.json"))
     for f in sorted(os.listdir(os.path.join(ROOT, A, "audio/sfx"))):
@@ -145,7 +152,7 @@ def validate(e):
         problems.append("empty file")
     if e["license"] not in KNOWN_LICENSES:
         problems.append("unknown license")
-    imported = e["file"].endswith((".png", ".glb", ".ogg", ".wav", ".otf"))
+    imported = e["file"].endswith((".png", ".jpg", ".glb", ".ogg", ".wav", ".otf"))
     if imported and not os.path.isfile(p + ".import"):
         problems.append("no Godot import metadata (.import)")
     try:

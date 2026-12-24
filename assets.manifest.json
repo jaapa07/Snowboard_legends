@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "generated_by": "tools/build_manifest.py",
- "count": 225,
+ "count": 253,
  "assets": [
   {
    "id": "rider_model:niko",
@@ -9,20 +9,40 @@
    "file": "assets/models/riders/niko.glb",
    "type": "rider_model",
    "license": "project-original",
-   "method": "scripted modelling + rig + 24 clips in Blender 5.0.1 (tools/blender/build_riders.py)",
+   "method": "shape generated with TripoSG (MIT) from an original character drawing made with FLUX.2 klein 4B (Apache-2.0), then remeshed, rigged and animated by script (tools/tripo, tools/blender/build_riders.py)",
    "source": "source_art/blend/rider_niko.blend",
    "dependencies": [
-    "portrait:niko"
+    "portrait:niko",
+    "rider_texture:niko"
    ],
    "required": true,
    "fallback": null,
-   "bytes": 950252,
-   "sha1": "96846a0fd071",
+   "bytes": 888860,
+   "sha1": "dcd4e0de3877",
    "meshes": 1,
-   "materials": 3,
+   "materials": 1,
    "clips": 27,
    "status": "verified",
    "verified_by": "tests/run_all unit content + races; docs/screenshots/riders"
+  },
+  {
+   "id": "rider_texture:niko",
+   "path": "res://assets/textures/riders/niko.png",
+   "file": "assets/textures/riders/niko.png",
+   "type": "texture",
+   "license": "project-original",
+   "method": "character drawing and its painted back and sides projected onto the model (tools/tripo/tex.py)",
+   "source": "source_art/tripo/niko.npz",
+   "dependencies": [],
+   "required": true,
+   "fallback": null,
+   "bytes": 920648,
+   "sha1": "640966c91218",
+   "size_px": [
+    1024,
+    1024
+   ],
+   "status": "integrated"
   },
   {
    "id": "portrait:niko",
@@ -30,13 +50,13 @@
    "file": "assets/sprites/portraits/niko.png",
    "type": "portrait",
    "license": "project-original",
-   "method": "Cycles render of the rigged model (tools/blender/render_rider.py portrait)",
+   "method": "picture of the model in the game (tests/view_models.tscn --portraits)",
    "source": "source_art/blend/rider_niko.blend",
    "dependencies": [],
    "required": true,
    "fallback": null,
-   "bytes": 38292,
-   "sha1": "cef1f2069c51",
+   "bytes": 76044,
+   "sha1": "35ee93d1febb",
    "size_px": [
     256,
     256
@@ -50,20 +70,40 @@
    "file": "assets/models/riders/mika.glb",
    "type": "rider_model",
    "license": "project-original",
-   "method": "scripted modelling + rig + 24 clips in Blender 5.0.1 (tools/blender/build_riders.py)",
+   "method": "shape generated with TripoSG (MIT) from an original character drawing made with FLUX.2 klein 4B (Apache-2.0), then remeshed, rigged and animated by script (tools/tripo, tools/blender/build_riders.py)",
    "source": "source_art/blend/rider_mika.blend",
    "dependencies": [
-    "portrait:mika"
+    "portrait:mika",
+    "rider_texture:mika"
    ],
    "required": true,
    "fallback": null,
-   "bytes": 1134340,
-   "sha1": "7cb538880c84",
+   "bytes": 862348,
+   "sha1": "eaa6984603e4",
    "meshes": 1,
-   "materials": 4,
+   "materials": 1,
    "clips": 27,
    "status": "verified",
    "verified_by": "tests/run_all unit content + races; docs/screenshots/riders"
+  },
+  {
+   "id": "rider_texture:mika",
+   "path": "res://assets/textures/riders/mika.png",
+   "file": "assets/textures/riders/mika.png",
+   "type": "texture",
+   "license": "project-original",
+   "method": "character drawing and its painted back and sides projected onto the model (tools/tripo/tex.py)",
+   "source": "source_art/tripo/mika.npz",
+   "dependencies": [],
+   "required": true,
+   "fallback": null,
+   "bytes": 913503,
+   "sha1": "44658cb0de9d",
+   "size_px": [
+    1024,
+    1024
+   ],
+   "status": "integrated"
   },
   {
    "id": "portrait:mika",
@@ -71,13 +111,13 @@
    "file": "assets/sprites/portraits/mika.png",
    "type": "portrait",
    "license": "project-original",
-   "method": "Cycles render of the rigged model (tools/blender/render_rider.py portrait)",
+   "method": "picture of the model in the game (tests/view_models.tscn --portraits)",
    "source": "source_art/blend/rider_mika.blend",
    "dependencies": [],
    "required": true,
    "fallback": null,
-   "bytes": 44585,
-   "sha1": "e3a907f73694",
+   "bytes": 64271,
+   "sha1": "cd11b6bdb656",
    "size_px": [
     256,
     256
@@ -91,20 +131,40 @@
    "file": "assets/models/riders/taro.glb",
    "type": "rider_model",
    "license": "project-original",
-   "method": "scripted modelling + rig + 24 clips in Blender 5.0.1 (tools/blender/build_riders.py)",
+   "method": "shape generated with TripoSG (MIT) from an original character drawing made with FLUX.2 klein 4B (Apache-2.0), then remeshed, rigged and animated by script (tools/tripo, tools/blender/build_riders.py)",
    "source": "source_art/blend/rider_taro.blend",
    "dependencies": [
-    "portrait:taro"
+    "portrait:taro",
+    "rider_texture:taro"
    ],
    "required": true,
    "fallback": null,
-   "bytes": 960304,
-   "sha1": "b530d593e013",
+   "bytes": 868128,
+   "sha1": "a968c08dc2b5",
    "meshes": 1,
-   "materials": 4,
+   "materials": 1,
    "clips": 27,
    "status": "verified",
    "verified_by": "tests/run_all unit content + races; docs/screenshots/riders"
+  },
+  {
+   "id": "rider_texture:taro",
+   "path": "res://assets/textures/riders/taro.png",
+   "file": "assets/textures/riders/taro.png",
+   "type": "texture",
+   "license": "project-original",
+   "method": "character drawing and its painted back and sides projected onto the model (tools/tripo/tex.py)",
+   "source": "source_art/tripo/taro.npz",
+   "dependencies": [],
+   "required": true,
+   "fallback": null,
+   "bytes": 846982,
+   "sha1": "101160ce8f59",
+   "size_px": [
+    1024,
+    1024
+   ],
+   "status": "integrated"
   },
   {
    "id": "portrait:taro",
@@ -112,13 +172,13 @@
    "file": "assets/sprites/portraits/taro.png",
    "type": "portrait",
    "license": "project-original",
-   "method": "Cycles render of the rigged model (tools/blender/render_rider.py portrait)",
+   "method": "picture of the model in the game (tests/view_models.tscn --portraits)",
    "source": "source_art/blend/rider_taro.blend",
    "dependencies": [],
    "required": true,
    "fallback": null,
-   "bytes": 41628,
-   "sha1": "2a587df08f43",
+   "bytes": 82964,
+   "sha1": "d78d9c140681",
    "size_px": [
     256,
     256
@@ -132,20 +192,40 @@
    "file": "assets/models/riders/luna.glb",
    "type": "rider_model",
    "license": "project-original",
-   "method": "scripted modelling + rig + 24 clips in Blender 5.0.1 (tools/blender/build_riders.py)",
+   "method": "shape generated with TripoSG (MIT) from an original character drawing made with FLUX.2 klein 4B (Apache-2.0), then remeshed, rigged and animated by script (tools/tripo, tools/blender/build_riders.py)",
    "source": "source_art/blend/rider_luna.blend",
    "dependencies": [
-    "portrait:luna"
+    "portrait:luna",
+    "rider_texture:luna"
    ],
    "required": true,
    "fallback": null,
-   "bytes": 1012432,
-   "sha1": "89af50f22526",
+   "bytes": 879360,
+   "sha1": "1d23aa9ba876",
    "meshes": 1,
-   "materials": 5,
+   "materials": 1,
    "clips": 27,
    "status": "verified",
    "verified_by": "tests/run_all unit content + races; docs/screenshots/riders"
+  },
+  {
+   "id": "rider_texture:luna",
+   "path": "res://assets/textures/riders/luna.png",
+   "file": "assets/textures/riders/luna.png",
+   "type": "texture",
+   "license": "project-original",
+   "method": "character drawing and its painted back and sides projected onto the model (tools/tripo/tex.py)",
+   "source": "source_art/tripo/luna.npz",
+   "dependencies": [],
+   "required": true,
+   "fallback": null,
+   "bytes": 941642,
+   "sha1": "574512905481",
+   "size_px": [
+    1024,
+    1024
+   ],
+   "status": "integrated"
   },
   {
    "id": "portrait:luna",
@@ -153,13 +233,13 @@
    "file": "assets/sprites/portraits/luna.png",
    "type": "portrait",
    "license": "project-original",
-   "method": "Cycles render of the rigged model (tools/blender/render_rider.py portrait)",
+   "method": "picture of the model in the game (tests/view_models.tscn --portraits)",
    "source": "source_art/blend/rider_luna.blend",
    "dependencies": [],
    "required": true,
    "fallback": null,
-   "bytes": 35599,
-   "sha1": "afb50459c236",
+   "bytes": 69995,
+   "sha1": "42ebb15b7120",
    "size_px": [
     256,
     256
@@ -173,20 +253,40 @@
    "file": "assets/models/riders/boro.glb",
    "type": "rider_model",
    "license": "project-original",
-   "method": "scripted modelling + rig + 24 clips in Blender 5.0.1 (tools/blender/build_riders.py)",
+   "method": "shape generated with TripoSG (MIT) from an original character drawing made with FLUX.2 klein 4B (Apache-2.0), then remeshed, rigged and animated by script (tools/tripo, tools/blender/build_riders.py)",
    "source": "source_art/blend/rider_boro.blend",
    "dependencies": [
-    "portrait:boro"
+    "portrait:boro",
+    "rider_texture:boro"
    ],
    "required": true,
    "fallback": null,
-   "bytes": 1086788,
-   "sha1": "4c3880663280",
+   "bytes": 866396,
+   "sha1": "4abbc1a8622b",
    "meshes": 1,
-   "materials": 4,
+   "materials": 1,
    "clips": 27,
    "status": "verified",
    "verified_by": "tests/run_all unit content + races; docs/screenshots/riders"
+  },
+  {
+   "id": "rider_texture:boro",
+   "path": "res://assets/textures/riders/boro.png",
+   "file": "assets/textures/riders/boro.png",
+   "type": "texture",
+   "license": "project-original",
+   "method": "character drawing and its painted back and sides projected onto the model (tools/tripo/tex.py)",
+   "source": "source_art/tripo/boro.npz",
+   "dependencies": [],
+   "required": true,
+   "fallback": null,
+   "bytes": 988716,
+   "sha1": "6322be0edd55",
+   "size_px": [
+    1024,
+    1024
+   ],
+   "status": "integrated"
   },
   {
    "id": "portrait:boro",
@@ -194,13 +294,13 @@
    "file": "assets/sprites/portraits/boro.png",
    "type": "portrait",
    "license": "project-original",
-   "method": "Cycles render of the rigged model (tools/blender/render_rider.py portrait)",
+   "method": "picture of the model in the game (tests/view_models.tscn --portraits)",
    "source": "source_art/blend/rider_boro.blend",
    "dependencies": [],
    "required": true,
    "fallback": null,
-   "bytes": 51979,
-   "sha1": "23f5a47bbc3d",
+   "bytes": 85846,
+   "sha1": "c0873385a18f",
    "size_px": [
     256,
     256
@@ -214,20 +314,40 @@
    "file": "assets/models/riders/yuki.glb",
    "type": "rider_model",
    "license": "project-original",
-   "method": "scripted modelling + rig + 24 clips in Blender 5.0.1 (tools/blender/build_riders.py)",
+   "method": "shape generated with TripoSG (MIT) from an original character drawing made with FLUX.2 klein 4B (Apache-2.0), then remeshed, rigged and animated by script (tools/tripo, tools/blender/build_riders.py)",
    "source": "source_art/blend/rider_yuki.blend",
    "dependencies": [
-    "portrait:yuki"
+    "portrait:yuki",
+    "rider_texture:yuki"
    ],
    "required": true,
    "fallback": null,
-   "bytes": 968244,
-   "sha1": "0fe4e1281269",
+   "bytes": 879224,
+   "sha1": "a36929888d46",
    "meshes": 1,
-   "materials": 4,
+   "materials": 1,
    "clips": 27,
    "status": "verified",
    "verified_by": "tests/run_all unit content + races; docs/screenshots/riders"
+  },
+  {
+   "id": "rider_texture:yuki",
+   "path": "res://assets/textures/riders/yuki.png",
+   "file": "assets/textures/riders/yuki.png",
+   "type": "texture",
+   "license": "project-original",
+   "method": "character drawing and its painted back and sides projected onto the model (tools/tripo/tex.py)",
+   "source": "source_art/tripo/yuki.npz",
+   "dependencies": [],
+   "required": true,
+   "fallback": null,
+   "bytes": 825785,
+   "sha1": "47324b2c1aa5",
+   "size_px": [
+    1024,
+    1024
+   ],
+   "status": "integrated"
   },
   {
    "id": "portrait:yuki",
@@ -235,13 +355,13 @@
    "file": "assets/sprites/portraits/yuki.png",
    "type": "portrait",
    "license": "project-original",
-   "method": "Cycles render of the rigged model (tools/blender/render_rider.py portrait)",
+   "method": "picture of the model in the game (tests/view_models.tscn --portraits)",
    "source": "source_art/blend/rider_yuki.blend",
    "dependencies": [],
    "required": true,
    "fallback": null,
-   "bytes": 41371,
-   "sha1": "6ef429ee6263",
+   "bytes": 78937,
+   "sha1": "49b71f9e6cf4",
    "size_px": [
     256,
     256
@@ -255,20 +375,40 @@
    "file": "assets/models/riders/zed.glb",
    "type": "rider_model",
    "license": "project-original",
-   "method": "scripted modelling + rig + 24 clips in Blender 5.0.1 (tools/blender/build_riders.py)",
+   "method": "shape generated with TripoSG (MIT) from an original character drawing made with FLUX.2 klein 4B (Apache-2.0), then remeshed, rigged and animated by script (tools/tripo, tools/blender/build_riders.py)",
    "source": "source_art/blend/rider_zed.blend",
    "dependencies": [
-    "portrait:zed"
+    "portrait:zed",
+    "rider_texture:zed"
    ],
    "required": true,
    "fallback": null,
-   "bytes": 905948,
-   "sha1": "3320d22c5873",
+   "bytes": 872204,
+   "sha1": "83dd9d15cefd",
    "meshes": 1,
-   "materials": 5,
+   "materials": 1,
    "clips": 27,
    "status": "verified",
    "verified_by": "tests/run_all unit content + races; docs/screenshots/riders"
+  },
+  {
+   "id": "rider_texture:zed",
+   "path": "res://assets/textures/riders/zed.png",
+   "file": "assets/textures/riders/zed.png",
+   "type": "texture",
+   "license": "project-original",
+   "method": "character drawing and its painted back and sides projected onto the model (tools/tripo/tex.py)",
+   "source": "source_art/tripo/zed.npz",
+   "dependencies": [],
+   "required": true,
+   "fallback": null,
+   "bytes": 844472,
+   "sha1": "7054371a4e6c",
+   "size_px": [
+    1024,
+    1024
+   ],
+   "status": "integrated"
   },
   {
    "id": "portrait:zed",
@@ -276,13 +416,13 @@
    "file": "assets/sprites/portraits/zed.png",
    "type": "portrait",
    "license": "project-original",
-   "method": "Cycles render of the rigged model (tools/blender/render_rider.py portrait)",
+   "method": "picture of the model in the game (tests/view_models.tscn --portraits)",
    "source": "source_art/blend/rider_zed.blend",
    "dependencies": [],
    "required": true,
    "fallback": null,
-   "bytes": 31556,
-   "sha1": "639d722c7f80",
+   "bytes": 72975,
+   "sha1": "80596c521066",
    "size_px": [
     256,
     256
@@ -296,20 +436,40 @@
    "file": "assets/models/riders/pippa.glb",
    "type": "rider_model",
    "license": "project-original",
-   "method": "scripted modelling + rig + 24 clips in Blender 5.0.1 (tools/blender/build_riders.py)",
+   "method": "shape generated with TripoSG (MIT) from an original character drawing made with FLUX.2 klein 4B (Apache-2.0), then remeshed, rigged and animated by script (tools/tripo, tools/blender/build_riders.py)",
    "source": "source_art/blend/rider_pippa.blend",
    "dependencies": [
-    "portrait:pippa"
+    "portrait:pippa",
+    "rider_texture:pippa"
    ],
    "required": true,
    "fallback": null,
-   "bytes": 1039756,
-   "sha1": "c10c3d413c0b",
+   "bytes": 882804,
+   "sha1": "ef429dea1147",
    "meshes": 1,
-   "materials": 4,
+   "materials": 1,
    "clips": 27,
    "status": "verified",
    "verified_by": "tests/run_all unit content + races; docs/screenshots/riders"
+  },
+  {
+   "id": "rider_texture:pippa",
+   "path": "res://assets/textures/riders/pippa.png",
+   "file": "assets/textures/riders/pippa.png",
+   "type": "texture",
+   "license": "project-original",
+   "method": "character drawing and its painted back and sides projected onto the model (tools/tripo/tex.py)",
+   "source": "source_art/tripo/pippa.npz",
+   "dependencies": [],
+   "required": true,
+   "fallback": null,
+   "bytes": 983068,
+   "sha1": "918a4531c784",
+   "size_px": [
+    1024,
+    1024
+   ],
+   "status": "integrated"
   },
   {
    "id": "portrait:pippa",
@@ -317,13 +477,13 @@
    "file": "assets/sprites/portraits/pippa.png",
    "type": "portrait",
    "license": "project-original",
-   "method": "Cycles render of the rigged model (tools/blender/render_rider.py portrait)",
+   "method": "picture of the model in the game (tests/view_models.tscn --portraits)",
    "source": "source_art/blend/rider_pippa.blend",
    "dependencies": [],
    "required": true,
    "fallback": null,
-   "bytes": 38770,
-   "sha1": "8cb7384d2167",
+   "bytes": 72356,
+   "sha1": "41f4e995c5ce",
    "size_px": [
     256,
     256
@@ -337,20 +497,40 @@
    "file": "assets/models/riders/kaito.glb",
    "type": "rider_model",
    "license": "project-original",
-   "method": "scripted modelling + rig + 24 clips in Blender 5.0.1 (tools/blender/build_riders.py)",
+   "method": "shape generated with TripoSG (MIT) from an original character drawing made with FLUX.2 klein 4B (Apache-2.0), then remeshed, rigged and animated by script (tools/tripo, tools/blender/build_riders.py)",
    "source": "source_art/blend/rider_kaito.blend",
    "dependencies": [
-    "portrait:kaito"
+    "portrait:kaito",
+    "rider_texture:kaito"
    ],
    "required": true,
    "fallback": null,
-   "bytes": 1068040,
-   "sha1": "6afe251d573f",
+   "bytes": 878156,
+   "sha1": "9515c81b7380",
    "meshes": 1,
-   "materials": 4,
+   "materials": 1,
    "clips": 27,
    "status": "verified",
    "verified_by": "tests/run_all unit content + races; docs/screenshots/riders"
+  },
+  {
+   "id": "rider_texture:kaito",
+   "path": "res://assets/textures/riders/kaito.png",
+   "file": "assets/textures/riders/kaito.png",
+   "type": "texture",
+   "license": "project-original",
+   "method": "character drawing and its painted back and sides projected onto the model (tools/tripo/tex.py)",
+   "source": "source_art/tripo/kaito.npz",
+   "dependencies": [],
+   "required": true,
+   "fallback": null,
+   "bytes": 894257,
+   "sha1": "fbfe48b07769",
+   "size_px": [
+    1024,
+    1024
+   ],
+   "status": "integrated"
   },
   {
    "id": "portrait:kaito",
@@ -358,13 +538,13 @@
    "file": "assets/sprites/portraits/kaito.png",
    "type": "portrait",
    "license": "project-original",
-   "method": "Cycles render of the rigged model (tools/blender/render_rider.py portrait)",
+   "method": "picture of the model in the game (tests/view_models.tscn --portraits)",
    "source": "source_art/blend/rider_kaito.blend",
    "dependencies": [],
    "required": true,
    "fallback": null,
-   "bytes": 41887,
-   "sha1": "834419757f92",
+   "bytes": 72944,
+   "sha1": "8728e703e70d",
    "size_px": [
     256,
     256
@@ -1372,6 +1552,39 @@
    "verified_by": "tests/run_all content check (course music)"
   },
   {
+   "id": "ambience:vale_pinheiros",
+   "path": "res://assets/audio/ambience/vale_pinheiros.ogg",
+   "file": "assets/audio/ambience/vale_pinheiros.ogg",
+   "type": "ambience",
+   "license": "project-original",
+   "method": "original sound bed made by synthesis, seamless loop, 44.1 kHz stereo Vorbis q2 (tools/gen_audio.py --ambience)",
+   "source": "tools/gen_audio.py",
+   "dependencies": [],
+   "required": true,
+   "fallback": null,
+   "bytes": 193480,
+   "sha1": "6d36b8744470",
+   "status": "verified",
+   "verified_by": "tests/run_all unit: sound"
+  },
+  {
+   "id": "photo:vale_pinheiros",
+   "path": "res://assets/sprites/courses/vale_pinheiros.jpg",
+   "file": "assets/sprites/courses/vale_pinheiros.jpg",
+   "type": "course_photo",
+   "license": "project-original",
+   "method": "picture of a real race on the course (tools/gen_postcards.sh)",
+   "source": "source_art/blend/track_vale_pinheiros.blend",
+   "dependencies": [
+    "track_scene:vale_pinheiros"
+   ],
+   "required": true,
+   "fallback": null,
+   "bytes": 66225,
+   "sha1": "b9b8d7c934b4",
+   "status": "integrated"
+  },
+  {
    "id": "track_shade:lago_cristal",
    "path": "res://assets/textures/shade/lago_cristal.png",
    "file": "assets/textures/shade/lago_cristal.png",
@@ -1468,6 +1681,39 @@
    "sha1": "b1e76d8141e9",
    "status": "verified",
    "verified_by": "tests/run_all content check (course music)"
+  },
+  {
+   "id": "ambience:lago_cristal",
+   "path": "res://assets/audio/ambience/lago_cristal.ogg",
+   "file": "assets/audio/ambience/lago_cristal.ogg",
+   "type": "ambience",
+   "license": "project-original",
+   "method": "original sound bed made by synthesis, seamless loop, 44.1 kHz stereo Vorbis q2 (tools/gen_audio.py --ambience)",
+   "source": "tools/gen_audio.py",
+   "dependencies": [],
+   "required": true,
+   "fallback": null,
+   "bytes": 193821,
+   "sha1": "28c0d0f823f4",
+   "status": "verified",
+   "verified_by": "tests/run_all unit: sound"
+  },
+  {
+   "id": "photo:lago_cristal",
+   "path": "res://assets/sprites/courses/lago_cristal.jpg",
+   "file": "assets/sprites/courses/lago_cristal.jpg",
+   "type": "course_photo",
+   "license": "project-original",
+   "method": "picture of a real race on the course (tools/gen_postcards.sh)",
+   "source": "source_art/blend/track_lago_cristal.blend",
+   "dependencies": [
+    "track_scene:lago_cristal"
+   ],
+   "required": true,
+   "fallback": null,
+   "bytes": 56820,
+   "sha1": "f699baac8f7a",
+   "status": "integrated"
   },
   {
    "id": "track_shade:pico_vulcanico",
@@ -1568,6 +1814,39 @@
    "verified_by": "tests/run_all content check (course music)"
   },
   {
+   "id": "ambience:pico_vulcanico",
+   "path": "res://assets/audio/ambience/pico_vulcanico.ogg",
+   "file": "assets/audio/ambience/pico_vulcanico.ogg",
+   "type": "ambience",
+   "license": "project-original",
+   "method": "original sound bed made by synthesis, seamless loop, 44.1 kHz stereo Vorbis q2 (tools/gen_audio.py --ambience)",
+   "source": "tools/gen_audio.py",
+   "dependencies": [],
+   "required": true,
+   "fallback": null,
+   "bytes": 203581,
+   "sha1": "691941d6687f",
+   "status": "verified",
+   "verified_by": "tests/run_all unit: sound"
+  },
+  {
+   "id": "photo:pico_vulcanico",
+   "path": "res://assets/sprites/courses/pico_vulcanico.jpg",
+   "file": "assets/sprites/courses/pico_vulcanico.jpg",
+   "type": "course_photo",
+   "license": "project-original",
+   "method": "picture of a real race on the course (tools/gen_postcards.sh)",
+   "source": "source_art/blend/track_pico_vulcanico.blend",
+   "dependencies": [
+    "track_scene:pico_vulcanico"
+   ],
+   "required": true,
+   "fallback": null,
+   "bytes": 38726,
+   "sha1": "62473951656d",
+   "status": "integrated"
+  },
+  {
    "id": "track_shade:festival_boreal",
    "path": "res://assets/textures/shade/festival_boreal.png",
    "file": "assets/textures/shade/festival_boreal.png",
@@ -1664,6 +1943,39 @@
    "sha1": "06f3c02b8bbc",
    "status": "verified",
    "verified_by": "tests/run_all content check (course music)"
+  },
+  {
+   "id": "ambience:festival_boreal",
+   "path": "res://assets/audio/ambience/festival_boreal.ogg",
+   "file": "assets/audio/ambience/festival_boreal.ogg",
+   "type": "ambience",
+   "license": "project-original",
+   "method": "original sound bed made by synthesis, seamless loop, 44.1 kHz stereo Vorbis q2 (tools/gen_audio.py --ambience)",
+   "source": "tools/gen_audio.py",
+   "dependencies": [],
+   "required": true,
+   "fallback": null,
+   "bytes": 191989,
+   "sha1": "a7622dab59bb",
+   "status": "verified",
+   "verified_by": "tests/run_all unit: sound"
+  },
+  {
+   "id": "photo:festival_boreal",
+   "path": "res://assets/sprites/courses/festival_boreal.jpg",
+   "file": "assets/sprites/courses/festival_boreal.jpg",
+   "type": "course_photo",
+   "license": "project-original",
+   "method": "picture of a real race on the course (tools/gen_postcards.sh)",
+   "source": "source_art/blend/track_festival_boreal.blend",
+   "dependencies": [
+    "track_scene:festival_boreal"
+   ],
+   "required": true,
+   "fallback": null,
+   "bytes": 41625,
+   "sha1": "3ca12a5507de",
+   "status": "integrated"
   },
   {
    "id": "track_shade:floresta_gigante",
@@ -1764,6 +2076,39 @@
    "verified_by": "tests/run_all content check (course music)"
   },
   {
+   "id": "ambience:floresta_gigante",
+   "path": "res://assets/audio/ambience/floresta_gigante.ogg",
+   "file": "assets/audio/ambience/floresta_gigante.ogg",
+   "type": "ambience",
+   "license": "project-original",
+   "method": "original sound bed made by synthesis, seamless loop, 44.1 kHz stereo Vorbis q2 (tools/gen_audio.py --ambience)",
+   "source": "tools/gen_audio.py",
+   "dependencies": [],
+   "required": true,
+   "fallback": null,
+   "bytes": 192499,
+   "sha1": "6685f1b93969",
+   "status": "verified",
+   "verified_by": "tests/run_all unit: sound"
+  },
+  {
+   "id": "photo:floresta_gigante",
+   "path": "res://assets/sprites/courses/floresta_gigante.jpg",
+   "file": "assets/sprites/courses/floresta_gigante.jpg",
+   "type": "course_photo",
+   "license": "project-original",
+   "method": "picture of a real race on the course (tools/gen_postcards.sh)",
+   "source": "source_art/blend/track_floresta_gigante.blend",
+   "dependencies": [
+    "track_scene:floresta_gigante"
+   ],
+   "required": true,
+   "fallback": null,
+   "bytes": 72769,
+   "sha1": "52b83b0f52fa",
+   "status": "integrated"
+  },
+  {
    "id": "track_shade:estacao_abandonada",
    "path": "res://assets/textures/shade/estacao_abandonada.png",
    "file": "assets/textures/shade/estacao_abandonada.png",
@@ -1860,6 +2205,39 @@
    "sha1": "4c62471cac18",
    "status": "verified",
    "verified_by": "tests/run_all content check (course music)"
+  },
+  {
+   "id": "ambience:estacao_abandonada",
+   "path": "res://assets/audio/ambience/estacao_abandonada.ogg",
+   "file": "assets/audio/ambience/estacao_abandonada.ogg",
+   "type": "ambience",
+   "license": "project-original",
+   "method": "original sound bed made by synthesis, seamless loop, 44.1 kHz stereo Vorbis q2 (tools/gen_audio.py --ambience)",
+   "source": "tools/gen_audio.py",
+   "dependencies": [],
+   "required": true,
+   "fallback": null,
+   "bytes": 190808,
+   "sha1": "f9d87c518e9e",
+   "status": "verified",
+   "verified_by": "tests/run_all unit: sound"
+  },
+  {
+   "id": "photo:estacao_abandonada",
+   "path": "res://assets/sprites/courses/estacao_abandonada.jpg",
+   "file": "assets/sprites/courses/estacao_abandonada.jpg",
+   "type": "course_photo",
+   "license": "project-original",
+   "method": "picture of a real race on the course (tools/gen_postcards.sh)",
+   "source": "source_art/blend/track_estacao_abandonada.blend",
+   "dependencies": [
+    "track_scene:estacao_abandonada"
+   ],
+   "required": true,
+   "fallback": null,
+   "bytes": 47426,
+   "sha1": "69957d4c8970",
+   "status": "integrated"
   },
   {
    "id": "track_shade:tempestade_polar",
@@ -1960,6 +2338,39 @@
    "verified_by": "tests/run_all content check (course music)"
   },
   {
+   "id": "ambience:tempestade_polar",
+   "path": "res://assets/audio/ambience/tempestade_polar.ogg",
+   "file": "assets/audio/ambience/tempestade_polar.ogg",
+   "type": "ambience",
+   "license": "project-original",
+   "method": "original sound bed made by synthesis, seamless loop, 44.1 kHz stereo Vorbis q2 (tools/gen_audio.py --ambience)",
+   "source": "tools/gen_audio.py",
+   "dependencies": [],
+   "required": true,
+   "fallback": null,
+   "bytes": 191155,
+   "sha1": "7b2cf8c4a7c4",
+   "status": "verified",
+   "verified_by": "tests/run_all unit: sound"
+  },
+  {
+   "id": "photo:tempestade_polar",
+   "path": "res://assets/sprites/courses/tempestade_polar.jpg",
+   "file": "assets/sprites/courses/tempestade_polar.jpg",
+   "type": "course_photo",
+   "license": "project-original",
+   "method": "picture of a real race on the course (tools/gen_postcards.sh)",
+   "source": "source_art/blend/track_tempestade_polar.blend",
+   "dependencies": [
+    "track_scene:tempestade_polar"
+   ],
+   "required": true,
+   "fallback": null,
+   "bytes": 39385,
+   "sha1": "97ed3b266e46",
+   "status": "integrated"
+  },
+  {
    "id": "track_shade:cume_celestial",
    "path": "res://assets/textures/shade/cume_celestial.png",
    "file": "assets/textures/shade/cume_celestial.png",
@@ -2058,6 +2469,39 @@
    "verified_by": "tests/run_all content check (course music)"
   },
   {
+   "id": "ambience:cume_celestial",
+   "path": "res://assets/audio/ambience/cume_celestial.ogg",
+   "file": "assets/audio/ambience/cume_celestial.ogg",
+   "type": "ambience",
+   "license": "project-original",
+   "method": "original sound bed made by synthesis, seamless loop, 44.1 kHz stereo Vorbis q2 (tools/gen_audio.py --ambience)",
+   "source": "tools/gen_audio.py",
+   "dependencies": [],
+   "required": true,
+   "fallback": null,
+   "bytes": 191651,
+   "sha1": "db3bab2ae6a3",
+   "status": "verified",
+   "verified_by": "tests/run_all unit: sound"
+  },
+  {
+   "id": "photo:cume_celestial",
+   "path": "res://assets/sprites/courses/cume_celestial.jpg",
+   "file": "assets/sprites/courses/cume_celestial.jpg",
+   "type": "course_photo",
+   "license": "project-original",
+   "method": "picture of a real race on the course (tools/gen_postcards.sh)",
+   "source": "source_art/blend/track_cume_celestial.blend",
+   "dependencies": [
+    "track_scene:cume_celestial"
+   ],
+   "required": true,
+   "fallback": null,
+   "bytes": 48355,
+   "sha1": "cc6407ae9da0",
+   "status": "integrated"
+  },
+  {
    "id": "track_shade:parque_manobras",
    "path": "res://assets/textures/shade/parque_manobras.png",
    "file": "assets/textures/shade/parque_manobras.png",
@@ -2154,6 +2598,39 @@
    "sha1": "5f6cd691f110",
    "status": "verified",
    "verified_by": "tests/run_all content check (course music)"
+  },
+  {
+   "id": "ambience:parque_manobras",
+   "path": "res://assets/audio/ambience/parque_manobras.ogg",
+   "file": "assets/audio/ambience/parque_manobras.ogg",
+   "type": "ambience",
+   "license": "project-original",
+   "method": "original sound bed made by synthesis, seamless loop, 44.1 kHz stereo Vorbis q2 (tools/gen_audio.py --ambience)",
+   "source": "tools/gen_audio.py",
+   "dependencies": [],
+   "required": true,
+   "fallback": null,
+   "bytes": 192920,
+   "sha1": "74827b7d88c7",
+   "status": "verified",
+   "verified_by": "tests/run_all unit: sound"
+  },
+  {
+   "id": "photo:parque_manobras",
+   "path": "res://assets/sprites/courses/parque_manobras.jpg",
+   "file": "assets/sprites/courses/parque_manobras.jpg",
+   "type": "course_photo",
+   "license": "project-original",
+   "method": "picture of a real race on the course (tools/gen_postcards.sh)",
+   "source": "source_art/blend/track_parque_manobras.blend",
+   "dependencies": [
+    "track_scene:parque_manobras"
+   ],
+   "required": true,
+   "fallback": null,
+   "bytes": 72109,
+   "sha1": "3d8fd46ae27f",
+   "status": "integrated"
   },
   {
    "id": "music:menu",
@@ -2531,6 +3008,21 @@
    "fallback": null,
    "bytes": 130476,
    "sha1": "3f107d71e99d",
+   "status": "integrated"
+  },
+  {
+   "id": "sfx:last_lap",
+   "path": "res://assets/audio/sfx/last_lap.wav",
+   "file": "assets/audio/sfx/last_lap.wav",
+   "type": "sfx",
+   "license": "project-original",
+   "method": "layered synthesis plus CC0 percussion samples, 44.1 kHz mono (tools/gen_audio.py)",
+   "source": "tools/gen_audio.py",
+   "dependencies": [],
+   "required": true,
+   "fallback": null,
+   "bytes": 149552,
+   "sha1": "64f220e1fe1e",
    "status": "integrated"
   },
   {
@@ -3577,8 +4069,8 @@
    "dependencies": [],
    "required": true,
    "fallback": null,
-   "bytes": 21835,
-   "sha1": "1f425ef292ce",
+   "bytes": 55647,
+   "sha1": "d95511a1a475",
    "size_px": [
     256,
     256
@@ -3765,8 +4257,8 @@
    "dependencies": [],
    "required": true,
    "fallback": null,
-   "bytes": 351012,
-   "sha1": "b3c0df22d848",
+   "bytes": 576082,
+   "sha1": "62c39781e7a0",
    "size_px": [
     1024,
     1024
@@ -3784,8 +4276,8 @@
    "dependencies": [],
    "required": true,
    "fallback": null,
-   "bytes": 23966,
-   "sha1": "3418610fb0b0",
+   "bytes": 31215,
+   "sha1": "0a7040c028c4",
    "size_px": [
     180,
     180
@@ -3803,8 +4295,8 @@
    "dependencies": [],
    "required": true,
    "fallback": null,
-   "bytes": 21382,
-   "sha1": "57c87608caee",
+   "bytes": 27614,
+   "sha1": "1a92dee9c288",
    "size_px": [
     167,
     167
@@ -3822,8 +4314,8 @@
    "dependencies": [],
    "required": true,
    "fallback": null,
-   "bytes": 18562,
-   "sha1": "a6273d445a6e",
+   "bytes": 23621,
+   "sha1": "fc21f8b02a43",
    "size_px": [
     152,
     152
@@ -3841,8 +4333,8 @@
    "dependencies": [],
    "required": true,
    "fallback": null,
-   "bytes": 13124,
-   "sha1": "74042aab537b",
+   "bytes": 16118,
+   "sha1": "845dd45f563c",
    "size_px": [
     120,
     120
@@ -3860,8 +4352,8 @@
    "dependencies": [],
    "required": true,
    "fallback": null,
-   "bytes": 8140,
-   "sha1": "bb04bb2e76e6",
+   "bytes": 9659,
+   "sha1": "86babb984600",
    "size_px": [
     87,
     87
@@ -3879,8 +4371,8 @@
    "dependencies": [],
    "required": true,
    "fallback": null,
-   "bytes": 7177,
-   "sha1": "bbf04f615e03",
+   "bytes": 8463,
+   "sha1": "adf589585622",
    "size_px": [
     80,
     80
@@ -3898,8 +4390,8 @@
    "dependencies": [],
    "required": true,
    "fallback": null,
-   "bytes": 6688,
-   "sha1": "765e0c1bca94",
+   "bytes": 7822,
+   "sha1": "bb0b867beecb",
    "size_px": [
     76,
     76
@@ -3917,8 +4409,8 @@
    "dependencies": [],
    "required": true,
    "fallback": null,
-   "bytes": 4716,
-   "sha1": "47934499ff56",
+   "bytes": 5391,
+   "sha1": "7c020133d70c",
    "size_px": [
     60,
     60
@@ -3936,8 +4428,8 @@
    "dependencies": [],
    "required": true,
    "fallback": null,
-   "bytes": 4488,
-   "sha1": "d74111182c9d",
+   "bytes": 5127,
+   "sha1": "39c1858aaefb",
    "size_px": [
     58,
     58
@@ -3955,8 +4447,8 @@
    "dependencies": [],
    "required": true,
    "fallback": null,
-   "bytes": 2629,
-   "sha1": "bab5a38ece14",
+   "bytes": 2892,
+   "sha1": "9d8cb7ed946b",
    "size_px": [
     40,
     40
