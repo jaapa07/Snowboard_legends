@@ -23,11 +23,12 @@ python3 tools/gen_resources.py                    # .tres tipados (riders/boards
 python3 tools/gen_sprites.py                      # FX, medalhas, mapas, logo, atlas+JSON
 python3 tools/audio_samples.py fetch              # ~5 min: baixa amostras CC0 (não versionadas) usadas pela música
 python3 tools/gen_audio.py [--sfx|--music|--ambience] [nomes]   # 46 SFX + 12 músicas + 9 ambientes de pista (OGG em loop)
-godot ... --rendering-method gl_compatibility res://tests/view_models.tscn -- --portraits <dir>   # retratos (xvfb-run), a partir dos modelos do jogo
+godot ... --rendering-method gl_compatibility res://tests/view_models.tscn -- --portraits <dir> [--only niko] [--size 256]   # retratos (xvfb-run), a partir dos modelos do jogo
+python3 tools/gen_app_icons.py <niko --size 900>  # icones do app, da janela e da aba do navegador
 <blenv>/python tools/blender/render_objects.py <blend> <outdir> 256 board|item <names...>  # thumbnails/ícones
 <blenv>/python tools/blender/render_maps.py /tmp/mapraw 960 <track ids...>   # render ortográfico das pistas
 python3 tools/gen_maps.py /tmp/mapraw            # mapas ilustrados (rodar DEPOIS de gen_sprites.py, que tem mapas antigos)
-tools/gen_postcards.sh [paralelo] [id:segundo]    # fotos das pistas (menu de pistas e tela de carregamento), tiradas de corridas reais
+tools/gen_postcards.sh [paralelo] [id:segundo:piloto]   # fotos das pistas (menu de pistas e tela de carregamento), tiradas de corridas reais
 python3 tools/gen_ui_icons.py                     # cadeados de UI
 python3 tools/build_manifest.py [--check]         # assets.manifest.json + ASSET_STATUS.md; --check falha com missing/in_progress
 ```
@@ -83,7 +84,7 @@ Telas soltas: `res://tests/view_ui.tscn -- --ui cover|pause`; cenário de perto:
 ## Som
 - `scripts/core/audio_manager.gd`: canais Master/Music/SFX/Voice criados de uma vez com `AudioServer.bus_count` — **nunca** `add_bus()`: na web ele embaralha a ordem e o jogo inteiro fica mudo (Godot 4.4.1).
 - `Audio.play_ambience(track_id)` (fundo de cada pista), `Audio.music_tempo(1.08)` (última descida).
-- **Toda exportação web** precisa de `python3 tools/patch_web.py builds/web/index.js` (cópias de áudio na memória, loops com corte, limitador). Conferir com `node tools/audio_level.js <pagina> <s>` (volume na saída; -120 dB = mudo) e `node tools/audio_web.js <pagina> <s>` (memória).
+- **Toda exportação web** precisa de `python3 tools/patch_web.py builds/web/index.js` (cópias de áudio na memória, loops com corte, limitador). Peso do pacote por arquivo: `python3 -I tools/pck_sizes.py novo.pck [antigo.pck]`. Conferir com `node tools/audio_level.js <pagina> <s>` (volume na saída; -120 dB = mudo) e `node tools/audio_web.js <pagina> <s>` (memória).
 
 ## Visual e desempenho
 - Shaders próprios em `assets/shaders/`: usar `OUTPUT_IS_SRGB ? cor : to_linear(cor)`; MultiMesh com dados por instância precisa também de `use_colors` (a web lê a cor ausente como preto). Terreno: RGB = tom gravado, A = mistura neve/rocha.

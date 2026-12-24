@@ -9,20 +9,18 @@
 		"res://docs/test_reports/suite_integration_2.json"
 	],
 	"engine": "4.4.1-stable (official)",
-	"failed": 1,
-	"failures": [
-		"[integration: numbers for the missions] missions are paid with the results -1"
-	],
-	"passed": 21,
-	"seconds": 19.4,
+	"failed": 0,
+	"failures": [],
+	"passed": 22,
+	"seconds": 11.3,
 	"sections": {
 		"integration: cup finish, unlock, save reload": {
 			"fail": 0,
 			"pass": 6
 		},
 		"integration: numbers for the missions": {
-			"fail": 1,
-			"pass": 5
+			"fail": 0,
+			"pass": 6
 		},
 		"integration: off-track reset": {
 			"fail": 0,

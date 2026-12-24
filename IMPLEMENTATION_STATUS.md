@@ -2,9 +2,29 @@
 
 Legenda: ✅ feito e verificado (evidência citada) · 🟡 implementado, verificação parcial · ❌ não feito / bloqueado
 
-Relatórios: `docs/test_reports/suite_{unit,integration,e2e}.json` (375 verificações, 0 falhas),
+Relatórios: `docs/test_reports/suite_{unit,integration_1,integration_2,integration_3,e2e}.json` + `ai_v2_*.json` (595 verificações, 0 falhas em 24/12/2026),
 `docs/test_reports/ai_<pista>.json` (100 corridas × 9 pistas), `docs/test_reports/benchmark_*.json`.
 Capturas reais: `docs/screenshots/`.
+
+## Revisão completa (v3)
+Relatórios desta revisão: `docs/test_reports/`; capturas: `docs/screenshots/v3/`.
+- ✅ **Pilotos novos (TripoSG)**: os 9 refeitos a partir de desenhos originais, com esqueleto, 27 clips, cerca de 10 mil triângulos e textura própria (rosto com nitidez 2,5× maior), retratos do menu e ícone do app tirados dos modelos — passo a passo em `tools/tripo/README.md`, licenças em `ASSET_LICENSES.md`; capturas `elenco.jpg`, `poses.jpg`, `menu_pilotos.jpg`, `web_corrida.jpg`.
+- ✅ **Câmera mais perto em velocidade**: a suavização ficava 2,4 m para trás do ponto pedido (`LAG_LEAD` em `scripts/camera/chase_camera.gd`); distância real de ~7,8 → ~6 m (a spec permite 5 a 8 m).
+- ✅ **Testes**: 595 passaram, 0 falharam (unit 249, integração 180, e2e 130, IA 36 com 18 corridas nas 9 pistas).
+- ✅ **Desempenho da versão publicada** (`tools/perf_web.js`, sem GPU real): Vale 7,2–8 ms de CPU por quadro (mediana), pior quadro no meio da corrida 30 ms; Festival 7,9–8,9 ms, pior 28 ms; 0 efeitos compilados durante a corrida; 129–289 desenhos e 75–159 mil triângulos por quadro. ❌ FPS em iPhone real ainda não medido.
+- ✅ **Pacote web** 50 → 60,8 MB (texturas dos pilotos, fotos das pistas, som de fundo) — conferir com `python3 -I tools/pck_sizes.py novo.pck [antigo.pck]`.
+- ✅ **Fotos das pistas** de corridas reais, um piloto diferente em cada (`tools/gen_postcards.sh`).
+- ✅ **Linux**: corrida completa a partir do ZIP em pasta limpa. 🟡 **Windows**: exportado, `.exe` não executado (sem Windows aqui).
+- ✅ **Corrida mais viva**: turbo por manobra (em níveis), vácuo atrás de adversário, largada perfeita — unit: turbo; integração: slipstream and turbo start.
+- ✅ **Pistas com vida**: público que reage, animais, faixas e placas (marcas fictícias), bandeirolas, balões, fogos, um marco próprio por pista, rocha nos barrancos, sombras longas gravadas (`scripts/race/track_life.gd`, `tools/blender/build_life.py`, `bake_shade.py`).
+- ✅ **HUD do celular**: minimapa, moedas e velocidade de volta, botões com ícone e legenda, dicas sem cobrir as manobras.
+- ✅ **Menus em cartões** com foto da pista, setas do teclado/controle alcançam todos os itens de todas as telas — e2e: menu flow. No formato do iPhone 13 cada botão de cada tela recebe um toque de teste — e2e: phone menus by tapping.
+- ✅ **Resultados na própria pista**: pódio na chegada, ganhos somando linha a linha, missões avançando — unit: results add up; e2e: grand prix results flow.
+- ✅ **Missões e nível de carreira** (`scripts/core/missions.gd`), aviso na corrida, no menu de pausa e nos resultados — unit: missions and ranks; integração: numbers for the missions. Pousos tortos dão pontos, mas não contam para as missões de "acerte manobras".
+- ✅ **Tela de carregamento** com foto e dados da pista; menu de pausa novo.
+- ✅ **Som da versão web**: estava totalmente muda desde a primeira publicação (medido na saída: −120 dB o tempo todo); agora −11 a −20 dB em corrida — `node tools/audio_level.js`. Memória de áudio decodificado em corrida: 385 → 55 MB na versão publicada (`node tools/audio_web.js`).
+- ✅ **Som novo**: fundo próprio de cada pista (9), aviso de última descida e música 8 % mais rápida nela, público, aviso de missão — unit: sound. 🟡 Não avaliado de ouvido.
+- ✅ Corrigido: ações de cartões de uma tela já fechada (erro encontrado pelo teste de toque).
 
 ## Revisão visual e de jogo (v2)
 - ✅ Pilotos, árvores, casas, montanhas e neve refeitos; luz própria para o renderer web — `docs/screenshots/v2/` (`ms_phone_*` são da versão web em Chromium com perfil de iPhone 13).
@@ -20,8 +40,8 @@ Capturas reais: `docs/screenshots/`.
 - ✅ Captura sem GPU: Forward+ via Mesa lavapipe + Xvfb (`CLAUDE.md`). Compatibility (o mesmo da versão web) agora tem luz própria e serve de evidência.
 - ✅ Bloqueio encontrado na verificação inicial e corrigido: `boot.gd` tinha `_capture` duplicado (erro de parse; o jogo não iniciava).
 
-## Assets (`ASSET_STATUS.md`, `assets.manifest.json` — 221 entradas, 0 missing/in_progress; `--check` bloqueia release)
-- ✅ 9 pilotos rigados (8 + Kaito, original e secreto), 27 clips cada (validados no GLB pelo manifesto). 12,5–19k tri (3 clips de agarrada novos: 27 por piloto).
+## Assets (`ASSET_STATUS.md`, `assets.manifest.json` — 253 entradas, 0 missing/in_progress; `--check` bloqueia release)
+- ✅ 9 pilotos rigados (8 + Kaito, original e secreto), 27 clips cada (validados no GLB pelo manifesto). ~10 mil triângulos cada.
 - ✅ Clip `push` (remada com o pé de trás) por transferência de movimento de captura Mixamo ("Skateboarding"), espelhado para base goofy, aplicado aos 9 pilotos — `tools/blender/mixamo_retarget.py`; FBX original não versionado (termos da Adobe), fallback para o clip autoral sem ele. O clip "andando parado" foi testado para `glide` e descartado (< 3° de movimento).
 - 🟡 Clips de captura Rokoko: `victory` (9 comemorações diferentes), `idle` (esperas variadas por piloto), `fall` + `recover` (queda presa à prancha e levantar; 2 variantes: Rokoko Falling e Mixamo Knocked Down/Getting Up), `hit` (Mixamo Jogging Stumble) — `mixamo_retarget.transfer_abs`; crédito à Rokoko em Opções → Créditos (termos do pacote não verificados: não há texto de licença no download).
 - ✅ 12 pranchas, props/vegetação/teleférico, 12 itens (10 + cometa caçador + redemoinho), moeda, 2 estações, alvo de desafio.
